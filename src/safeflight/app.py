@@ -893,6 +893,10 @@ class SafeFlightApp:
             url_template="https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
             # url_template="https://tile.openstreetmap.org/{z}/{x}/{y}.png",
             user_agent_package_name="safeflight_app",
+            # By default a tile that failed once stays blank until restart; this retries it
+            # once it has left the screen (panning or zooming away and back).
+            evict_error_tile_strategy=fmap.TileLayerEvictErrorTileStrategy.NOT_VISIBLE_RESPECT_MARGIN,
+            on_image_error=lambda e: print(f"[MAP] Tile no cargado: {e.data}"),
         )
         self.drone_marker_layer = fmap.MarkerLayer(markers=[])
 
