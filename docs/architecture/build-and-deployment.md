@@ -108,8 +108,10 @@ no lo necesita para compilar ni distribuir.
 
 ## 5. Versionado
 
-`VERSION` (raíz) es la única fuente de versión: `build.py` la inyecta en el
-`Info.plist` de macOS y Gradle la lee para `versionName`/`versionCode`.
+La versión del producto está solo en `pyproject.toml` (`[project] version`), común a
+escritorio y Android: `build.py` la usa para nombrar los artefactos y la inyecta en el
+`Info.plist` de macOS, y Gradle la lee para `versionName`/`versionCode`. Para subirla:
+`uv version --bump patch` (o `minor`/`major`), o `uv version 0.4.0`.
 
 ## 6. Ciclo de desarrollo
 

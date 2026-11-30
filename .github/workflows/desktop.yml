@@ -10,7 +10,6 @@ on:
     paths:
       - "src/**"
       - "assets/**"
-      - "VERSION"
       - "pyproject.toml"
       - "uv.lock"
       - ".python-version"
@@ -27,7 +26,6 @@ on:
     paths:
       - "src/**"
       - "assets/**"
-      - "VERSION"
       - "pyproject.toml"
       - "uv.lock"
       - ".python-version"

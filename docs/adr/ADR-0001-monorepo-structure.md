@@ -18,7 +18,7 @@ imports y empaquetado existentes de Desktop.
 
 ## Decisión
 Alternativa 3. Android es un proyecto Gradle autónomo en `android/`; los contratos
-comunes viven en `shared/`; `build.py` y `VERSION` en la raíz sirven a ambos.
+comunes viven en `shared/`; `build.py` y la versión (`pyproject.toml`) en la raíz sirven a ambos.
 
 ## Justificación
 * Mover Desktop exigiría reescribir imports, rutas de recursos, `Dockerfile` y la

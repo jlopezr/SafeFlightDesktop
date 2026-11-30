@@ -5,8 +5,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Single version source shared with SafeFlight Desktop (../VERSION).
-val safeflightVersion: String = rootProject.file("../VERSION").readText().trim()
+// Single version source shared with SafeFlight Desktop: [project] version in ../pyproject.toml.
+val safeflightVersion: String = run {
+    val project = rootProject.file("../pyproject.toml").readText()
+        .substringAfter("[project]").substringBefore("\n[")
+    Regex("""(?m)^version\s*=\s*"([^"]+)"""").find(project)?.groupValues?.get(1)
+        ?: error("No version in the [project] table of pyproject.toml")
+}
 val versionParts = safeflightVersion.split(".").map { it.toIntOrNull() ?: 0 } + listOf(0, 0, 0)
 val computedVersionCode = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
 

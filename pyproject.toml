@@ -10,7 +10,7 @@
 
 [project]
 name = "safeflight-desktop"
-version = "0.3.0"  # keep equal to VERSION (tests/desktop/test_build_script.py)
+version = "0.3.0"  # the only version source: build.py, PyInstaller and Android read it (uv version --bump ...)
 description = "Ground control station for the SafeFlight drone (Flet desktop/web)."
 requires-python = "==3.14.*"
 dependencies = [

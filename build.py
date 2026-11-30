@@ -37,13 +37,15 @@ import subprocess
 import sys
 import tarfile
 import time
+import tomllib
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+# Single version source: [project] version in pyproject.toml (bump with `uv version`).
+VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 APP_NAME = "SafeFlightDesktop"
 SPEC_FILE = ROOT / "packaging" / "desktop" / "SafeFlightDesktop.spec"
 ANDROID_DIR = ROOT / "android"

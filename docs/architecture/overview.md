@@ -108,10 +108,9 @@ SafeFlightDesktop/
 ├── tests/                               desktop/, fleet/, camera/ (pytest), ui_video/ (app real),
 │                                        gui/ (Windows/emulador), sitl/
 ├── docs/                                arquitectura, ADR, desarrollo, despliegue, evaluación
-├── .github/workflows/                   CI Desktop (4 plataformas), Android y release
-├── pyproject.toml, uv.lock              dependencias y grupos (uv)
-├── build.py                             punto único de compilación
-└── VERSION                              versión común de ambas aplicaciones
+├── .github/workflows/                   CI Desktop (4 plataformas), Android, lint y release
+├── pyproject.toml, uv.lock              dependencias, grupos (uv) y versión común de ambas aplicaciones
+└── build.py                             punto único de compilación
 ```
 
 ## 5. Matriz de componentes

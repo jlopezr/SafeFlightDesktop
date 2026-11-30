@@ -9,14 +9,14 @@ on:
     paths:
       - "android/**"
       - "shared/**"
-      - "VERSION"
+      - "pyproject.toml"
       - "build.py"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
       - "android/**"
       - "shared/**"
-      - "VERSION"
+      - "pyproject.toml"
       - "build.py"
       - ".github/workflows/android.yml"
   workflow_dispatch:

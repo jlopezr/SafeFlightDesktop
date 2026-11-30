@@ -9,7 +9,7 @@ from desktop_paths import ROOT
 
 def _sandbox(tmp_path):
     shutil.copy2(ROOT / "build.py", tmp_path / "build.py")
-    shutil.copy2(ROOT / "VERSION", tmp_path / "VERSION")
+    shutil.copy2(ROOT / "pyproject.toml", tmp_path / "pyproject.toml")
     controlled = [
         "build/pyinstaller/x",
         "dist/desktop/x",
@@ -79,10 +79,14 @@ def test_junit_summary(tmp_path):
     }
 
 
-def test_pyproject_matches_version_file_and_python():
+def test_pyproject_is_the_only_version_source_and_pins_python():
+    import re
     import tomllib
 
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    assert project["version"] == (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", project["version"])
+    assert not (ROOT / "VERSION").exists()
+    gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
+    assert 'rootProject.file("../pyproject.toml")' in gradle
     assert project["requires-python"] == "==3.14.*"
     assert (ROOT / ".python-version").read_text(encoding="utf-8").strip() == "3.14"

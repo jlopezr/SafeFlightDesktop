@@ -17,7 +17,6 @@ IS_WIN = sys.platform.startswith("win")
 
 datas = [
     (os.path.join(ROOT, "assets"), "assets"),
-    (os.path.join(ROOT, "VERSION"), "."),
 ]
 binaries = []
 hiddenimports = []
