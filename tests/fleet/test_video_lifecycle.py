@@ -63,3 +63,23 @@ def test_synthetic_source_after_rtsp_shows_its_frames_again(tmp_path,monkeypatch
     assert ui.image_layers['drone_02'].visible
     assert ui.images['drone_02'].src==b'synthetic-frame'
     assert 'Vídeo: SIMULADO · sim:vuelta' in ui.labels['drone_02'].value
+
+
+def test_window_close_releases_native_players_before_destroying_the_window():
+    """A client that exits with live players can crash in libmpv (LiveVideo.release)."""
+    import asyncio
+    from types import SimpleNamespace
+    import flet as ft
+    from ui.FleetApp import FleetApp
+    order=[]
+    class Live:
+        def __init__(self,key):self.key=key
+        async def release(self):order.append('release '+self.key)
+    async def destroy():order.append('destroy')
+    app=object.__new__(FleetApp)
+    app.fleet=SimpleNamespace(vehicles={})
+    app.live={'drone_01':Live('drone_01'),'drone_02':Live('drone_02')}
+    app.close=lambda:order.append('close')
+    app.page=SimpleNamespace(window=SimpleNamespace(destroy=destroy))
+    asyncio.run(app.window_event(SimpleNamespace(type=ft.WindowEventType.CLOSE)))
+    assert order==['close','release drone_01','release drone_02','destroy']

@@ -139,6 +139,10 @@ class SafeFlightApp:
         self.page.bgcolor = "#111111"
         self.page.on_close = self._on_page_close
         self.page.on_disconnect = self._on_page_disconnect
+        if not self.page.web:
+            # The window is closed by _on_window_event, after the video player is disposed.
+            self.page.window.prevent_close = True
+            self.page.window.on_event = self._on_window_event
         
         self._shutdown_lock = threading.Lock()
         self._shutdown_done = False
@@ -392,6 +396,16 @@ class SafeFlightApp:
 
     def _on_page_close(self, e):
         self._on_closing("close")
+
+    async def _on_window_event(self, e):
+        if e.type != ft.WindowEventType.CLOSE:
+            return
+        # A client that exits with a live player can crash in libmpv (see
+        # LiveVideo.release); the session cleanup runs when the window is gone.
+        try:
+            await self.live_video.release()
+        finally:
+            await self.page.window.destroy()
         
     def _normalize_key(self, key: str) -> str:
         return (key or "").strip().lower()

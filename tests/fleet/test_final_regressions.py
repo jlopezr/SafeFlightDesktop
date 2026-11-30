@@ -74,6 +74,7 @@ def test_native_close_keeps_both_armed_links_and_never_implicitly_authorizes(pai
     app=object.__new__(FleetApp)
     messages=[]
     app.fleet=fleet
+    app.live={}
     app.show=messages.append
     app.page=SimpleNamespace(window=SimpleNamespace(destroy=AsyncMock()))
     app.close=lambda:messages.append("closed")

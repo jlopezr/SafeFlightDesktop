@@ -44,6 +44,8 @@ POLL_S = 0.5
 # Calls into the player wait at most this long: Flet waits forever by default, and a
 # player that never answers must not freeze the loop that polls every video.
 CALL_TIMEOUT_S = 1.5
+# Time for the client to dispose a removed player before the window closes.
+RELEASE_WAIT_S = 0.7
 WEB_NOTICE = "Vídeo no disponible en la versión web: el navegador no reproduce RTSP."
 
 
@@ -206,3 +208,18 @@ class LiveVideo:
     def close(self) -> None:
         """Stop monitoring. The player stays in place (removing it would break the client)."""
         self._closed = True
+
+    async def release(self) -> None:
+        """Dispose the player right before the window closes; the slot is unusable afterwards.
+
+        A Flutter client that exits with a live player can crash in libmpv's
+        thread while the engine unloads (about 1 in 4 closes on macOS with
+        flet-video 1.1.4). Removing the player first lets media_kit dispose it.
+        """
+        self._closed = True
+        if self._player is None:
+            return
+        self._player = None
+        self.player_slot.content = ft.Container()
+        self._update(self.player_slot)
+        await asyncio.sleep(RELEASE_WAIT_S)

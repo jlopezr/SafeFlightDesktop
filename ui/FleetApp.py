@@ -917,7 +917,11 @@ class FleetApp:
             self.show("Cierre bloqueado: vehículo armado o estado desconocido; enlaces conservados, sesiones revocadas. Autoriza recuperación LAND/RTL.")
             return
         self.close()
-        await self.page.window.destroy()
+        # Native players are disposed before the client exits (see LiveVideo.release).
+        try:
+            await asyncio.gather(*(live.release() for live in self.live.values()))
+        finally:
+            await self.page.window.destroy()
 
 
 def math_finite_altitude(value):
