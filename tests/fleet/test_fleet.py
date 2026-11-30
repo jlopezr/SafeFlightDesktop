@@ -1,14 +1,13 @@
 import socket
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from safeflight.safety import command_guard as cg
-from safeflight.fleet.fleet import Fleet, VehicleConfig
-from safeflight.link.isolated_connection import Endpoint, FixedPeerUDP
-from safeflight.fleet.fleet_video import FleetVideo
-from scripts.mavlink.fleet_synthetic import SyntheticPeer
 from pymavlink.dialects.v20 import ardupilotmega as mav
+
+from safeflight.fleet.fleet import Fleet, VehicleConfig
+from safeflight.fleet.fleet_video import FleetVideo
+from safeflight.link.isolated_connection import Endpoint, FixedPeerUDP
+from safeflight.safety import command_guard as cg
 
 
 def wait(fn, timeout=8):
@@ -33,34 +32,6 @@ def port():
         if value not in _allocated_ports:
             _allocated_ports.add(value)
             return value
-
-
-@pytest.fixture
-def pair(tmp_path):
-    configs, peers = [], []
-    for i in (1, 2):
-        remote, local = port(), port()
-        configs.append(
-            VehicleConfig(
-                f"drone_0{i}",
-                f"Dron {i}",
-                i,
-                Endpoint("udp", "127.0.0.1", remote, local),
-                f"sim:{i}",
-            )
-        )
-        peers.append(SyntheticPeer(i, remote, local).start())
-    fleet = Fleet(configs, log_dir=tmp_path)
-    fleet.start()
-    try:
-        with ThreadPoolExecutor(2) as pool:
-            assert all(pool.map(fleet.connect, fleet.vehicles))
-        assert wait(lambda: all(s.manager.identity for s in fleet.vehicles.values()))
-        yield fleet, peers
-    finally:
-        fleet.close()
-        for peer in peers:
-            peer.stop()
 
 
 def authorize(fleet, key):

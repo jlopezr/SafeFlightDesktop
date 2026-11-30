@@ -5,10 +5,11 @@ claims are explicitly labelled and age independently from live MAVLink telemetry
 """
 
 import copy
-from datetime import datetime, timezone
 import math
 import re
 import time
+from datetime import UTC, datetime
+
 from safeflight.supervisor.mission import validate_mission
 
 
@@ -27,7 +28,7 @@ def timestamp(value):
 def number(value, minimum=None, maximum=None):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise ValueError("Medida externa no finita")
-    if minimum is not None and value < minimum or maximum is not None and value > maximum:
+    if (minimum is not None and value < minimum) or (maximum is not None and value > maximum):
         raise ValueError("Medida externa fuera de rango")
     return value
 
@@ -58,7 +59,7 @@ class SupervisorFleetAdapter:
         mission, mission_summary = None, None
         if "mission" in snapshot:
             mission, mission_summary = validate_mission(
-                snapshot, datetime.fromtimestamp(received, timezone.utc)
+                snapshot, datetime.fromtimestamp(received, UTC)
             )
         observation = None
         if "observation" in snapshot:
@@ -74,10 +75,8 @@ class SupervisorFleetAdapter:
             created = timestamp(snapshot.get("timestamp"))
             if created > received + 30:
                 raise ValueError("Reloj externo adelantado")
-            if (
-                run in self.previous_runs
-                or self.latest_timestamp is not None
-                and created <= self.latest_timestamp
+            if run in self.previous_runs or (
+                self.latest_timestamp is not None and created <= self.latest_timestamp
             ):
                 raise ValueError("Snapshot externo repetido o anterior al mostrado")
         if not isinstance(snapshot.get("vehicles"), list) or len(snapshot["vehicles"]) > 64:
@@ -188,9 +187,8 @@ class SupervisorFleetAdapter:
                 if old_plan and data.get("plan") and old_plan["sha256"] != data["plan"]["sha256"]:
                     raise ValueError("OBSERVATION_PLAN_CHANGED_IN_SESSION")
             before, after = self.observation.get("replay_clock"), observation.get("replay_clock")
-            if (
-                bool(before) != bool(after)
-                or before
+            if bool(before) != bool(after) or (
+                before
                 and any(
                     before[k] != after[k]
                     for k in ("event_origin_utc", "replay_origin_utc", "speed")
@@ -342,7 +340,7 @@ class SupervisorFleetAdapter:
                     connected=snap.connected,
                     control=session.manager.guard.state,
                     connection_id=session.connection_id,
-                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    timestamp=datetime.now(UTC).isoformat(),
                     position=dict(lat=loc.lat, lon=loc.lon, relative_altitude_m=loc.alt)
                     if loc
                     else None,

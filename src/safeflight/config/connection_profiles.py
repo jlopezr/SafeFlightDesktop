@@ -22,7 +22,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 from urllib.parse import urlsplit
 
 from safeflight.config.app_paths import legacy_config_dirs, user_config_dir
@@ -51,7 +51,7 @@ _HOSTNAME_RE = re.compile(
 _CONTROL_CHARS = ("\n", "\r", "\t", "\x00")
 
 # Numeric limits (min, max) for every timeout field.
-TIMEOUT_LIMITS: Dict[str, Tuple[float, float]] = {
+TIMEOUT_LIMITS: dict[str, tuple[float, float]] = {
     "connect_timeout_s": (5.0, 300.0),
     "heartbeat_timeout_s": (5.0, 120.0),
     "telemetry_stale_s": (0.5, 60.0),
@@ -63,7 +63,7 @@ TIMEOUT_LIMITS: Dict[str, Tuple[float, float]] = {
 class ProfileValidationError(ValueError):
     """Raised when a profile contains invalid values. ``errors`` lists them."""
 
-    def __init__(self, errors: List[str]):
+    def __init__(self, errors: list[str]):
         super().__init__("; ".join(errors))
         self.errors = errors
 
@@ -117,7 +117,7 @@ class ConnectionProfile:
     diagnostics: Diagnostics = field(default_factory=Diagnostics)
 
     # -- serialisation ----------------------------------------------------
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
             "name": self.name,
@@ -131,7 +131,7 @@ class ConnectionProfile:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "ConnectionProfile":
+    def from_dict(cls, data: dict[str, Any]) -> ConnectionProfile:
         """Build a profile from JSON data, ignoring unknown keys.
 
         Missing keys take their defaults, which keeps files written by
@@ -163,12 +163,12 @@ class ConnectionProfile:
         validate_profile(profile)
         return profile
 
-    def copy(self) -> "ConnectionProfile":
+    def copy(self) -> ConnectionProfile:
         return copy.deepcopy(self)
 
     def normalise(self) -> None:
         """Coerce numeric fields and strip whitespace (raises on bad types)."""
-        errors: List[str] = []
+        errors: list[str] = []
         m = self.mavlink
         for attr in ("local_port", "remote_port", "baud_rate"):
             try:
@@ -268,7 +268,7 @@ def redact_url(url: str) -> str:
 
 
 def validate_profile(profile: ConnectionProfile) -> None:
-    errors: List[str] = []
+    errors: list[str] = []
     if not _PROFILE_ID_RE.match(profile.id or ""):
         errors.append("id must use lowercase letters, digits, '-' or '_' (max 48)")
     if not profile.name or len(profile.name) > 64:
@@ -318,7 +318,7 @@ def validate_profile(profile: ConnectionProfile) -> None:
 # ---------------------------------------------------------------------------
 # Built-in profiles
 # ---------------------------------------------------------------------------
-def default_profiles() -> List[ConnectionProfile]:
+def default_profiles() -> list[ConnectionProfile]:
     """Factory profiles. Values marked as provisional must be verified."""
     return [
         ConnectionProfile(
@@ -389,7 +389,7 @@ def default_profiles() -> List[ConnectionProfile]:
     ]
 
 
-def builtin_default(profile_id: str) -> Optional[ConnectionProfile]:
+def builtin_default(profile_id: str) -> ConnectionProfile | None:
     for profile in default_profiles():
         if profile.id == profile_id:
             return profile
@@ -402,16 +402,16 @@ def builtin_default(profile_id: str) -> Optional[ConnectionProfile]:
 class ProfileStore:
     """Load, edit and atomically persist the profile collection."""
 
-    def __init__(self, config_dir: Optional[Path] = None, environ: Optional[Dict[str, str]] = None):
+    def __init__(self, config_dir: Path | None = None, environ: dict[str, str] | None = None):
         self.config_dir = Path(config_dir) if config_dir else user_config_dir()
         self.path = self.config_dir / PROFILES_FILE_NAME
         self._environ = dict(os.environ if environ is None else environ)
-        self.profiles: List[ConnectionProfile] = []
+        self.profiles: list[ConnectionProfile] = []
         self.active_profile_id: str = ""
-        self.warnings: List[str] = []
+        self.warnings: list[str] = []
 
     # -- loading -------------------------------------------------------------
-    def load(self) -> "ProfileStore":
+    def load(self) -> ProfileStore:
         """Load profiles; create defaults (with migration) when absent.
 
         A corrupt file is preserved as ``*.corrupt-<timestamp>`` and replaced
@@ -420,7 +420,7 @@ class ProfileStore:
         self.warnings = []
         if self.path.exists():
             try:
-                with open(self.path, "r", encoding="utf-8") as handle:
+                with open(self.path, encoding="utf-8") as handle:
                     data = json.load(handle)
                 self._load_data(data)
                 return self
@@ -447,7 +447,7 @@ class ProfileStore:
         if not isinstance(raw_profiles, list):
             raise ValueError("profiles must be a list")
 
-        profiles: List[ConnectionProfile] = []
+        profiles: list[ConnectionProfile] = []
         seen = set()
         for index, raw in enumerate(raw_profiles):
             raw = self._migrate_rtp_video(raw)
@@ -491,7 +491,7 @@ class ProfileStore:
         )
         return raw
 
-    def _quarantine_corrupt_file(self) -> Optional[Path]:
+    def _quarantine_corrupt_file(self) -> Path | None:
         backup = self.path.with_name(f"{self.path.name}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}")
         try:
             os.replace(self.path, backup)
@@ -526,14 +526,14 @@ class ProfileStore:
         self.profiles = profiles
         self.active_profile_id = "cellular-vpn" if env_mode == "prod" else "sitl"
 
-    def _read_legacy_video_settings(self) -> Optional[str]:
+    def _read_legacy_video_settings(self) -> str | None:
         """RTSP URL from a pre-v0.3 ``video_settings.json`` (its RTP settings are obsolete)."""
         for directory in [self.config_dir, *legacy_config_dirs()]:
             path = Path(directory) / LEGACY_VIDEO_FILE_NAME
             if not path.is_file():
                 continue
             try:
-                with open(path, "r", encoding="utf-8") as handle:
+                with open(path, encoding="utf-8") as handle:
                     data = json.load(handle)
                 url = data.get("rtsp_url", "")
                 return url if valid_rtsp_url(url) else None
@@ -542,7 +542,7 @@ class ProfileStore:
         return None
 
     # -- saving --------------------------------------------------------------
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "schema_version": SCHEMA_VERSION,
             "active_profile_id": self.active_profile_id,
@@ -560,7 +560,7 @@ class ProfileStore:
         os.replace(temporary, self.path)
 
     # -- queries -------------------------------------------------------------
-    def get(self, profile_id: str) -> Optional[ConnectionProfile]:
+    def get(self, profile_id: str) -> ConnectionProfile | None:
         for profile in self.profiles:
             if profile.id == profile_id:
                 return profile
@@ -595,7 +595,7 @@ class ProfileStore:
             self.profiles.append(profile)
         return profile
 
-    def duplicate(self, profile_id: str, new_name: Optional[str] = None) -> ConnectionProfile:
+    def duplicate(self, profile_id: str, new_name: str | None = None) -> ConnectionProfile:
         source = self.get(profile_id)
         if source is None:
             raise KeyError(profile_id)
@@ -644,7 +644,7 @@ class ProfileStore:
 # ---------------------------------------------------------------------------
 # Connection string parsing (migration from .env and legacy strings)
 # ---------------------------------------------------------------------------
-def parse_connection_string(value: str) -> Optional[MavlinkEndpoint]:
+def parse_connection_string(value: str) -> MavlinkEndpoint | None:
     """Translate ``udpin:``, ``udpout:``, ``udp:`` or ``tcp:`` strings.
 
     Returns ``None`` for strings that cannot be represented by structured

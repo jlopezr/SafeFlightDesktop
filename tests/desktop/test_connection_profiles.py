@@ -320,7 +320,7 @@ def test_rtsp_url_helpers():
 
 def test_shared_example_matches_factory_profiles(tmp_path):
     """shared/examples must reflect the current Desktop factory profiles."""
-    from conftest import ROOT
+    from desktop_paths import ROOT
 
     example = json.loads(
         (ROOT / "shared" / "examples" / "connection-profiles.example.json").read_text(

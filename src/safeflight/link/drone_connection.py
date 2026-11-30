@@ -1,9 +1,3 @@
-import collections
-import collections.abc
-
-if not hasattr(collections, "MutableMapping"):
-    collections.MutableMapping = collections.abc.MutableMapping
-
 from dronekit import connect
 
 

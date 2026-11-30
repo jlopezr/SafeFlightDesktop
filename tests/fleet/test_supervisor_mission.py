@@ -1,9 +1,8 @@
 import asyncio
 import copy
-from dataclasses import asdict
-from datetime import datetime, timezone
 import hashlib
 import json
+from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,7 +10,7 @@ import pytest
 
 from safeflight.fleet.fleet import Fleet, default_configs
 from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter, timestamp
-from safeflight.supervisor.mission import SnapshotRejected, read_snapshot_file, validate_mission
+from safeflight.supervisor.mission import read_snapshot_file
 
 FIXTURES = Path(__file__).resolve().parents[1] / "contract_fixtures/safeflight_mission_v1"
 INDEX = json.loads((FIXTURES / "index.json").read_text())
@@ -325,8 +324,9 @@ def test_actual_flet_controls_stay_disabled_from_local_guard_after_external_stat
         else:
             ui.observation_adapter.ingest(d)
     elif via_exchange:
-        from safeflight.supervisor.exchange import ExchangeReader
         from test_supervisor_exchange import sealed
+
+        from safeflight.supervisor.exchange import ExchangeReader
 
         path = tmp_path / "current.json"
         path.write_bytes(sealed(d))

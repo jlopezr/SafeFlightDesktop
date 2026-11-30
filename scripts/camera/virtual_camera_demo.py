@@ -8,24 +8,24 @@ Default WMS is a deterministic loopback grid, clearly labelled synthetic.
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
-from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import html
-from io import BytesIO
 import json
 import math
-from pathlib import Path
 import sys
 import threading
+from dataclasses import asdict
+from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from safeflight.camera.virtual_camera import (
-    CameraBinding,
     EARTH_RADIUS_M,
+    CameraBinding,
     MapSource,
     NadirCamProvider,
     Optics,
@@ -93,7 +93,7 @@ def demo_sample(index: int) -> PoseSample:
         vehicle_id=f"drone_0{index}",
         system_id=index,
         connection_id=f"synthetic-connection-{index}",
-        timestamp_utc=datetime.now(timezone.utc).isoformat(),
+        timestamp_utc=datetime.now(UTC).isoformat(),
         source_kind="SYNTHETIC",
         latitude_deg=41.6155 + (index - 1) * 0.0009,
         longitude_deg=0.8725 + (index - 1) * 0.0017,

@@ -5,8 +5,7 @@ import subprocess
 import sys
 
 import pytest
-
-from conftest import ROOT
+from desktop_paths import ROOT
 
 
 @pytest.mark.parametrize(
@@ -29,7 +28,7 @@ def test_module_imports(module):
 
 
 def test_application_self_check(tmp_path):
-    """Runs ``src/safeflight/app.py --self-check`` in a fresh interpreter."""
+    """Runs ``python -m safeflight --self-check`` in a fresh interpreter."""
     env = {
         "SAFEFLIGHT_CONFIG_DIR": str(tmp_path / "cfg"),
         "SAFEFLIGHT_LOG_DIR": str(tmp_path / "log"),
@@ -37,7 +36,7 @@ def test_application_self_check(tmp_path):
     import os
 
     result = subprocess.run(
-        [sys.executable, str(ROOT / "src/safeflight/app.py"), "--self-check"],
+        [sys.executable, "-m", "safeflight", "--self-check"],
         cwd=ROOT,
         env={**os.environ, **env},
         capture_output=True,

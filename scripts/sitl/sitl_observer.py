@@ -8,6 +8,7 @@ autopilot boot timestamps distinguish a running failsafe from a paused simulator
 import json
 import sys
 import time
+
 from pymavlink import mavutil
 
 system = int(sys.argv[1])

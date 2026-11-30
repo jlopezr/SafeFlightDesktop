@@ -43,7 +43,7 @@ def launch(exe):
         "SAFEFLIGHT_LOG_DIR": str(WORK / "logs"),
         "PYTHONIOENCODING": "utf-8",
     }
-    cmd = [str(exe)] if exe else [sys.executable, str(g.ROOT / "src/safeflight/app.py")]
+    cmd = [str(exe)] if exe else [sys.executable, "-m", "safeflight"]
     console = open(WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")
     proc = subprocess.Popen(
         cmd,

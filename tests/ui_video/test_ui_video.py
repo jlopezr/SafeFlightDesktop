@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 
 import pytest
-
 from conftest import flet_client_pids
 
 CRASH_DIR = Path.home() / "Library" / "Logs" / "DiagnosticReports"

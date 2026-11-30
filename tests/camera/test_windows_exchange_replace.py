@@ -1,7 +1,9 @@
 """Native Windows regression for the failure seen with the real WSL publisher."""
 
 import os
+
 import pytest
+
 from safeflight.supervisor.exchange import open_snapshot_descriptor
 
 
@@ -12,9 +14,8 @@ def test_read_handle_shares_delete_without_changing_opened_bytes(tmp_path):
     current.write_bytes(b"original")
     temporary.write_bytes(b"next")
     # Control: ordinary CRT opens deny deletion while the handle lives.
-    with current.open("rb"):
-        with pytest.raises(PermissionError):
-            os.unlink(current)
+    with current.open("rb"), pytest.raises(PermissionError):
+        os.unlink(current)
     assert temporary.read_bytes() == b"next" and current.read_bytes() == b"original"
     with os.fdopen(open_snapshot_descriptor(current), "rb") as reader:
         assert not os.get_inheritable(reader.fileno())

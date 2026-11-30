@@ -3,7 +3,7 @@
 import importlib.util
 from types import SimpleNamespace
 
-from conftest import ROOT
+from desktop_paths import ROOT
 
 spec = importlib.util.spec_from_file_location(
     "console_flight", ROOT / "scripts" / "sitl" / "console_flight.py"

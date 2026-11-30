@@ -1,7 +1,11 @@
-import time
-import os
 import math
+import os
 import threading
+import time
+
+from dotenv import load_dotenv
+from dronekit import VehicleMode
+
 from safeflight.link import flight_conditions as fc
 from safeflight.link.drone_connection import DroneConnection
 from safeflight.link.heartbeat_monitor import HeartbeatMonitor
@@ -9,8 +13,6 @@ from safeflight.link.keyboard_controller import KeyboardController
 from safeflight.mission.trajectory_controller import TrajectoryController
 from safeflight.safety import command_guard as cg
 from safeflight.safety import simulation_provenance as sp
-from dronekit import VehicleMode
-from dotenv import load_dotenv
 
 load_dotenv()
 

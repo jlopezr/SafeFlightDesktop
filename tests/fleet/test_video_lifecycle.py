@@ -1,6 +1,7 @@
 from PIL import Image
+from test_fleet import authorize, wait
+
 from safeflight.fleet.fleet_video import FleetVideo
-from test_fleet import pair, authorize, wait
 
 
 def test_old_picture_is_removed_and_identical_frames_are_only_possible_freeze():
@@ -41,8 +42,11 @@ def test_one_video_loss_does_not_revoke_mavlink_or_other_video(pair):
 def test_synthetic_source_after_rtsp_shows_its_frames_again(tmp_path, monkeypatch):
     """A card that played RTSP keeps its (paused) native player; switching back to a
     synthetic source must show the synthetic frames and status, not the player's."""
-    import asyncio, base64, importlib
+    import asyncio
+    import base64
+    import importlib
     from types import SimpleNamespace
+
     from safeflight.fleet.fleet import Fleet, default_configs
 
     module = importlib.import_module("safeflight.ui.fleet_app")
@@ -89,7 +93,9 @@ def test_window_close_releases_native_players_before_destroying_the_window():
     """A client that exits with live players can crash in libmpv (LiveVideo.release)."""
     import asyncio
     from types import SimpleNamespace
+
     import flet as ft
+
     from safeflight.ui.fleet_app import FleetApp
 
     order = []

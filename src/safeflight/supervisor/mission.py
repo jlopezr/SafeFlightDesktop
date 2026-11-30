@@ -5,11 +5,11 @@ Reference: multiagent/supervisor/safeflight_mission.py at
  constants/aggregation are reused. Local display guards are below the reader.
 """
 
-from datetime import datetime, timezone
 import copy
 import json
-from pathlib import Path
 import re
+from datetime import datetime
+from pathlib import Path
 
 VIEW_SCHEMA = "safeflight.supervisor-view/2"
 

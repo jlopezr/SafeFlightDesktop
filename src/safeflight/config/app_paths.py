@@ -14,7 +14,6 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from typing import List
 
 APP_DIR_NAME = "SafeFlightDesktop"
 CONFIG_DIR_ENV = "SAFEFLIGHT_CONFIG_DIR"
@@ -78,13 +77,13 @@ def user_log_dir() -> Path:
     return base_dir / APP_DIR_NAME / "logs"
 
 
-def legacy_config_dirs() -> List[Path]:
+def legacy_config_dirs() -> list[Path]:
     """Locations used by earlier versions, consulted only for migration.
 
     Before v0.3.0 the configuration directory was ``%APPDATA%`` or, when
     that variable did not exist (macOS/Linux), ``~/SafeFlightDesktop``.
     """
-    candidates: List[Path] = []
+    candidates: list[Path] = []
     if os.environ.get(CONFIG_DIR_ENV):
         return candidates
     appdata = os.environ.get("APPDATA")
@@ -92,7 +91,7 @@ def legacy_config_dirs() -> List[Path]:
         candidates.append(Path(appdata) / APP_DIR_NAME)
     candidates.append(Path.home() / APP_DIR_NAME)
     current = user_config_dir()
-    unique: List[Path] = []
+    unique: list[Path] = []
     for path in candidates:
         if path != current and path not in unique:
             unique.append(path)

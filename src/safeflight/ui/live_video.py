@@ -33,7 +33,7 @@ planned path).
 from __future__ import annotations
 
 import asyncio
-from typing import Callable, Optional, Sequence
+from collections.abc import Callable, Sequence
 
 import flet as ft
 import flet_video as fv
@@ -76,12 +76,12 @@ class LiveVideo:
         self._web = web
         self.tracker = VideoStatusTracker()
         self._generation = 0
-        self._url: Optional[str] = None
+        self._url: str | None = None
         self._transport = "tcp"
         self._reconnect_s = 1.0
         self._stale_s = 2.0
-        self._player: Optional[fv.Video] = None
-        self._player_transport: Optional[str] = None
+        self._player: fv.Video | None = None
+        self._player_transport: str | None = None
         self._load_pending = False
         self._closed = False
         self.player_slot = ft.Container(expand=True, bgcolor="black", alignment=ft.Alignment.CENTER)
@@ -98,7 +98,7 @@ class LiveVideo:
 
     def set_source(
         self,
-        url: Optional[str],
+        url: str | None,
         rtsp_transport: str = "tcp",
         reconnect_s: float = 1.0,
         stale_s: float = 2.0,

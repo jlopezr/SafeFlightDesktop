@@ -2,8 +2,8 @@
 physical safety certification. Automatic autopilot failsafes are never blocked.
 """
 
-from dataclasses import dataclass, asdict
 import math
+from dataclasses import asdict, dataclass
 
 PARAMETERS = (
     "RTL_ALT_M",
@@ -39,7 +39,7 @@ def finite(value):
 
 def converted(parameters, modern, legacy, scale=0.01):
     a, b = parameters.get(modern), parameters.get(legacy)
-    if a is not None and not finite(a) or b is not None and not finite(b):
+    if (a is not None and not finite(a)) or (b is not None and not finite(b)):
         raise ValueError("Parámetro no finito: " + modern + "/" + legacy)
     if a is not None and b is not None and abs(a - b * scale) > 0.02:
         raise ValueError("Parámetros incompatibles: " + modern + "/" + legacy)

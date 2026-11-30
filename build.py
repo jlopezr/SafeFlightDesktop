@@ -41,7 +41,6 @@ import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
-from typing import Dict, List, Optional
 
 ROOT = Path(__file__).resolve().parent
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
@@ -110,7 +109,7 @@ def host_arch() -> str:
 
 
 def run(
-    cmd: List[str], cwd: Path = ROOT, env: Optional[Dict[str, str]] = None, timeout: int = 3600
+    cmd: list[str], cwd: Path = ROOT, env: dict[str, str] | None = None, timeout: int = 3600
 ) -> None:
     log("$ " + " ".join(str(c) for c in cmd))
     result = subprocess.run([str(c) for c in cmd], cwd=str(cwd), env=env, timeout=timeout)
@@ -118,7 +117,7 @@ def run(
         raise BuildError(f"command failed with exit code {result.returncode}: {cmd[0]}")
 
 
-def git_revision() -> Dict[str, object]:
+def git_revision() -> dict[str, object]:
     try:
         commit = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=20
@@ -157,7 +156,7 @@ def safe_rmtree(path: Path) -> None:
         log(f"removed {resolved.relative_to(ROOT)}")
 
 
-def write_report(name: str, report: Dict[str, object]) -> Path:
+def write_report(name: str, report: dict[str, object]) -> Path:
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
     path = ARTIFACTS_DIR / f"{name}.build-report.json"
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -194,8 +193,8 @@ def flet_client_archive() -> Path:
     archive of the official release is downloaded once into build/flet-client/
     and bundled where flet_desktop looks for it (flet_desktop/app/).
     """
-    import flet_desktop  # noqa: WPS433
-    from flet_desktop.version import version as flet_version  # noqa: WPS433
+    import flet_desktop
+    from flet_desktop.version import version as flet_version
 
     artifact = flet_desktop.get_artifact_filename()
     bundled = Path(flet_desktop.get_package_bin_dir()) / artifact
@@ -218,7 +217,7 @@ def flet_client_archive() -> Path:
     return cached
 
 
-def junit_summary(paths: List[Path]) -> Dict[str, int]:
+def junit_summary(paths: list[Path]) -> dict[str, int]:
     """Aggregate JUnit XML files (pytest or Gradle) into test counts."""
     totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
     for path in paths:
@@ -231,7 +230,7 @@ def junit_summary(paths: List[Path]) -> Dict[str, int]:
     return totals
 
 
-def run_desktop_tests() -> Dict[str, int]:
+def run_desktop_tests() -> dict[str, int]:
     step("Desktop: tests")
     junit = BUILD_DIR / "test-results" / "desktop-junit.xml"
     junit.parent.mkdir(parents=True, exist_ok=True)
@@ -288,7 +287,7 @@ def packaged_executable(plat: str, app: Path) -> Path:
     return app / (APP_NAME + (".exe" if plat == "windows" else ""))
 
 
-def smoke_test_package(plat: str, app: Path) -> Dict[str, object]:
+def smoke_test_package(plat: str, app: Path) -> dict[str, object]:
     step("Desktop: packaged smoke test (--self-check)")
     exe = packaged_executable(plat, app)
     if not exe.exists():
@@ -366,10 +365,10 @@ def archive_desktop(plat: str, arch: str, app: Path) -> Path:
     return target
 
 
-def build_desktop(skip_tests: bool) -> Dict[str, object]:
+def build_desktop(skip_tests: bool) -> dict[str, object]:
     plat, arch = host_platform(), host_arch()
     started = time.time()
-    report: Dict[str, object] = {
+    report: dict[str, object] = {
         "target": "desktop",
         "version": VERSION,
         "platform": plat,
@@ -410,7 +409,7 @@ def build_desktop(skip_tests: bool) -> Dict[str, object]:
 # ---------------------------------------------------------------------------
 # android
 # ---------------------------------------------------------------------------
-def _candidate_jdks() -> List[Path]:
+def _candidate_jdks() -> list[Path]:
     paths = []
     if os.environ.get("JAVA_HOME"):
         paths.append(Path(os.environ["JAVA_HOME"]))
@@ -475,9 +474,9 @@ def java_major_version(jdk: Path) -> int:
         return 0
 
 
-def build_android(skip_tests: bool) -> Dict[str, object]:
+def build_android(skip_tests: bool) -> dict[str, object]:
     started = time.time()
-    report: Dict[str, object] = {
+    report: dict[str, object] = {
         "target": "android",
         "version": VERSION,
         "variant": "debug",
@@ -559,7 +558,7 @@ def clean() -> None:
         log("Android outputs are cleaned by Gradle: cd android && ./gradlew clean")
 
 
-def summarise(reports: List[Dict[str, object]]) -> int:
+def summarise(reports: list[dict[str, object]]) -> int:
     print("\n=== Summary ===")
     failed = False
     for r in reports:
@@ -590,7 +589,7 @@ def summarise(reports: List[Dict[str, object]]) -> int:
     return 1 if failed else 0
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Build SafeFlight Desktop (host OS) and SafeFlight Android.",
         epilog="Desktop packages can only be built for the operating system running this script.",

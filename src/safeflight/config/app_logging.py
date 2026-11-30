@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Optional, TextIO
+from typing import TextIO
 
 from safeflight.config.app_paths import user_log_dir
 
@@ -21,7 +21,7 @@ MAX_SESSION_LOGS = 10
 
 
 class _TeeStream:
-    def __init__(self, original: Optional[TextIO], log_file: TextIO, lock: threading.Lock):
+    def __init__(self, original: TextIO | None, log_file: TextIO, lock: threading.Lock):
         self._original = original
         self._log_file = log_file
         self._lock = lock
@@ -63,10 +63,10 @@ class _TeeStream:
         return getattr(self._original, "encoding", "utf-8") or "utf-8"
 
 
-_active_log_path: Optional[Path] = None
+_active_log_path: Path | None = None
 
 
-def start_session_log(log_dir: Optional[Path] = None) -> Optional[Path]:
+def start_session_log(log_dir: Path | None = None) -> Path | None:
     """Start mirroring stdout/stderr to a new log file. Idempotent."""
     global _active_log_path
     if _active_log_path is not None:
@@ -87,7 +87,7 @@ def start_session_log(log_dir: Optional[Path] = None) -> Optional[Path]:
     return path
 
 
-def active_log_path() -> Optional[Path]:
+def active_log_path() -> Path | None:
     return _active_log_path
 
 

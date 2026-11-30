@@ -24,7 +24,6 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Optional, Tuple
 
 from safeflight.config.app_paths import user_config_dir
 
@@ -61,7 +60,7 @@ class KeyFileError(ValueError):
 # -- primitives -------------------------------------------------------------------
 def message(run_id: str, result_sha256: str) -> bytes:
     """Exact bytes covered by the HMAC."""
-    return f"{RECEIPT_SCHEMA}/{RECEIPT_VERSION}\n{run_id}\n{result_sha256}\n".encode("utf-8")
+    return f"{RECEIPT_SCHEMA}/{RECEIPT_VERSION}\n{run_id}\n{result_sha256}\n".encode()
 
 
 def key_id(key: bytes) -> str:
@@ -108,7 +107,7 @@ def parse_key(text: str) -> bytes:
     return key
 
 
-def load_key(path: Optional[os.PathLike] = None) -> Tuple[Optional[bytes], str]:
+def load_key(path: os.PathLike | None = None) -> tuple[bytes | None, str]:
     """(key, note). Without a usable key returns (None, reason): results stay unverified."""
     path = Path(path) if path else default_key_path()
     if not path.is_file():
@@ -125,7 +124,7 @@ def load_key(path: Optional[os.PathLike] = None) -> Tuple[Optional[bytes], str]:
 # -- verification --------------------------------------------------------------------
 def verify_receipt(
     key: bytes, receipt_bytes: bytes, run_id: str, result_bytes: bytes
-) -> Tuple[bool, str]:
+) -> tuple[bool, str]:
     try:
         r = json.loads(receipt_bytes.decode("utf-8"))
     except UnicodeDecodeError, ValueError:
@@ -159,10 +158,10 @@ def verify_receipt(
     return True, f"recibo HMAC válido (clave {r['key_id']})"
 
 
-def make_verifier(key: Optional[bytes]):
+def make_verifier(key: bytes | None):
     """ProvenanceVerifier for safeflight.mission.sitl_result.assess; None key -> never verifies."""
 
-    def verify(assessment, result_bytes: bytes, base_dir: Optional[Path]) -> Tuple[bool, str]:
+    def verify(assessment, result_bytes: bytes, base_dir: Path | None) -> tuple[bool, str]:
         if key is None:
             return False, "sin clave SITL configurada"
         if base_dir is None:

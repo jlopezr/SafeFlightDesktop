@@ -4,14 +4,14 @@ executes them, forwards traffic, or sends to hardware. Used before any SITL.
 """
 
 import argparse
-import socket
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from scripts.mavlink.mavlink_test_sender import TelemetrySimulator
 from pymavlink.dialects.v20 import ardupilotmega as mav
+
+from scripts.mavlink.mavlink_test_sender import TelemetrySimulator
 
 
 class SyntheticPeer(TelemetrySimulator):

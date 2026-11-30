@@ -10,17 +10,17 @@ import hashlib
 import json
 import os
 import re
-from pathlib import Path
 import socket
 import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
-from PIL import ImageGrab
-from pywinauto import Desktop, mouse
 import win32con
 import win32gui
+from PIL import ImageGrab
+from pywinauto import Desktop, mouse
 
 TITLE = "SafeFlight Desktop · Flota SITL"
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,7 +51,7 @@ def run(
         while not stop.is_set():
             try:
                 peer, address = sock.accept()
-            except socket.timeout:
+            except TimeoutError:
                 continue
             except OSError:
                 return
@@ -68,7 +68,7 @@ def run(
                                 sha256=hashlib.sha256(data).hexdigest(),
                             )
                         )
-                except socket.timeout:
+                except TimeoutError:
                     pass
 
     vehicles = []

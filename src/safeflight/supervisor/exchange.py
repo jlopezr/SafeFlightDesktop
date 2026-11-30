@@ -4,12 +4,12 @@ Reference: TFG safeflight-mission-v1.md section 8. The digest detects corruption
 not the writer's identity. This module never opens a vehicle or sends commands.
 """
 
-from dataclasses import dataclass
 import hashlib
 import json
 import os
-from pathlib import Path
 import stat
+from dataclasses import dataclass
+from pathlib import Path
 
 from safeflight.supervisor.mission import validate_mission
 
@@ -34,8 +34,8 @@ def open_snapshot_descriptor(path):
             path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         )
     import ctypes
-    from ctypes import wintypes
     import msvcrt
+    from ctypes import wintypes
 
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     create = kernel.CreateFileW

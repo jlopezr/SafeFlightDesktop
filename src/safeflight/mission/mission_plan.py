@@ -20,7 +20,6 @@ import json
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional, Tuple
 
 from safeflight.config.map_view import MapView, distance_m, valid_coordinates
 
@@ -153,8 +152,8 @@ REJECTION_LABELS = {
 class Issue:
     severity: str
     message: str
-    item: Optional[int] = None  # 1-based mission item, None for the whole plan
-    category: Optional[str] = None  # FORMAT / UNSUPPORTED / SAFETY for errors
+    item: int | None = None  # 1-based mission item, None for the whole plan
+    category: str | None = None  # FORMAT / UNSUPPORTED / SAFETY for errors
 
     def __str__(self) -> str:
         prefix = f"Ítem {self.item}: " if self.item is not None else ""
@@ -166,15 +165,15 @@ class MissionItem:
     seq: int  # 1-based position in the plan
     command: int
     name: str
-    frame: Optional[int]
-    lat: Optional[float]
-    lon: Optional[float]
-    alt: Optional[float]
-    relative_alt: Optional[float]
-    param1: Optional[float] = None
+    frame: int | None
+    lat: float | None
+    lon: float | None
+    alt: float | None
+    relative_alt: float | None
+    param1: float | None = None
 
     @property
-    def position(self) -> Optional[Tuple[float, float]]:
+    def position(self) -> tuple[float, float] | None:
         if self.lat is None or self.lon is None:
             return None
         return self.lat, self.lon
@@ -184,21 +183,21 @@ class MissionItem:
 class MissionPlan:
     source_name: str = ""
     sha256: str = ""
-    firmware: Optional[int] = None
-    vehicle_type: Optional[int] = None
-    vehicle: Optional[str] = None  # ARDUCOPTER / ARDUROVER
-    home: Optional[Tuple[float, float, float]] = None
-    items: List[MissionItem] = field(default_factory=list)
-    issues: List[Issue] = field(default_factory=list)
+    firmware: int | None = None
+    vehicle_type: int | None = None
+    vehicle: str | None = None  # ARDUCOPTER / ARDUROVER
+    home: tuple[float, float, float] | None = None
+    items: list[MissionItem] = field(default_factory=list)
+    issues: list[Issue] = field(default_factory=list)
     geofence_count: int = 0
     rally_count: int = 0
 
     @property
-    def errors(self) -> List[Issue]:
+    def errors(self) -> list[Issue]:
         return [i for i in self.issues if i.severity == ERROR]
 
     @property
-    def warnings(self) -> List[Issue]:
+    def warnings(self) -> list[Issue]:
         return [i for i in self.issues if i.severity == WARNING]
 
     @property
@@ -207,25 +206,25 @@ class MissionPlan:
         return REJECTED if self.errors else PENDING
 
     @property
-    def rejection_kind(self) -> Optional[str]:
+    def rejection_kind(self) -> str | None:
         """The most basic reason first: FORMAT, then UNSUPPORTED, then SAFETY."""
         kinds = {i.category for i in self.errors}
         return next((k for k in (FORMAT, UNSUPPORTED, SAFETY) if k in kinds), None)
 
     @property
-    def waypoints(self) -> List[MissionItem]:
+    def waypoints(self) -> list[MissionItem]:
         return [i for i in self.items if i.position is not None]
 
     @property
     def returns_home(self) -> bool:
         return any(i.command == NAV_RETURN_TO_LAUNCH for i in self.items)
 
-    def path(self) -> List[Tuple[float, float]]:
+    def path(self) -> list[tuple[float, float]]:
         """Home → positioned items in order (no return leg)."""
         points = [(self.home[0], self.home[1])] if self.home else []
         return points + [i.position for i in self.waypoints]
 
-    def return_leg(self) -> List[Tuple[float, float]]:
+    def return_leg(self) -> list[tuple[float, float]]:
         """Last positioned point → home, when the mission ends with RTL."""
         if not (self.home and self.returns_home and self.waypoints):
             return []
@@ -243,7 +242,7 @@ class MissionPlan:
         )
 
 
-def fit_view(plan: MissionPlan, viewport_px: float = 700.0) -> Optional[MapView]:
+def fit_view(plan: MissionPlan, viewport_px: float = 700.0) -> MapView | None:
     """Map view that frames the whole mission (home included), or None without positions."""
     pts = plan.path()
     if not pts:
@@ -263,7 +262,7 @@ def fit_view(plan: MissionPlan, viewport_px: float = 700.0) -> Optional[MapView]
 
 
 # -- parsing ---------------------------------------------------------------------
-def _num(value) -> Optional[float]:
+def _num(value) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return float(value) if math.isfinite(value) else None
@@ -464,7 +463,7 @@ def _parse_items(plan, mission, error, warning):
         )
 
 
-def _relative_altitude(plan, frame, alt, name, seq, error, warning) -> Optional[float]:
+def _relative_altitude(plan, frame, alt, name, seq, error, warning) -> float | None:
     if alt is None:
         error(f"{name} sin altitud.", seq)
         return None

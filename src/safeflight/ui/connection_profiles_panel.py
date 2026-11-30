@@ -7,7 +7,7 @@ applied immediately, MAVLink changes on the next connection).
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
 import flet as ft
 
@@ -42,7 +42,7 @@ _VIDEO_LABELS = {
 }
 
 
-def _text_field(label: str, value="", width: Optional[int] = None, hint: str = "") -> ft.TextField:
+def _text_field(label: str, value="", width: int | None = None, hint: str = "") -> ft.TextField:
     return ft.TextField(
         label=label,
         value=str(value),
@@ -56,7 +56,7 @@ def _text_field(label: str, value="", width: Optional[int] = None, hint: str = "
 
 
 def _dropdown(
-    label: str, labels: dict, value: str, on_select=None, width: Optional[int] = None
+    label: str, labels: dict, value: str, on_select=None, width: int | None = None
 ) -> ft.Dropdown:
     return ft.Dropdown(
         label=label,
@@ -82,7 +82,7 @@ class ConnectionProfilesPanel:
         self._on_saved = on_saved
         self._on_message = on_message
         self._on_update = on_update
-        self._editing_id: Optional[str] = None
+        self._editing_id: str | None = None
         self._build()
 
     # ------------------------------------------------------------------
@@ -227,7 +227,7 @@ class ConnectionProfilesPanel:
         )
 
     # ------------------------------------------------------------------
-    def open(self, profile_id: Optional[str] = None) -> None:
+    def open(self, profile_id: str | None = None) -> None:
         self._load_into_form(
             self.store.get(profile_id or self.store.active_profile_id) or self.store.active
         )

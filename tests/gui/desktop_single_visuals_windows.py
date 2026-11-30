@@ -4,15 +4,15 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from pathlib import Path
 
+import win32con
+import win32gui
 from PIL import ImageGrab
 from pywinauto import Desktop
-import win32gui
-import win32con
 
 LABELS = (
     "Intercambiar mapa y vídeo",

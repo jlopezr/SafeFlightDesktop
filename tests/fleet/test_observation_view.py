@@ -6,12 +6,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from test_supervisor_mission import local_state
 
 from safeflight.fleet.fleet import Fleet, default_configs
-from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter, timestamp
 from safeflight.supervisor.exchange import ExchangeReader
-from safeflight.supervisor.observation import parse_observation, document_relation
-from test_supervisor_mission import local_state
+from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter, timestamp
+from safeflight.supervisor.observation import document_relation, parse_observation
 
 ROOT = Path(__file__).resolve().parents[2]
 FIX = ROOT / "tests/contract_fixtures/safeflight_observation_replay_v1"

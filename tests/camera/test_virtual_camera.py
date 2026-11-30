@@ -4,15 +4,15 @@ FixtureRunner is only a subprocess test double; it does not validate projection.
 The external tests independently check geographic colour axes in rendered pixels.
 """
 
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, replace
-from datetime import datetime, timedelta, timezone
 import json
 import math
 import os
-from pathlib import Path
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -33,7 +33,7 @@ from safeflight.camera.virtual_camera import (
     sha256,
 )
 
-NOW = datetime(2026, 11, 29, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 29, 12, tzinfo=UTC)
 BINDINGS = {"drone_01": CameraBinding(1, "link-one"), "drone_02": CameraBinding(2, "link-two")}
 SOURCE = MapSource(
     "http://127.0.0.1:12345",
@@ -503,8 +503,9 @@ def test_actual_external_tilt_displaces_centre_in_expected_direction(
 @pytest.mark.camera_external
 @pytest.mark.parametrize("slow", [False, True])
 def test_actual_external_wms_error_and_deadline(external_engine, tmp_path, slow):
+    import threading
+    import time
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-    import threading, time
 
     contacted = threading.Event()
 

@@ -1,49 +1,44 @@
 # SafeFlight Desktop v0.2.0 RC - video RTP/RTSP
-import os
-import sys
+# The package init comes first (DroneKit shim), also when this file is run directly.
+import safeflight  # noqa: F401
+
+# isort: split
+import argparse
+import asyncio
 import json
 import math
-import time
-import asyncio
+import os
+import sys
 import threading
+import time
 import traceback
-import collections
-import collections.abc
-from urllib.parse import urlsplit
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
-
-if not hasattr(collections, "MutableMapping"):
-    collections.MutableMapping = collections.abc.MutableMapping
 
 import flet as ft
 import flet.canvas as cv
-import flet_map as fmap
 import flet_charts as fch
+import flet_map as fmap
+from dronekit import VehicleMode
 from PIL import Image
 
-from dronekit import VehicleMode
-
-from safeflight.link.drone_manager import DroneManager
-from safeflight.safety import command_guard as cg
-from safeflight.mission.trajectory import Trajectory
-from safeflight.config.app_paths import resource_dir, user_config_dir
-from safeflight.config.map_view import MapFollower, MapViewStore, vehicle_position
-from safeflight.mission import mission_plan as mplan
-from safeflight.mission import sitl_result as sitl
-from safeflight.safety import sitl_trust as sitl_trust
-from safeflight.video import ar_projection as arp
 from safeflight.config.app_logging import active_log_path, start_session_log
-from safeflight.config.single_session import SingleSession
+from safeflight.config.app_paths import resource_dir, user_config_dir
 from safeflight.config.connection_profiles import (
     ConnectionProfile,
     ProfileStore,
     redact_url,
 )
+from safeflight.config.map_view import MapFollower, MapViewStore, vehicle_position
+from safeflight.config.single_session import SingleSession
+from safeflight.link.drone_manager import DroneManager
+from safeflight.mission import mission_plan as mplan
+from safeflight.mission import sitl_result as sitl
+from safeflight.mission.trajectory import Trajectory
+from safeflight.safety import command_guard as cg
+from safeflight.safety import sitl_trust as sitl_trust
 from safeflight.ui.connection_profiles_panel import ConnectionProfilesPanel
 from safeflight.ui.live_video import LiveVideo
-import argparse
-
+from safeflight.video import ar_projection as arp
 
 _g_drone_manager = None
 
@@ -122,7 +117,7 @@ class SimplePoint:
     x: float
     y: float
     z: float
-    name: Optional[str] = None
+    name: str | None = None
 
 
 class SafeFlightApp:
@@ -188,9 +183,9 @@ class SafeFlightApp:
         self.drone_marker = None
         self.drone_path_layer = None
         self.flight_start_time = None
-        self.path_points: List[Tuple[float, float]] = []
+        self.path_points: list[tuple[float, float]] = []
         self.last_heading = -1
-        self.altitude_history: List[float] = []
+        self.altitude_history: list[float] = []
         self.is_video_main = False
         # Map view: saved operator view or world view; vehicle GPS only when trustworthy.
         self.map_view_store = MapViewStore().load()
@@ -2378,7 +2373,7 @@ class SafeFlightApp:
                     return
                 data = json.loads(selected.bytes.decode("utf-8"))
             else:
-                with open(selected.path, "r", encoding="utf-8") as f:
+                with open(selected.path, encoding="utf-8") as f:
                     data = json.load(f)
 
             self.current_trajectory = Trajectory.from_dict(data)
@@ -2420,7 +2415,7 @@ class SafeFlightApp:
                         return
                     data = json.loads(selected.bytes.decode("utf-8"))
                 else:
-                    with open(selected.path, "r", encoding="utf-8") as f:
+                    with open(selected.path, encoding="utf-8") as f:
                         data = json.load(f)
 
                 self.current_trajectory = Trajectory.from_dict(data)
@@ -2878,9 +2873,9 @@ class SafeFlightApp:
         self.drone_marker = None
         self.drone_path_layer = None
         self.flight_start_time = None
-        self.path_points: List[Tuple[float, float]] = []
+        self.path_points: list[tuple[float, float]] = []
         self.last_heading = -1
-        self.altitude_history: List[float] = []
+        self.altitude_history: list[float] = []
         self.is_video_main = False
         self.map_follower.reset()
         self.drone_icon_container = None
@@ -3060,6 +3055,7 @@ def run_self_check() -> int:
 
     def native_video():
         from importlib.metadata import version
+
         import flet_video  # noqa: F401  (Python side; libmpv ships inside the Flet client)
 
         return f"flet-video {version('flet-video')} (RTSP con libmpv en el cliente Flet)"

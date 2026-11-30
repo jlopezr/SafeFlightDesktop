@@ -11,9 +11,9 @@ import json
 import math
 
 from safeflight.camera.camera_telemetry import _pinned_bytes
-from safeflight.supervisor.exchange import MAX_BYTES
-from safeflight.supervisor.fleet_adapter import timestamp, number
 from safeflight.camera.virtual_camera import CaptureError
+from safeflight.supervisor.exchange import MAX_BYTES
+from safeflight.supervisor.fleet_adapter import number, timestamp
 
 VIEW_KEYS = {"schema", "run_id", "timestamp", "vehicles", "observation"}
 EXT_KEYS = {

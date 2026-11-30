@@ -8,9 +8,8 @@ checked. SafeFlight Android runs the same vectors in its Kotlin unit tests.
 import json
 
 import pytest
+from desktop_paths import VECTORS_PATH
 from pymavlink.dialects.v20 import ardupilotmega as mavlink2
-
-from conftest import VECTORS_PATH
 
 VECTORS = json.loads(VECTORS_PATH.read_text(encoding="utf-8"))["vectors"]
 
@@ -149,7 +148,8 @@ def test_v1_and_v2_framing_present():
 def test_mode_table_matches_desktop_dronekit_patch():
     """safeflight.app.patch_dronekit_modes must use the same ArduCopter table."""
     import re
-    from conftest import ROOT
+
+    from desktop_paths import ROOT
 
     source = (ROOT / "src/safeflight/app.py").read_text(encoding="utf-8")
     block = source[

@@ -11,7 +11,9 @@ import hashlib
 import io
 import threading
 import time
+
 from PIL import Image, ImageDraw
+
 from safeflight.config.connection_profiles import redact_url
 
 

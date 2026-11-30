@@ -9,10 +9,10 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = json.loads((ROOT / "tests/contract_fixtures/safeflight_mission_v1/SOURCE.json").read_bytes())

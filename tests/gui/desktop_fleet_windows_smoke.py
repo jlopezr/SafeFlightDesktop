@@ -9,10 +9,11 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from pathlib import Path
+
 from pywinauto import Desktop
 
 TITLE = "SafeFlight Desktop · Flota SITL"
@@ -109,7 +110,8 @@ def run(executable, output, source=None):
                 return any(e.window_text() == "Ensayo 1 · drone_01" for e in window.descendants())
 
             wait(rendered, 60)
-            import win32gui, win32con
+            import win32con
+            import win32gui
 
             hwnd = window.handle
 

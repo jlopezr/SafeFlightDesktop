@@ -5,13 +5,13 @@ stay separate, following the TFG task observer's HOST_UTC/TLOG_RECEIPT rule.
 Neither GLOBAL_POSITION_INT height is AGL. Replay never becomes live telemetry.
 """
 
-from datetime import datetime, timezone
 import hashlib
 import json
 import math
-from pathlib import Path
 import re
 import struct
+from datetime import UTC, datetime
+from pathlib import Path
 
 from safeflight.camera.virtual_camera import CaptureError, utc
 
@@ -136,7 +136,7 @@ def recorded_snapshot(path, expected_sha256, binding, *, at_utc):
         return dict(
             classification="OBSERVED",
             message=kind,
-            received_utc=datetime.fromtimestamp(row[0], timezone.utc).isoformat(),
+            received_utc=datetime.fromtimestamp(row[0], UTC).isoformat(),
             age_s=age,
             value=value(row[1]),
         )

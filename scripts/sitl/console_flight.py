@@ -25,15 +25,15 @@ import os
 import sys
 import threading
 import time
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Callable, Iterable, Optional
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from safeflight.safety import command_guard as cg  # noqa: E402
 from safeflight.link.drone_manager import DroneManager  # noqa: E402
+from safeflight.safety import command_guard as cg  # noqa: E402
 
 # Same checklist as the SITL variant of the app's authorisation dialog (src/safeflight/app.py).
 SITL_CHECKLIST = (
@@ -58,7 +58,7 @@ MENU = """
 0. Salir"""
 
 
-def key_name(key) -> Optional[str]:
+def key_name(key) -> str | None:
     """Name used by KeyboardController for a pynput key, or None if the key is not used."""
     special = {"up": "up", "down": "down", "left": "left", "right": "right", "esc": "esc"}
     name = getattr(key, "name", None)  # pynput.keyboard.Key members
@@ -286,7 +286,7 @@ def exit_allowed(
     return ask("  Escribe SALIR para cerrar igualmente: ").strip() == "SALIR"
 
 
-def main(argv: Optional[Iterable[str]] = None) -> int:
+def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter
     )

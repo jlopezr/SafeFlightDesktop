@@ -14,11 +14,11 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from safeflight.safety import command_guard as cg
 from safeflight.config.app_paths import user_config_dir, user_log_dir
 from safeflight.link.drone_manager import DroneManager
 from safeflight.link.isolated_connection import Endpoint, IsolatedConnection
 from safeflight.mission.trajectory import Trajectory
+from safeflight.safety import command_guard as cg
 
 
 @dataclass(frozen=True)

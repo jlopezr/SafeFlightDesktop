@@ -31,8 +31,8 @@ from __future__ import annotations
 
 import threading
 import time
-from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from pymavlink.dialects.v20 import ardupilotmega as mavlink2
 
@@ -122,14 +122,14 @@ class Snapshot:
     """Telemetry needed to decide on a command (from DroneKit)."""
 
     connected: bool = False
-    system_id: Optional[int] = None
-    component_id: Optional[int] = None
-    vehicle_type: Optional[str] = None
-    heartbeat_age_s: Optional[float] = None
-    armed: Optional[bool] = None
-    mode: Optional[str] = None
-    gps_fix: Optional[int] = None
-    satellites: Optional[int] = None
+    system_id: int | None = None
+    component_id: int | None = None
+    vehicle_type: str | None = None
+    heartbeat_age_s: float | None = None
+    armed: bool | None = None
+    mode: str | None = None
+    gps_fix: int | None = None
+    satellites: int | None = None
 
 
 @dataclass
@@ -161,13 +161,13 @@ class AuditEntry:
 class Session:
     system_id: int
     component_id: int
-    vehicle_type: Optional[str]
+    vehicle_type: str | None
     started_at: float
     expires_at: float
     simulation: bool = (
         False  # SITL session: physical checklist replaced, provenance re-checked on every tick
     )
-    route_token: Optional[str] = None
+    route_token: str | None = None
     recovery_only: bool = False
 
 
@@ -181,7 +181,7 @@ def classify(msg) -> str:
     return "control"
 
 
-def _mode_id(name: str) -> Optional[int]:
+def _mode_id(name: str) -> int | None:
     return ARDUCOPTER_MODES.get(name)
 
 
@@ -206,20 +206,20 @@ class CommandGuard:
         self._log = log
         self._lock = threading.RLock()
         self.state = MONITOR
-        self.session: Optional[Session] = None
+        self.session: Session | None = None
         self.suspend_reason = ""
-        self._permits: List[Permit] = []
-        self._last_request: Dict[str, float] = {}
-        self.audit: List[AuditEntry] = []
-        self._blocked_counts: Dict[str, int] = {}
-        self._last_block_log: Dict[str, float] = {}
+        self._permits: list[Permit] = []
+        self._last_request: dict[str, float] = {}
+        self.audit: list[AuditEntry] = []
+        self._blocked_counts: dict[str, int] = {}
+        self._last_block_log: dict[str, float] = {}
         self._parser = mavlink2.MAVLink(None)
         self._parser.robust_parsing = True
         self._snapshot_fn: Callable[[], Snapshot] = Snapshot
         self._provenance_fn = (
             None  # () -> (SimulationProvenance.Verdict, SimEvidence); SITL sessions only
         )
-        self.sent_control: List[str] = []
+        self.sent_control: list[str] = []
         self._route_token = None
         self._route_check = None
         self._route_system = None
@@ -270,7 +270,7 @@ class CommandGuard:
     # ---------------------------------------------------------------- session
     def authorize(
         self,
-        confirmations: List[bool],
+        confirmations: list[bool],
         typed_system_id: str,
         duration_s: float = SESSION_DURATION_S,
     ) -> Decision:
@@ -313,7 +313,7 @@ class CommandGuard:
 
     def authorize_simulation(
         self,
-        confirmations: List[bool],
+        confirmations: list[bool],
         typed_system_id: str,
         duration_s: float = SESSION_DURATION_S,
         *,
@@ -471,9 +471,9 @@ class CommandGuard:
     def request(
         self,
         kind: str,
-        mode: Optional[str] = None,
-        altitude: Optional[float] = None,
-        speed: Optional[float] = None,
+        mode: str | None = None,
+        altitude: float | None = None,
+        speed: float | None = None,
     ) -> Decision:
         """Validates a command and, if allowed, issues a one-shot permit."""
         label = f"{kind}{':' + mode if mode else ''}"
@@ -663,7 +663,7 @@ class CommandGuard:
             self._record("BLOQUEADO", f"{what} (total {self._blocked_counts[what]})")
 
     @property
-    def blocked_counts(self) -> Dict[str, int]:
+    def blocked_counts(self) -> dict[str, int]:
         return dict(self._blocked_counts)
 
     def install(self, master) -> None:

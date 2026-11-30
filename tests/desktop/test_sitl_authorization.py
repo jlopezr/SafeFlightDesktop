@@ -6,9 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-if not hasattr(
-    collections, "MutableMapping"
-):  # same shim as src/safeflight/app.py and test_command_blocking_integration.py
+if not hasattr(collections, "MutableMapping"):  # same shim as src/safeflight/__init__.py
     collections.MutableMapping = collections.abc.MutableMapping
 
 from safeflight.safety import command_guard as cg

@@ -1,15 +1,15 @@
 import json
 import math
-from pathlib import Path
 import shutil
 import sys
+from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from safeflight.camera.virtual_photo_album import read_photo_report
 from safeflight.camera.virtual_camera import sha256
+from safeflight.camera.virtual_photo_album import read_photo_report
 
 ALBUM = ROOT / "docs/evaluation/virtual-camera-20261129/orthophoto"
 BINDINGS = {"drone_01": 1, "drone_02": 2}

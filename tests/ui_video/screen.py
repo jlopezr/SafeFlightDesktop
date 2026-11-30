@@ -16,8 +16,8 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional
 
 from PIL import Image
 
@@ -52,7 +52,7 @@ def flet_client_pids() -> set:
     return {int(p) for p in out.stdout.split()}
 
 
-def app_window_id(exclude_pids: set) -> Optional[int]:
+def app_window_id(exclude_pids: set) -> int | None:
     """Newest main window of a Flet client not in ``exclude_pids``.
 
     Window titles of other apps are hidden without the Screen Recording
@@ -67,7 +67,7 @@ def app_window_id(exclude_pids: set) -> Optional[int]:
     return max(ids) if ids else None
 
 
-def capture(path: Path, exclude_pids: set) -> Optional[Path]:
+def capture(path: Path, exclude_pids: set) -> Path | None:
     """Capture only the app window; None when it cannot be captured."""
     if not supported():
         return None

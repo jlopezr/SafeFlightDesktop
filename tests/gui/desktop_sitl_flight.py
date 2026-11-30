@@ -40,7 +40,7 @@ from safeflight.config.connection_profiles import (
     MavlinkEndpoint,
     ProfileStore,
     VideoSource,
-)  # noqa: E402
+)
 
 TITLE = "SafeFlight Desktop"
 OUT = ROOT / "build" / "gui-sitl-evidence"

@@ -6,27 +6,27 @@ an action already in progress. Default single-drone UI is untouched.
 from __future__ import annotations
 
 import asyncio
-import io
 import base64
+import io
 import os
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import flet as ft
 import flet_map as fm
 from PIL import Image
 
-from safeflight.safety import command_guard as cg
-from safeflight.fleet.fleet import Fleet, VehicleConfig
-from safeflight.link.isolated_connection import Endpoint
-from safeflight.config.connection_profiles import redact_url
-from safeflight.fleet.fleet_video import FleetVideo
-from safeflight.config.map_view import vehicle_position
-from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter
 from safeflight.camera.virtual_photo_album import read_photo_report
-from safeflight.supervisor.mission import read_snapshot_file
+from safeflight.config.connection_profiles import redact_url
+from safeflight.config.map_view import vehicle_position
+from safeflight.fleet.fleet import Fleet, VehicleConfig
+from safeflight.fleet.fleet_video import FleetVideo
+from safeflight.link.isolated_connection import Endpoint
+from safeflight.safety import command_guard as cg
 from safeflight.supervisor.exchange import ExchangeReader
-from safeflight.supervisor.observation import parse_observation, document_relation
+from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter
+from safeflight.supervisor.mission import read_snapshot_file
+from safeflight.supervisor.observation import document_relation, parse_observation
 from safeflight.ui.live_video import LiveVideo
 
 COLORS = ["#38bdf8", "#c084fc", "#34d399", "#fb923c"]
@@ -1166,7 +1166,7 @@ class FleetApp:
         )
         original = (
             clock.get("event_utc")
-            or datetime.fromtimestamp(view["publication_timestamp"], timezone.utc).isoformat()
+            or datetime.fromtimestamp(view["publication_timestamp"], UTC).isoformat()
         )
         self.observation_clock.value = (
             f"Vuelo original {original} · velocidad de reproducción {clock.get('speed', 'N/D')}×\n"

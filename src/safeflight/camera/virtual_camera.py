@@ -7,17 +7,17 @@ attitude in radians, aerospace body-to-NED yaw/pitch/roll.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
 import hashlib
 import json
 import math
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import threading
 import time
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -43,7 +43,7 @@ def utc(value: str) -> datetime:
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
         raise CaptureError("Timestamp must include its UTC offset")
-    return parsed.astimezone(timezone.utc)
+    return parsed.astimezone(UTC)
 
 
 @dataclass(frozen=True)
@@ -355,7 +355,7 @@ class NadirCamProvider:
             cache_ttl_s,
         )
         self.script_sha256 = script_sha256
-        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.clock = clock or (lambda: datetime.now(UTC))
         self._run = process_runner or subprocess.run
         self._lock = threading.Lock()
 

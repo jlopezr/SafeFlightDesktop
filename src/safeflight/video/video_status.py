@@ -18,7 +18,6 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass
-from typing import Optional
 
 LIVE = "live"
 CONNECTING = "connecting"
@@ -73,13 +72,13 @@ class VideoSnapshot:
     label: str
     color: str
     protocol: str
-    reason: Optional[str]
-    source: Optional[str] = None
+    reason: str | None
+    source: str | None = None
     attempts: int = 0
-    last_error: Optional[str] = None
+    last_error: str | None = None
     # Time since the playback position last advanced (None before the first picture).
-    age_ms: Optional[float] = None
-    live_for_s: Optional[float] = None
+    age_ms: float | None = None
+    live_for_s: float | None = None
 
     def summary(self) -> str:
         """Compact line: protocol · time live (only what is known)."""
@@ -117,7 +116,7 @@ class VideoStatusTracker:
         self._attempt_error = None  # message kept for this attempt
 
     # -- events (player) -------------------------------------------------------
-    def set_source(self, generation: int, protocol: Optional[str], source: Optional[str]) -> None:
+    def set_source(self, generation: int, protocol: str | None, source: str | None) -> None:
         with self._lock:
             self._reset(generation, protocol, source)
 

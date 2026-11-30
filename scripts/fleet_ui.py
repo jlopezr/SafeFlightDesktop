@@ -21,9 +21,10 @@ if args.config:
     os.environ["SAFEFLIGHT_CONFIG_DIR"] = str(args.config.resolve())
     os.environ["SAFEFLIGHT_LOG_DIR"] = str(args.config.resolve() / "logs")
 import flet as ft
-from safeflight.ui.fleet_app import FleetApp
+
 from safeflight.fleet.fleet import Fleet, VehicleConfig
 from safeflight.link.isolated_connection import Endpoint
+from safeflight.ui.fleet_app import FleetApp
 
 fleet = None
 if args.synthetic:

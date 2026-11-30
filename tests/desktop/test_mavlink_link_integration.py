@@ -13,17 +13,16 @@ import sys
 import time
 
 import pytest
-
-from conftest import ROOT
+from desktop_paths import ROOT
 
 if not hasattr(collections, "MutableMapping"):
     collections.MutableMapping = collections.abc.MutableMapping
 
 sys.path.insert(0, str(ROOT / "scripts" / "mavlink"))
-from mavlink_test_sender import TelemetrySimulator  # noqa: E402
+from mavlink_test_sender import TelemetrySimulator
 
-from safeflight.config.connection_profiles import ConnectionProfile, MavlinkEndpoint, Timeouts  # noqa: E402
-from safeflight.link.drone_manager import DroneManager  # noqa: E402
+from safeflight.config.connection_profiles import ConnectionProfile, MavlinkEndpoint, Timeouts
+from safeflight.link.drone_manager import DroneManager
 
 
 def _free_udp_port():

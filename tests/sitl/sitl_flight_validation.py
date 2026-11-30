@@ -41,8 +41,8 @@ sys.path.insert(0, str(ROOT))
 
 from dronekit import VehicleMode  # noqa: E402
 
-from safeflight.safety import command_guard as cg  # noqa: E402
 from safeflight.link.drone_manager import DroneManager  # noqa: E402
+from safeflight.safety import command_guard as cg  # noqa: E402
 
 OUT = ROOT / "build" / "sitl-evidence"
 steps = []

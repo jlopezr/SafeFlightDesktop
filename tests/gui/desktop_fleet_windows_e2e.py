@@ -8,17 +8,17 @@ Telemetry/logs are read-only evidence. --prepare-only never authorises or flies.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import time
 import traceback
+from datetime import UTC, datetime
+from pathlib import Path
 
 from pywinauto import Desktop, mouse
 
@@ -45,7 +45,7 @@ class Run:
         self.prepare_only = prepare_only
         self.executable = executable.resolve() if executable else None
         self.started = time.time()
-        self.stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        self.stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         self.out = ROOT / "docs" / "evaluation" / "multidrone-windows-e2e" / self.stamp
         self.out.mkdir(parents=True)
         self.work = ROOT / "build" / "windows-e2e" / self.stamp
@@ -237,7 +237,7 @@ class Run:
         command = (
             [str(self.executable), "--fleet"]
             if self.executable
-            else [sys.executable, "-B", str(ROOT / "src/safeflight/app.py"), "--fleet"]
+            else [sys.executable, "-B", "-m", "safeflight", "--fleet"]
         )
         self.proc = subprocess.Popen(
             command, cwd=ROOT, env=env, stdout=self.console, stderr=self.console

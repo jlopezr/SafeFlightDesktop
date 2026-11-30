@@ -2,17 +2,17 @@
 
 import asyncio
 import socket
-import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from pymavlink.dialects.v20 import ardupilotmega as mav
 from dronekit.mavlink import mavudpin_multi
+from pymavlink.dialects.v20 import ardupilotmega as mav
+from test_fleet import authorize, port, wait
+
 from safeflight.safety import command_guard as cg
 from safeflight.safety import simulation_provenance as sp
 from safeflight.ui.fleet_app import FleetApp
-from test_fleet import pair, authorize, wait, port
 
 
 @pytest.mark.parametrize("second_sysid", [1, 2])

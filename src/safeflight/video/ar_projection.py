@@ -32,7 +32,6 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 from safeflight.config.app_paths import user_config_dir
 
@@ -52,7 +51,7 @@ class CameraModel:
     stabilized: bool = False  # gimbal compensating vehicle pitch/roll
     name: str = "IMX708 estándar, 16:9 (valores nominales)"
 
-    def validate(self) -> "CameraModel":
+    def validate(self) -> CameraModel:
         if not (10.0 <= self.hfov_deg <= 170.0 and 10.0 <= self.vfov_deg <= 170.0):
             raise ValueError("FOV fuera de rango (10–170°)")
         if not -90.0 <= self.mount_pitch_deg <= 30.0:
@@ -99,7 +98,7 @@ class Projection:
     ground_m: float  # horizontal distance
     depression_deg: float  # angle below the horizon as seen from the camera (>0 = below)
     approximate: bool
-    reason: Optional[str] = None  # why it is approximate
+    reason: str | None = None  # why it is approximate
 
 
 def enu_offset(lat0, lon0, alt0, lat1, lon1, alt1) -> tuple:
@@ -110,7 +109,7 @@ def enu_offset(lat0, lon0, alt0, lat1, lon1, alt1) -> tuple:
     return east, north, (alt1 or 0.0) - (alt0 or 0.0)
 
 
-def accuracy(camera: CameraModel, attitude) -> Optional[str]:
+def accuracy(camera: CameraModel, attitude) -> str | None:
     """None when the projection can be presented as accurate, else the reason it is approximate.
 
     ``attitude`` is (pitch_deg, roll_deg) of the vehicle, or None when unknown.
@@ -138,7 +137,7 @@ def project(
     height,
     camera: CameraModel = DEFAULT_CAMERA,
     attitude=None,
-) -> Optional[Projection]:
+) -> Projection | None:
     """Pixel position of the target, or None when it is behind the camera or out of frame.
 
     With a frame-fixed camera and known attitude, the vehicle pitch is added to the mount pitch.

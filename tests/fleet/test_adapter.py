@@ -1,4 +1,5 @@
 import pytest
+
 from safeflight.fleet.fleet import Fleet, default_configs
 from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter
 

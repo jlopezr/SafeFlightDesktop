@@ -5,13 +5,13 @@ authenticate its author, a flight or a physical camera. Imported photographs are
 always offline/historical, even when their timestamps happen to be recent.
 """
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import io
 import json
 import math
-from pathlib import Path, PurePosixPath
 import re
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path, PurePosixPath
 
 from safeflight.camera.virtual_camera import (
     CameraBinding,
@@ -141,7 +141,7 @@ def read_photo_report(
     ):
         raise ValueError("Lista de fotografías/muestras inválida")
     prepared, capture_ids, systems = {}, set(), set()
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     for row, raw_sample in zip(rows, samples):
         sample = PoseSample(**raw_sample)
         key, system, capture = row["vehicle_id"], sample.system_id, row["capture_id"]

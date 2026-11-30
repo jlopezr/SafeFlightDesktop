@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from safeflight.supervisor.observation import parse_observation, recorded_observation_inputs
-from safeflight.supervisor.exchange import parse_exchange, ExchangeRejected
 from safeflight.camera.virtual_camera import CaptureError
+from safeflight.supervisor.exchange import ExchangeRejected, parse_exchange
+from safeflight.supervisor.observation import parse_observation, recorded_observation_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests/contract_fixtures/safeflight_observation_v1"

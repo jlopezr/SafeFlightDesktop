@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
 import hashlib
 import json
-from pathlib import Path
 import struct
+from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from pymavlink.dialects.v20 import ardupilotmega as mav
@@ -13,7 +13,7 @@ from safeflight.camera.virtual_camera import CaptureError
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/contract_fixtures/camera_sitl_replay_v1"
 REGISTRY_SHA = "94e48bd2f4269e0c836fdb596291cb0895fd7b4e8848f24fb8a1602d960cfc37"
-T0 = datetime(2026, 11, 28, 14, 44, 20, tzinfo=timezone.utc).timestamp()
+T0 = datetime(2026, 11, 28, 14, 44, 20, tzinfo=UTC).timestamp()
 BINDING = dict(
     vehicle_id="drone_01",
     system_id=1,
@@ -64,7 +64,7 @@ def fixture(
 
 def snapshot(path, digest, at=T0):
     return recorded_snapshot(
-        path, digest, BINDING, at_utc=datetime.fromtimestamp(at, timezone.utc).isoformat()
+        path, digest, BINDING, at_utc=datetime.fromtimestamp(at, UTC).isoformat()
     )
 
 

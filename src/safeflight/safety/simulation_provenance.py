@@ -17,9 +17,8 @@ GCS failsafe enabled), because a SITL session must not be weaker than what the a
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import ipaddress
-from typing import Dict, Optional, Set, Tuple
+from dataclasses import dataclass, field
 
 VERIFIED = "SITL_VERIFIED"
 NOT_SIMULATION = "NOT_SIMULATION"
@@ -30,22 +29,22 @@ MAV_SYS_STATUS_PREARM_CHECK = 0x10000000
 
 @dataclass
 class SimEvidence:
-    board_version: Optional[int] = None
-    vendor_id: Optional[int] = None
-    product_id: Optional[int] = None
-    uid: Optional[int] = None
-    sim_speedup: Optional[float] = None  # value of SIM_SPEEDUP when the parameter exists
-    source_hosts: Set[str] = field(default_factory=set)
-    autopilots: Set[Tuple[int, int]] = field(default_factory=set)
-    prearm_ok: Optional[bool] = None
-    fs_gcs_enable: Optional[float] = None
+    board_version: int | None = None
+    vendor_id: int | None = None
+    product_id: int | None = None
+    uid: int | None = None
+    sim_speedup: float | None = None  # value of SIM_SPEEDUP when the parameter exists
+    source_hosts: set[str] = field(default_factory=set)
+    autopilots: set[tuple[int, int]] = field(default_factory=set)
+    prearm_ok: bool | None = None
+    fs_gcs_enable: float | None = None
 
 
 @dataclass
 class Verdict:
     status: str
     reasons: list
-    system: Optional[Tuple[int, int]] = None
+    system: tuple[int, int] | None = None
 
     @property
     def verified(self) -> bool:
@@ -89,7 +88,7 @@ def assess(ev: SimEvidence) -> Verdict:
     return Verdict(VERIFIED, [], next(iter(ev.autopilots)))
 
 
-def session_preconditions(ev: SimEvidence, *, armed: Optional[bool]) -> list:
+def session_preconditions(ev: SimEvidence, *, armed: bool | None) -> list:
     """Autopilot-side conditions a SITL session still requires (reasons; empty = all met)."""
     reasons = []
     if armed is not False:

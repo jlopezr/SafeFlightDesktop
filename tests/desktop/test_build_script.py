@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import sys
 
-from conftest import ROOT
+from desktop_paths import ROOT
 
 
 def _sandbox(tmp_path):
@@ -50,7 +50,7 @@ def test_clean_only_touches_controlled_directories(tmp_path):
 
 def test_safe_rmtree_refuses_paths_outside_build_dirs(tmp_path):
     sys.path.insert(0, str(ROOT))
-    import build  # noqa: WPS433
+    import build
 
     for target in (ROOT, ROOT / "dist", ROOT / "dist" / "artifacts", ROOT / "docs", tmp_path):
         try:
@@ -62,7 +62,7 @@ def test_safe_rmtree_refuses_paths_outside_build_dirs(tmp_path):
 
 def test_junit_summary(tmp_path):
     sys.path.insert(0, str(ROOT))
-    import build  # noqa: WPS433
+    import build
 
     xml = tmp_path / "r.xml"
     xml.write_text(

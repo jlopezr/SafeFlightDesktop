@@ -36,10 +36,10 @@ import hashlib
 import json
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePosixPath
-from typing import Callable, Dict, List, Optional, Tuple
 
 from safeflight.mission import mission_plan as mp
 
@@ -85,7 +85,7 @@ OUTCOME_LABELS = {
 
 # verify_provenance(assessment, result_bytes, base_dir) -> (True, note) only for an authenticated
 # result; anything else (False, other types, exceptions) leaves it unverified. See safeflight.safety.sitl_trust.
-ProvenanceVerifier = Callable[["SitlAssessment", bytes, Optional[Path]], Tuple[bool, str]]
+ProvenanceVerifier = Callable[["SitlAssessment", bytes, Path | None], tuple[bool, str]]
 
 # Criteria that must be present and "pass" for a result to validate a mission.
 REQUIRED_CRITERIA = ("mission_readback_match", "all_waypoints_reached", "mission_end_reached")
@@ -114,23 +114,23 @@ class SitlAssessment:
     source_name: str = ""
     result_sha256: str = ""
     run_id: str = ""
-    group_id: Optional[str] = None
+    group_id: str | None = None
     synthetic: bool = False
-    vehicle: Optional[str] = None
+    vehicle: str | None = None
     vehicle_id: str = ""
     created_at: str = ""
     simulator: str = ""
     execution_status: str = ""
     verdict: str = ""
-    verdict_reasons: List[str] = field(default_factory=list)
+    verdict_reasons: list[str] = field(default_factory=list)
     transformed: bool = False
-    transformations: List[str] = field(default_factory=list)
+    transformations: list[str] = field(default_factory=list)
     executed_plan_sha256: str = ""
-    criteria: List[dict] = field(default_factory=list)
-    metrics: Dict[str, dict] = field(default_factory=dict)
-    evidence: List[EvidenceCheck] = field(default_factory=list)
-    rejections: List[str] = field(default_factory=list)  # result is ignored
-    pending_reasons: List[str] = field(default_factory=list)  # consistent but not enough
+    criteria: list[dict] = field(default_factory=list)
+    metrics: dict[str, dict] = field(default_factory=dict)
+    evidence: list[EvidenceCheck] = field(default_factory=list)
+    rejections: list[str] = field(default_factory=list)  # result is ignored
+    pending_reasons: list[str] = field(default_factory=list)  # consistent but not enough
     provenance_verified: bool = False  # set only by a verifier
     provenance_note: str = "procedencia no comprobada"
 
@@ -151,7 +151,7 @@ class SitlAssessment:
         return FAILED if failed else VALIDATED
 
 
-def mission_status(plan: mp.MissionPlan, assessment: Optional[SitlAssessment] = None) -> str:
+def mission_status(plan: mp.MissionPlan, assessment: SitlAssessment | None = None) -> str:
     """Combined status. Only trusted, non-synthetic results change it; AWAITING_FIELD_AUTH is
     never reached from an imported file."""
     if plan.errors:
@@ -196,7 +196,7 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _resolve_evidence(base_dir: Path, rel: str) -> Optional[Path]:
+def _resolve_evidence(base_dir: Path, rel: str) -> Path | None:
     """Relative POSIX path inside the result directory, or None."""
     if not _nonempty_str(rel) or "\\" in rel or ":" in rel:
         return None
@@ -210,7 +210,7 @@ def _resolve_evidence(base_dir: Path, rel: str) -> Optional[Path]:
 
 # -- reading -------------------------------------------------------------------------
 def load_result(
-    path, plan: mp.MissionPlan, verify_provenance: Optional[ProvenanceVerifier] = None
+    path, plan: mp.MissionPlan, verify_provenance: ProvenanceVerifier | None = None
 ) -> SitlAssessment:
     path = Path(path)
     return assess(
@@ -225,9 +225,9 @@ def load_result(
 def assess(
     data: bytes,
     plan: mp.MissionPlan,
-    base_dir: Optional[Path] = None,
+    base_dir: Path | None = None,
     source_name: str = "",
-    verify_provenance: Optional[ProvenanceVerifier] = None,
+    verify_provenance: ProvenanceVerifier | None = None,
 ) -> SitlAssessment:
     """Never raises for bad content. ``base_dir`` is where evidence paths are resolved;
     without it (web mode) evidence cannot be verified and the result stays UNVERIFIED.
@@ -257,7 +257,7 @@ def assess(
 
 
 def _assess(
-    data: bytes, plan: mp.MissionPlan, base_dir: Optional[Path], source_name: str
+    data: bytes, plan: mp.MissionPlan, base_dir: Path | None, source_name: str
 ) -> SitlAssessment:
     a = SitlAssessment(source_name=source_name, result_sha256=hashlib.sha256(data).hexdigest())
     reject = a.rejections.append

@@ -16,7 +16,6 @@ import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 from safeflight.config.app_paths import user_config_dir
 
@@ -49,7 +48,7 @@ def valid_coordinates(lat, lon) -> bool:
     return _finite(lat, lon) and -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0
 
 
-def vehicle_position(lat, lon, fix_type, position_age_s) -> Optional[tuple]:
+def vehicle_position(lat, lon, fix_type, position_age_s) -> tuple | None:
     """(lat, lon) when the vehicle position is trustworthy for centring the map, else None."""
     if not valid_coordinates(lat, lon):
         return None
@@ -72,12 +71,12 @@ def distance_m(a: tuple, b: tuple) -> float:
 class MapViewStore:
     """Persists the operator's saved initial view in the user configuration directory."""
 
-    def __init__(self, config_dir: Optional[os.PathLike] = None):
+    def __init__(self, config_dir: os.PathLike | None = None):
         self.path = Path(config_dir or user_config_dir()) / FILE_NAME
-        self.saved: Optional[MapView] = None
-        self.warning: Optional[str] = None
+        self.saved: MapView | None = None
+        self.warning: str | None = None
 
-    def load(self) -> "MapViewStore":
+    def load(self) -> MapViewStore:
         self.saved = None
         self.warning = None
         if not self.path.exists():
@@ -135,10 +134,10 @@ class MapFollower:
 
     def __init__(self, follow: bool = True):
         self.follow = follow
-        self.centred_on: Optional[tuple] = None
-        self.last_position: Optional[tuple] = None
+        self.centred_on: tuple | None = None
+        self.last_position: tuple | None = None
 
-    def update(self, position: Optional[tuple]) -> Optional[MapView]:
+    def update(self, position: tuple | None) -> MapView | None:
         """Returns the view to move to, or None to leave the map where it is."""
         if position is None:
             return None
@@ -150,7 +149,7 @@ class MapFollower:
             return MapView(position[0], position[1], FOLLOW_ZOOM, "vehicle")
         return None
 
-    def set_follow(self, enabled: bool) -> Optional[MapView]:
+    def set_follow(self, enabled: bool) -> MapView | None:
         """Enabling follow moves immediately to the last trustworthy position, if any."""
         self.follow = enabled
         if enabled and self.last_position is not None:

@@ -1,19 +1,19 @@
 import asyncio
 import copy
-from dataclasses import asdict
 import hashlib
 import json
-from pathlib import Path
 import threading
+from dataclasses import asdict
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from safeflight.fleet.fleet import Fleet, default_configs
 from safeflight.supervisor.exchange import (
+    MAX_BYTES,
     ExchangeReader,
     ExchangeRejected,
-    MAX_BYTES,
     parse_exchange,
 )
 from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter, timestamp

@@ -8,15 +8,10 @@ SYSID/COMPID poisons this connection until an explicit reconnect.
 
 from __future__ import annotations
 
-import collections
-import collections.abc
 import socket
 import time
-from queue import Empty
 from dataclasses import dataclass
-
-if not hasattr(collections, "MutableMapping"):
-    collections.MutableMapping = collections.abc.MutableMapping
+from queue import Empty
 
 from dronekit import Vehicle
 from dronekit.mavlink import MAVConnection

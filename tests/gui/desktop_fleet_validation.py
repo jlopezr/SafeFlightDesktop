@@ -6,6 +6,7 @@ Never executes flight commands. Screenshots and report are saved in docs/evaluat
 
 import json
 from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 OUT = Path("docs/evaluation/multidrone")

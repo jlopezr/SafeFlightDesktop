@@ -85,7 +85,7 @@ class TelemetrySimulator:
         # Everything received from the GCS, for negative tests ("TYPE" or "COMMAND_LONG:<id>").
         self.received = {}
 
-    def start(self) -> "TelemetrySimulator":
+    def start(self) -> TelemetrySimulator:
         self._thread.start()
         return self
 
