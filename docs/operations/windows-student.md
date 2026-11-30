@@ -107,12 +107,7 @@ La [guía de laboratorio](multidrone-windows.md) describe identidades, puertos,
 autorización y limpieza. No arrancar ni detener experimentos ajenos. Un SITL activo
 en otro trabajo no pertenece automáticamente a esta demo.
 
-## Procedencia y publicación
-
-El inventario original se conserva intacto en
-`provenance/initial-source-inventory.json`. Un ZIP de fuente actual lleva además
-un `source-inventory.json` generado para la revisión empaquetada, sin mezclar los
-dos alcances. Las evidencias históricas mantienen sus bytes, timestamps y hashes.
+## Publicación
 
 Build local, artefactos de GitHub Actions y Releases son etapas distintas. Esta
 integración permite publicar main mediante fast-forward después de los controles autorizados; los artefactos locales y las pruebas manuales pendientes se informan por separado. No se crea una Release automáticamente.

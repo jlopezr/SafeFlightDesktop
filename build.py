@@ -106,19 +106,6 @@ def git_revision() -> Dict[str, object]:
             return {"commit": commit, "dirty_worktree": dirty}
     except (OSError, subprocess.SubprocessError):
         pass
-    # Portable publication exports carry original source hashes without Git history.
-    inventory = ROOT / "source-inventory.json"
-    if inventory.is_file():
-        data = json.loads(inventory.read_text(encoding="utf-8"))
-        changed = []
-        for entry in data["files"]:
-            if entry["archived_original"]:
-                continue
-            path = ROOT / entry["path"]
-            if not path.is_file() or sha256(path) != entry["sha256"]:
-                changed.append(entry["path"])
-        return {"commit": data["source_commit"], "dirty_worktree": bool(changed),
-                "source_kind": "portable_export", "changed_source_files": changed}
     return {"commit": None, "dirty_worktree": None}
 
 

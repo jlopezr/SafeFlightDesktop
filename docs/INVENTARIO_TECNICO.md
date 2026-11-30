@@ -48,7 +48,6 @@ La tabla identifica función, entradas/salidas, dependencias directas relevantes
 | [`main.py`](../main.py) | Menú de consola heredado con conexión y control | Entrada de teclado y DroneManager | Puede conectar/solicitar vuelo | `dronekit`, `models.DroneManager` | No usar como smoke; python main.py inicia conexión | Legado |
 | [`main_production.py`](../main_production.py) | Menú de consola heredado orientado a conexión REAL | Configuración y teclado | Puede conectar/solicitar vuelo físico | `dronekit`, `models.DroneManager` | No ejecutar en esta consolidación | Legado, no API de agentes |
 | [`scripts/check_mission_compat.py`](../scripts/check_mission_compat.py) | Inspecciona compatibilidad y hash de .plan | Ruta de fichero y tipo esperado | Informe y exit code | `models` | python scripts/check_mission_compat.py fichero.plan --expect-vehicle ArduCopter | Solo lectura |
-| [`scripts/export_source.py`](../scripts/export_source.py) | Exporta fuente/publicación a partir de revisión e inventario | Git y diagnósticos de origen | Archivo portable e inventario | `argparse`, `hashlib`, `io`, `json`, `pathlib` | Leer guía source-publication antes de invocar | Asume originales excluidos; no reexportar a ciegas el candidato |
 | [`scripts/generate_mavlink_vectors.py`](../scripts/generate_mavlink_vectors.py) | Genera vectores compartidos MAVLink | pymavlink y casos del contrato | JSON de pruebas Desktop/Android | `pymavlink.dialects.v10`, `pymavlink.dialects.v20` | python scripts/generate_mavlink_vectors.py | Herramienta de desarrollo, puede reescribir vectores |
 | [`scripts/mavlink_test_sender.py`](../scripts/mavlink_test_sender.py) | Emite telemetría de prueba | Destino UDP y secuencia sintética | Mensajes MAVLink, sin pilotar vehículo | `pymavlink.dialects.v20` | Ver --help y perfiles de laboratorio | Solo datos de prueba |
 | [`scripts/virtual_camera_demo.py`](../scripts/virtual_camera_demo.py) | Dos capturas por identidad y galería HTML | Script externo, fuente cuadrícula/IGN o replay fijado | Imágenes, metadatos, muestras, informe y galería | stdlib, `PIL`, `models.VirtualCamera` | Ver guía; no conecta vehículos | Experimental, sin vídeo continuo |
@@ -91,8 +90,6 @@ La tabla identifica función, entradas/salidas, dependencias directas relevantes
 | assets/ | Iconos |
 | shared/schemas/ | Esquemas de perfiles y resultado SITL compartidos |
 | shared/protocols/ / shared/examples/ | Unidades, valores desconocidos, vectores y ejemplos de contrato, no órdenes operativas |
-| provenance/initial-source-inventory.json / ARCHIVED-EVIDENCE.md | Hashes/procedencia de originales archivados; no editar para renombrar historia |
-| packaging/publication-excludes.txt | Diagnósticos históricos excluidos de exportaciones portables; no elimina originales de Git |
 | .gitattributes | Preserva bytes/hashes de fixtures/evidencias, especialmente entre Windows/WSL |
 | .github/workflows/desktop.yml / android.yml / release.yml | Automatización existente; no se ejecuta ni publica una Release aquí |
 | Dockerfile / docker-compose.yml | Modo web de App_flet.py en contenedor, una sola pestaña activa (models/SingleSession.py); no genera el EXE Windows |

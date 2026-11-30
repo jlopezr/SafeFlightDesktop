@@ -1,6 +1,0 @@
-# Original diagnostic files remain unchanged in Git and the local evidence archive.
-docs/evaluation/multidrone-windows-e2e/20261127T125602Z/console.txt
-docs/evaluation/multidrone-windows-e2e/attempts-summary.json
-docs/evaluation/multidrone-windows-e2e/regressions.xml
-docs/evaluation/multidrone/self-check.json
-docs/evaluation/multidrone/tests.xml

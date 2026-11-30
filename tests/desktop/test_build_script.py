@@ -50,22 +50,3 @@ def test_junit_summary(tmp_path):
     xml.write_text('<testsuites><testsuite tests="5" failures="1" errors="0" skipped="1"/>'
                    '<testsuite tests="2" failures="0" errors="0" skipped="0"/></testsuites>', encoding="utf-8")
     assert build.junit_summary([xml]) == {"tests": 7, "failures": 1, "errors": 0, "skipped": 1, "passed": 5}
-
-
-def test_portable_export_build_records_original_revision_and_detects_source_changes(tmp_path,monkeypatch):
-    import hashlib
-    import json
-    from types import SimpleNamespace
-    sys.path.insert(0,str(ROOT))
-    import build
-    source=tmp_path/'App_flet.py';source.write_bytes(b'original source\n')
-    inventory=dict(source_commit='a'*40,files=[dict(path=source.name,archived_original=False,
-        sha256=hashlib.sha256(source.read_bytes()).hexdigest())])
-    (tmp_path/'source-inventory.json').write_text(json.dumps(inventory))
-    monkeypatch.setattr(build,'ROOT',tmp_path)
-    monkeypatch.setattr(build.subprocess,'run',lambda *a,**k:SimpleNamespace(stdout=''))
-    report=build.git_revision()
-    assert report['commit']=='a'*40 and report['source_kind']=='portable_export'
-    assert not report['dirty_worktree']
-    source.write_bytes(b'changed source\n')
-    assert build.git_revision()['changed_source_files']==['App_flet.py']
