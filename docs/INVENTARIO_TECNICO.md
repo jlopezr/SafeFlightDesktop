@@ -97,7 +97,7 @@ La tabla identifica función, entradas/salidas, dependencias directas relevantes
 | packaging/publication-excludes.txt | Diagnósticos históricos excluidos de exportaciones portables; no elimina originales de Git |
 | .gitattributes | Preserva bytes/hashes de fixtures/evidencias, especialmente entre Windows/WSL |
 | .github/workflows/desktop.yml / android.yml / release.yml | Automatización existente; no se ejecuta ni publica una Release aquí |
-| Dockerfile / docker-compose.yml | Flujo Docker heredado, no generador cruzado del EXE Windows ni fuente principal |
+| Dockerfile / docker-compose.yml | Modo web de App_flet.py en contenedor, una sola pestaña activa (models/SingleSession.py); no genera el EXE Windows |
 | build/ / dist/ (ignorados) | Intermedios y artefactos generados, no ramas ni desarrollos independientes |
 
 ## Android incluido, sin modificación funcional

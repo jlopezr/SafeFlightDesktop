@@ -90,7 +90,7 @@ SafeFlightDesktop/
 ├── App_flet.py, models/, ui/, assets/   SafeFlight Desktop (sin mover, ver ADR-0001)
 ├── stream.sdp                           SDP RTP/UDP por defecto (recurso empaquetado)
 ├── main.py, main_production.py         interfaces heredadas (no empaquetadas)
-├── Dockerfile, docker-compose.yml       despliegue web heredado en contenedor
+├── Dockerfile, docker-compose.yml       modo web (una sola pestaña) en contenedor
 ├── android/                             SafeFlight Android (proyecto Gradle independiente)
 ├── shared/                              contratos: esquemas, protocolo, vectores, ejemplos
 ├── packaging/desktop/                   especificación PyInstaller multiplataforma

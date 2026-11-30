@@ -37,6 +37,7 @@ from models import SitlTrust as sitl_trust
 from models import VideoStatus as vstatus
 from models import ArProjection as arp
 from models.AppLogging import active_log_path, start_session_log
+from models.SingleSession import SingleSession
 from models.ConnectionProfiles import (
     ConnectionProfile,
     ProfileStore,
@@ -239,6 +240,10 @@ patch_dronekit_modes()
 
 
 _overlay_fonts = {}
+
+# Web mode serves one Page per browser tab, but the vehicle link and video are global:
+# only one tab may own the UI (see models/SingleSession.py).
+_ui_session = SingleSession()
 
 
 def _overlay_font(size: int):
@@ -2855,6 +2860,7 @@ class SafeFlightApp:
             self._shutdown_done = True
 
         print(f"SESIÓN CERRADA ({reason}) - limpiando recursos...")
+        _ui_session.release(self.page)
         self.closing = True
         self.is_updating = False
         self.video_thread_running = False
@@ -3092,8 +3098,47 @@ class SafeFlightApp:
             return None
 
 
-def main(page: ft.Page):
+def _show_session_busy(page: ft.Page):
+    """Browser tab that arrived while another one owns the UI: wait, never attach."""
 
+    def retry(e=None):
+        if _ui_session.acquire(page):
+            page.controls.clear()
+            page.update()
+            SafeFlightApp(page)
+        else:
+            status.value = "Sigue habiendo otra sesión abierta."
+            page.update()
+
+    status = ft.Text("", color="#fbbf24")
+    page.title = "SafeFlight Desktop - sesión ocupada"
+    page.theme_mode = ft.ThemeMode.DARK
+    page.bgcolor = "#111111"
+    page.vertical_alignment = ft.MainAxisAlignment.CENTER
+    page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
+    page.add(
+        ft.Column(
+            [
+                ft.Text("SafeFlight ya está abierto en otra pestaña o equipo", size=22, weight=ft.FontWeight.BOLD),
+                ft.Text(
+                    "Solo se permite una sesión a la vez: el enlace con el vehículo y el vídeo son únicos.\n"
+                    "Cierra o recarga la otra pestaña y pulsa Reintentar."
+                ),
+                ft.Button("Reintentar", on_click=retry),
+                status,
+            ],
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=16,
+        )
+    )
+    page.update()
+
+
+def main(page: ft.Page):
+    if not _ui_session.acquire(page):
+        print("[WEB] Sesión rechazada: ya hay otra pestaña activa.")
+        _show_session_busy(page)
+        return
     SafeFlightApp(page)
 
 

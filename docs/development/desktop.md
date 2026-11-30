@@ -22,6 +22,22 @@ python App_flet.py --fleet       # flota SITL, sin conexión/autorización autom
 python App_flet.py --self-check  # verificación sin interfaz (JSON + código de salida)
 ```
 
+## Modo web (Docker)
+
+La misma `App_flet.py` servida al navegador (Flet web), sin vista de flota:
+
+```bash
+docker compose up -d --build     # http://localhost:8550
+```
+
+* **Una sola pestaña.** El enlace MAVLink y el vídeo son globales del proceso: la primera
+  pestaña ocupa la interfaz y las demás ven «SafeFlight ya está abierto» con *Reintentar*
+  (`models/SingleSession.py`). Cerrar o recargar la pestaña libera la sesión.
+* Puertos: 8550/tcp (web), 14560/udp (MAVLink) y 5004/udp (vídeo RTP). `.env` opcional
+  con `SIM_conn_str` / `REAL_conn_str`.
+* Los perfiles se guardan dentro del contenedor y se pierden al recrearlo.
+* `flet-web` solo se instala en la imagen; el paquete de escritorio no lo incluye.
+
 ## Compilar
 
 ```bash
