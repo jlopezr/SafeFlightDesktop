@@ -46,9 +46,11 @@ def flet_windows() -> list:
 
 
 def flet_client_pids() -> set:
-    out = subprocess.run(
-        ["pgrep", "-f", "Flet.app/Contents/MacOS/Flet"], capture_output=True, text=True
-    )
+    """PIDs of running Flet desktop clients (macOS/Linux)."""
+    if sys.platform.startswith("win"):
+        return set()
+    pattern = "Flet.app/Contents/MacOS/Flet" if sys.platform == "darwin" else "flet/flet"
+    out = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True)
     return {int(p) for p in out.stdout.split()}
 
 

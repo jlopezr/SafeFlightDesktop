@@ -15,7 +15,6 @@ import os
 import shutil
 import socket
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -68,15 +67,6 @@ def free_udp_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
-
-
-def flet_client_pids() -> set:
-    """PIDs of running Flet desktop clients (macOS/Linux)."""
-    if sys.platform.startswith("win"):
-        return set()
-    pattern = "Flet.app/Contents/MacOS/Flet" if sys.platform == "darwin" else "flet/flet"
-    out = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True)
-    return {int(p) for p in out.stdout.split()}
 
 
 @pytest.fixture
