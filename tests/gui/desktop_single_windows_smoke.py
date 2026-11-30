@@ -25,7 +25,7 @@ def run(executable, output):
         "SAFEFLIGHT_CONFIG_DIR": str(config),
         "SAFEFLIGHT_LOG_DIR": str(output / "logs"),
     }
-    for name in ("SIM_conn_str", "REAL_conn_str"):
+    for name in ("SIM_CONN_STR", "REAL_CONN_STR"):
         env.pop(name, None)
     report = dict(
         native_windows=True,

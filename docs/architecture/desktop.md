@@ -61,7 +61,7 @@ flowchart TB
 
 1. Al arrancar, `ProfileStore.load()` lee `connection_profiles.json`; si no existe,
    crea los perfiles de fábrica migrando `video_settings.json` y las variables
-   `SIM_conn_str`/`REAL_conn_str` del `.env` (comportamiento anterior conservado).
+   `SIM_CONN_STR`/`REAL_CONN_STR` del `.env` (comportamiento anterior conservado).
 2. La fuente de vídeo del perfil activo se publica con `_set_global_video_source()`.
    El receptor detecta el cambio de «generación» y reabre la fuente sin reiniciar
    la aplicación.

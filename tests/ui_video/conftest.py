@@ -86,7 +86,7 @@ def scenario_env(tmp_path):
         {
             "SAFEFLIGHT_CONFIG_DIR": str(tmp_path / "config"),
             "SAFEFLIGHT_LOG_DIR": str(tmp_path / "logs"),
-            "SIM_conn_str": f"udpin:0.0.0.0:{free_udp_port()}",
+            "SIM_CONN_STR": f"udpin:0.0.0.0:{free_udp_port()}",
             "UI_VIDEO_UDP_BASE": str(free_udp_port()),
             "ENV_MODE": "dev",
             "PYTHONUNBUFFERED": "1",

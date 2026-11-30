@@ -36,7 +36,7 @@ def run(executable, output, source=None):
         "SAFEFLIGHT_CONFIG_DIR": str(config),
         "SAFEFLIGHT_LOG_DIR": str(output / "logs"),
     }
-    for key in ("SIM_conn_str", "REAL_conn_str"):
+    for key in ("SIM_CONN_STR", "REAL_CONN_STR"):
         env.pop(key, None)
     command = (
         [str(executable.resolve())] if executable else [sys.executable, "-B", str(source.resolve())]

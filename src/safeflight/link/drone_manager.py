@@ -77,15 +77,15 @@ class DroneManager:
         """Open the MAVLink link.
 
         ``connection_string`` comes from the active connection profile.
-        When it is omitted the historical behaviour is kept: ``SIM_conn_str`` / ``REAL_conn_str``
+        When it is omitted the historical behaviour is kept: ``SIM_CONN_STR`` / ``REAL_CONN_STR``
         environment variables or ``udpin:0.0.0.0:14560``.
         """
         if connection_string:
             conn_str = connection_string
         elif mode == "SIM":
-            conn_str = os.getenv("SIM_conn_str") or "udpin:0.0.0.0:14560"  # noqa: SIM112
+            conn_str = os.getenv("SIM_CONN_STR") or "udpin:0.0.0.0:14560"
         elif mode == "REAL":
-            conn_str = os.getenv("REAL_conn_str") or "udpin:0.0.0.0:14560"  # noqa: SIM112
+            conn_str = os.getenv("REAL_CONN_STR") or "udpin:0.0.0.0:14560"
         else:
             print(f"ERROR: Modo desconocido '{mode}'. Usa 'SIM' o 'REAL'.")
             return False

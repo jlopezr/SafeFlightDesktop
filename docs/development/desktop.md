@@ -39,7 +39,7 @@ docker compose up -d --build     # http://localhost:8550
   pestaña ocupa la interfaz y las demás ven «SafeFlight ya está abierto» con *Reintentar*
   (`src/safeflight/config/single_session.py`). Cerrar o recargar la pestaña libera la sesión.
 * Puertos: 8550/tcp (web) y 14560/udp (MAVLink); el vídeo se pide por RTSP. `.env` opcional
-  con `SIM_conn_str` / `REAL_conn_str`.
+  con `SIM_CONN_STR` / `REAL_CONN_STR`.
 * Los perfiles se guardan dentro del contenedor y se pierden al recrearlo.
 * La imagen instala con `uv sync --locked` la app y el grupo `web` (`flet-web`); el paquete de escritorio no lo incluye.
 

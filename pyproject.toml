@@ -27,7 +27,7 @@ dependencies = [
     "dronekit==2.9.2",
     "future==1.0.0",
     "pymavlink==2.4.50",
-    # .env support for SIM_conn_str / REAL_conn_str
+    # .env support for SIM_CONN_STR / REAL_CONN_STR
     "python-dotenv==1.2.1",
 ]
 

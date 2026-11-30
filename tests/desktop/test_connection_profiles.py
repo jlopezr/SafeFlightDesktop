@@ -180,8 +180,8 @@ def test_env_connection_strings_are_migrated(tmp_path):
     s = ProfileStore(
         config_dir=tmp_path,
         environ={
-            "SIM_conn_str": "tcp:127.0.0.1:5760",
-            "REAL_conn_str": "udpin:0.0.0.0:14570",
+            "SIM_CONN_STR": "tcp:127.0.0.1:5760",
+            "REAL_CONN_STR": "udpin:0.0.0.0:14570",
         },
     ).load()
     assert s.get("sitl").mavlink_connection_string() == "tcp:127.0.0.1:5760"
@@ -190,7 +190,7 @@ def test_env_connection_strings_are_migrated(tmp_path):
 
 def test_unparseable_env_string_becomes_custom(tmp_path):
     s = ProfileStore(
-        config_dir=tmp_path, environ={"REAL_conn_str": "host.docker.internal:14560"}
+        config_dir=tmp_path, environ={"REAL_CONN_STR": "host.docker.internal:14560"}
     ).load()
     m = s.get("cellular-vpn").mavlink
     assert m.transport == "custom"

@@ -285,8 +285,8 @@ def main(argv: Iterable[str] | None = None) -> int:
     )
     parser.add_argument(
         "--connect",
-        default=os.getenv("SIM_conn_str") or "udpin:0.0.0.0:14560",  # noqa: SIM112
-        help="cadena MAVLink del SITL (por defecto SIM_conn_str o udpin:0.0.0.0:14560)",
+        default=os.getenv("SIM_CONN_STR") or "udpin:0.0.0.0:14560",
+        help="cadena MAVLink del SITL (por defecto SIM_CONN_STR o udpin:0.0.0.0:14560)",
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
 

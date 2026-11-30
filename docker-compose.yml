@@ -9,7 +9,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     env_file:
-      - path: .env            # optional: SIM_conn_str / REAL_conn_str overrides
+      - path: .env            # optional: SIM_CONN_STR / REAL_CONN_STR overrides
         required: false
     network_mode: bridge
     volumes:

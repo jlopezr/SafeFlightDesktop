@@ -510,7 +510,7 @@ class ProfileStore:
             self.warnings.append("URL RTSP anterior migrada a los perfiles 5G / VPN y SIYI LOCAL.")
 
         # Connection strings previously supplied through .env are kept.
-        for env_name, profile_id in (("SIM_conn_str", "sitl"), ("REAL_conn_str", "cellular-vpn")):
+        for env_name, profile_id in (("SIM_CONN_STR", "sitl"), ("REAL_CONN_STR", "cellular-vpn")):
             value = (self._environ.get(env_name) or "").strip()
             if value and not any(c in value for c in _CONTROL_CHARS):
                 endpoint = by_id[profile_id].mavlink

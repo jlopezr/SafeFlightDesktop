@@ -110,7 +110,7 @@ def run(
         env["TFG_SAFEFLIGHT_EXCHANGE_DIR"] = str(exchange_directory.resolve())
     if replay_directory:
         env["TFG_SAFEFLIGHT_EXCHANGE_DIR"] = str(replay_directory.resolve())
-    for name in ("SIM_conn_str", "REAL_conn_str"):
+    for name in ("SIM_CONN_STR", "REAL_CONN_STR"):
         env.pop(name, None)
     report = dict(
         completed=False,
