@@ -67,7 +67,7 @@ ejecutar todas las regresiones. La prueba RTSP se omite si no hay servidor local
 en 18554; RTP usa un generador H.264 de prueba local, sin cámara física.
 
 Los artefactos se generan en `dist/artifacts/`, con informe y SHA-256. Se comprueba
-PyAV/H.264, OpenCV, recursos, perfiles y dialectos MAVLink dentro del EXE. Los hashes
+flet-video, recursos, perfiles y dialectos MAVLink dentro del EXE. Los hashes
 identifican los artefactos concretos; no se promete un binario idéntico byte a byte
 entre fechas, rutas o máquinas distintas.
 

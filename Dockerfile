@@ -4,7 +4,7 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Wheels bundle their native libraries (FFmpeg in av, Pillow, numpy): no apt packages.
+# Wheels bundle their native libraries (Pillow, numpy): no apt packages.
 # flet-web is the browser client; fastapi/uvicorn from requirements.txt serve it.
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt flet-web==0.82.0

@@ -22,9 +22,9 @@ datas = [
 binaries = []
 hiddenimports = []
 
-# PyAV ships FFmpeg as shared libraries; flet_desktop ships the Flutter
-# client (flet.exe, flet-macos.tar.gz or flet-linux-<arch>.tar.gz).
-for package in ("av", "flet_desktop"):
+# flet_desktop ships the Flutter client (flet.exe, flet-macos.tar.gz or
+# flet-linux-<arch>.tar.gz), which also carries libmpv/FFmpeg for flet_video.
+for package in ("flet_desktop",):
     pkg_datas, pkg_binaries, pkg_hidden = collect_all(package)
     datas += pkg_datas
     binaries += pkg_binaries

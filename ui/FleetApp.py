@@ -18,6 +18,7 @@ from PIL import Image
 from models import CommandGuard as cg
 from models.Fleet import Fleet, VehicleConfig
 from models.IsolatedConnection import Endpoint
+from models.ConnectionProfiles import redact_url
 from models.FleetVideo import FleetVideo
 from models.MapView import vehicle_position
 from models.SupervisorFleetAdapter import SupervisorFleetAdapter
@@ -25,6 +26,7 @@ from models.VirtualPhotoAlbum import read_photo_report
 from models.SupervisorMission import read_snapshot_file
 from models.SupervisorExchange import ExchangeReader
 from models.SupervisorObservation import parse_observation, document_relation
+from ui.LiveVideo import LiveVideo
 
 COLORS = ["#38bdf8", "#c084fc", "#34d399", "#fb923c"]
 _shared_fleet = None
@@ -42,6 +44,8 @@ class FleetApp:
         self.closed = False
         self.pending = {}
         self.videos, self.images, self.labels = {}, {}, {}
+        # RTSP sources use the native player; its slot in each card never moves (ui/LiveVideo.py).
+        self.live, self.media_slots, self.image_layers = {}, {}, {}
         page.title = "SafeFlight Desktop · Flota SITL"
         page.theme_mode = ft.ThemeMode.DARK
         page.bgcolor = "#09111f"
@@ -89,7 +93,7 @@ class FleetApp:
         self.remote_port = ft.TextField(label="Puerto del simulador", dense=True, on_change=lambda e: None)
         self.local_port = ft.TextField(label="Puerto local UDP (0 = automático)", dense=True, on_change=lambda e: None)
         self.sysid = ft.TextField(label="SYSID esperado", dense=True, on_change=lambda e: None)
-        self.video = ft.TextField(label="Vídeo · sim:etiqueta / RTSP / archivo SDP", dense=True, on_change=lambda e: None)
+        self.video = ft.TextField(label="Vídeo · sim:etiqueta / rtsp://…", dense=True, on_change=lambda e: None)
         self.supervisor_path = ft.TextField(label="Archivo de estado del supervisor TFG", dense=True, on_change=lambda e: None)
         self.mission_import_status = ft.Text("Sin snapshot de misión importado", selectable=True)
         exchange_directory = os.environ.get('TFG_SAFEFLIGHT_EXCHANGE_DIR', '')
@@ -202,6 +206,9 @@ class FleetApp:
             ft.Row(expand=True, vertical_alignment=ft.CrossAxisAlignment.START, controls=[left,
                 self.viewer])]))
         self.load_selected()
+        for key, session in fleet.vehicles.items():
+            if session.config.video_source.startswith(("rtsp://", "rtsps://")):
+                self.attach_video(key, session.config.video_source)
         fleet.start()
         page.run_task(self.refresh)
         page.run_task(self.watch_exchange)
@@ -210,13 +217,55 @@ class FleetApp:
     def add_card(self, key, session, index):
         buffer = io.BytesIO()
         Image.new("RGB", (640,360), "#121e30").save(buffer, "JPEG")
-        image = ft.Image(src=buffer.getvalue(), width=300, height=169, fit=ft.BoxFit.CONTAIN, semantics_label="Vídeo " + key)
-        label = ft.Text(key, color=COLORS[index % len(COLORS)], size=12, selectable=True)
         self.placeholder = buffer.getvalue()
-        self.images[key], self.labels[key] = image,label
-        self.videos[key] = FleetVideo(key,session.config.video_source).start()
+        label = ft.Text(key, color=COLORS[index % len(COLORS)], size=12, selectable=True)
+        self.labels[key] = label
+        self.images[key] = ft.Image(src=self.placeholder, width=300, height=169, fit=ft.BoxFit.CONTAIN,
+                                    semantics_label="Vídeo " + key)
+        self.image_layers[key] = ft.Container(content=self.images[key], bgcolor="black")
+        self.media_slots[key] = ft.Stack(width=300, height=169, fit=ft.StackFit.EXPAND, controls=[self.image_layers[key]])
         self.cards.controls.append(ft.Container(padding=8, border_radius=10, bgcolor="#121e30", content=ft.Column(tight=True, controls=[
-            ft.TextButton(session.config.name + " · " + key, on_click=lambda e,k=key: self.select_id(k)), image,label])))
+            ft.TextButton(session.config.name + " · " + key, on_click=lambda e,k=key: self.select_id(k)),
+            self.media_slots[key], label])))
+        # RTSP players are created once the card is on the page (see __init__).
+        if not session.config.video_source.startswith(("rtsp://", "rtsps://")):
+            self.attach_video(key, session.config.video_source)
+
+    def attach_video(self, key, source):
+        """'sim:' sources are drawn by FleetVideo; RTSP sources use the native player.
+
+        A card's native player, once created, is never removed (that would break the
+        client's player engine, see ui/LiveVideo.py): for a synthetic source it is paused
+        and the synthetic picture is shown on top of it."""
+        old_video = self.videos.pop(key, None)
+        if old_video:
+            old_video.close()
+        slot, image_layer = self.media_slots[key], self.image_layers[key]
+        if source.startswith(("rtsp://", "rtsps://")):
+            image_layer.visible = False
+            live = self.live.get(key)
+            if live is None:
+                live = self.live[key] = LiveVideo(updater=self._update_control, fit=ft.BoxFit.CONTAIN,
+                                                  web=bool(getattr(self.page, "web", False)))
+                slot.controls.insert(0, live.control)  # under the image layer, never moved again
+                self._update_control(slot)  # the player is created once its slot is on the page
+            else:
+                self._update_control(image_layer)
+            live.set_source(source)
+        else:
+            if key in self.live:
+                self.live[key].set_source(None)
+            self.images[key].src = self.placeholder
+            image_layer.visible = True
+            self._update_control(image_layer)
+            self.videos[key] = FleetVideo(key, source).start()
+
+    @staticmethod
+    def _update_control(control):
+        try:
+            control.update()
+        except Exception:  # not on the page yet: it is sent with the first page update
+            pass
 
     def selected(self):
         return self.fleet.vehicles[self.fleet.active_id]
@@ -487,8 +536,7 @@ class FleetApp:
             config=replace(s.config,system_id=int(self.sysid.value),endpoint=Endpoint(self.transport.value,self.host.value,int(self.remote_port.value),int(self.local_port.value)),video_source=self.video.value.strip(), requested_speed_mps=float(self.speed_input.value), validated_ceiling_m=float(self.ceiling_input.value) if self.ceiling_input.value.strip() else None)
             self.fleet.configure(config)
             self.render_photos()
-            self.videos[s.config.vehicle_id].close()
-            self.videos[config.vehicle_id]=FleetVideo(config.vehicle_id,config.video_source).start()
+            self.attach_video(config.vehicle_id, config.video_source)
             self.fleet.save()
             self.load_selected()
             self.show("Configuración guardada: " + config.vehicle_id)
@@ -768,11 +816,18 @@ class FleetApp:
                     progress=tc.get_status() if tc else {}
                     armed_text = 'ARM' if snap.armed is True else 'DISARM' if snap.armed is False else 'ARMADO DESCONOCIDO'
                     self.labels[key].value=f"SYSID {snap.system_id or s.config.system_id} · {snap.mode or 'SIN ENLACE'} · {armed_text}\npuntos {progress.get('current_index',0)}/{len(s.trajectory.points)} · {s.manager.guard.state}"
-                    video=self.videos[key]
-                    video_state=video.snapshot()
-                    self.labels[key].value += "\nVídeo: " + video_state['status'] + " · " + video_state['source']
-                    frame=video.display_frame()
-                    self.images[key].src=base64.b64decode(frame) if frame else self.placeholder
+                    if key in self.live:
+                        live=self.live[key]
+                        await live.poll_once()
+                        video_state=live.snapshot()
+                        reason=" · "+video_state.reason if video_state.reason else ""
+                        self.labels[key].value += "\nVídeo: " + video_state.label.upper() + reason + " · " + redact_url(s.config.video_source)
+                    elif key in self.videos:
+                        video=self.videos[key]
+                        video_state=video.snapshot()
+                        self.labels[key].value += "\nVídeo: " + video_state['status'] + " · " + video_state['source']
+                        frame=video.display_frame()
+                        self.images[key].src=base64.b64decode(frame) if frame else self.placeholder
                     vehicle=s.manager.link.vehicle if s.manager.link else None
                     fresh = snap.connected and snap.heartbeat_age_s is not None and snap.heartbeat_age_s <= cg.HEARTBEAT_MAX_AGE_S and not s.fault
                     age = f"{snap.heartbeat_age_s:.1f}s" if snap.heartbeat_age_s is not None else "—"
@@ -843,6 +898,8 @@ class FleetApp:
         self.fleet.detach_ui()
         for video in self.videos.values():
             video.close()
+        for live in self.live.values():
+            live.close()
 
     async def window_event(self, event):
         if event.type != ft.WindowEventType.CLOSE:

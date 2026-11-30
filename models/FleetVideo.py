@@ -1,6 +1,10 @@
-"""Independent receivers. Frozen/old pictures are labelled and never presented
-as current telemetry. Identical pictures may be a static scene, not a proven
-network fault; their status explicitly says 'possible freeze'."""
+"""Synthetic per-vehicle video for the fleet view (``sim:<label>`` sources).
+
+Real cameras are RTSP and are played by the native player (ui/LiveVideo.py);
+this class only draws the labelled SIMULADO pictures used by demos and tests.
+Frozen/old pictures are labelled and never presented as current telemetry.
+Identical pictures may be a static scene, not a proven network fault; their
+status explicitly says 'possible freeze'."""
 import base64
 import hashlib
 import io
@@ -77,18 +81,6 @@ class FleetVideo:
                 draw.ellipse((x,165,x+45,210),fill='#5eead4')
                 self._publish(frame)
                 self.stop_event.wait(.2)
-            elif self.source:
-                try:
-                    import av
-                    rtsp=self.source.startswith(('rtsp://','rtsps://'))
-                    with av.open(self.source,options={'rtsp_transport':'tcp'} if rtsp else {'protocol_whitelist':'file,udp,rtp,crypto'},timeout=(3,3)) as container:
-                        for decoded in container.decode(video=0):
-                            if self.stop_event.is_set():
-                                break
-                            self._publish(decoded.to_image())
-                except Exception as exc:
-                    self.status=type(exc).__name__
-                    self.stop_event.wait(1)
             else:
                 self.stop_event.wait(1)
 
