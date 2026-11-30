@@ -1,22 +1,31 @@
 """Live RTSP video with the native player (flet_video / libmpv).
 
 Frames never pass through Python: libmpv decodes (hardware decoding where the
-platform offers it) and Flutter paints. Python only watches the player:
+platform offers it) and Flutter paints. Python only watches the player.
 
-* a source change replaces the ``Video`` control inside a fixed slot
-  (``player_slot``). The slot and everything around it must never be moved to
-  another parent or reordered in its parent: moving a ``Video`` control makes
-  the Flutter client close the session, and reordering it restarts the player;
-* a reconnection reuses the same player (``stop`` + ``play`` reloads the URL and
-  aborts a pending open). Disposing a player whose open hangs leaves every new
-  player hanging too, so players are only replaced when the source changes;
-* the playback position is polled to tell live pictures from a frozen or
-  interrupted stream (:class:`models.VideoStatus.VideoStatusTracker`);
-* libmpv does not reconnect after the stream ends, so the monitor recreates the
-  player when the tracker asks for it.
+Rules learnt the hard way with Flet 0.82 / flet-video 0.82 (desktop client):
 
-Browsers cannot play RTSP: in web mode the slot shows a notice instead (a
-ground MediaMTX converting to WebRTC is the planned path).
+* **One player per slot, for the whole life of the client.** Disposing a
+  ``Video`` (removing or replacing the control) leaves the client's player
+  engine broken: every later player hangs or the Flutter client closes the
+  session, even in a new session. So the player is created once, the first
+  time a playable source is set, and is never removed:
+  - a source change updates the playlist of the same player and reloads it
+    (``stop`` + ``play``);
+  - "no video" pauses it and covers it with an opaque layer;
+  - a reconnection reloads the same player (``stop`` + ``play``).
+* The ``Video`` control must never move to another parent (the client closes
+  the session) nor be reordered in its parent (playback restarts): callers
+  keep :attr:`control` in a fixed place and only change its geometry.
+* The player is created only once :attr:`control` is on the page.
+* libmpv options are applied when the player is created, so a change of RTSP
+  transport (tcp/udp) takes effect the next time the application starts.
+
+Status comes from the polled playback position and the player's error and
+end-of-stream events (:class:`models.VideoStatus.VideoStatusTracker`), which
+also decides when to reconnect. Browsers cannot play RTSP: in web mode the
+slot shows a notice instead (a ground MediaMTX converting to WebRTC is the
+planned path).
 """
 
 from __future__ import annotations
@@ -30,6 +39,9 @@ import flet_video as fv
 from models.VideoStatus import VideoSnapshot, VideoStatusTracker
 
 POLL_S = 0.5
+# Calls into the player wait at most this long: Flet waits forever by default, and a
+# player that never answers must not freeze the loop that polls every video.
+CALL_TIMEOUT_S = 1.5
 WEB_NOTICE = "Vídeo no disponible en la versión web: el navegador no reproduce RTSP."
 
 
@@ -41,8 +53,7 @@ def player_properties(rtsp_transport: str) -> dict:
         "untimed": True,
         "rtsp-transport": rtsp_transport if rtsp_transport in ("tcp", "udp") else "tcp",
         "network-timeout": 5,
-        # FFmpeg socket timeout (µs) for the RTSP session: without it an open that the
-        # server never answers hangs the player forever.
+        # FFmpeg socket timeout (µs) for the RTSP session, so an unanswered open fails.
         "demuxer-lavf-o": "timeout=5000000",
     }
 
@@ -66,42 +77,60 @@ class LiveVideo:
         self._reconnect_s = 1.0
         self._stale_s = 2.0
         self._player: Optional[fv.Video] = None
+        self._player_transport: Optional[str] = None
+        self._load_pending = False
+        self._closed = False
         self.player_slot = ft.Container(expand=True, bgcolor="black", alignment=ft.Alignment.CENTER)
-        self.control = ft.Stack(expand=True, fit=ft.StackFit.EXPAND, controls=[self.player_slot, *overlays])
+        # Opaque layer over a paused player when there is no source.
+        self._cover = ft.Container(bgcolor="black", visible=False)
+        self.control = ft.Stack(expand=True, fit=ft.StackFit.EXPAND,
+                                controls=[self.player_slot, self._cover, *overlays])
 
-    # -- source -------------------------------------------------------------------
+    # -- source ---------------------------------------------------------------------
+    @property
+    def playing_source(self) -> bool:
+        return bool(self._url) and not self._web
+
     def set_source(self, url: Optional[str], rtsp_transport: str = "tcp",
                    reconnect_s: float = 1.0, stale_s: float = 2.0) -> None:
-        """Play ``url`` (RTSP) or nothing (``None``). Replaces the current player."""
+        """Play ``url`` (RTSP) or nothing (``None``). Call once :attr:`control` is on the page."""
         self._generation += 1
         self._url = url or None
         self._transport = rtsp_transport
         self._reconnect_s = max(0.2, float(reconnect_s))
         self._stale_s = float(stale_s)
-        playable = self._url and not self._web
-        protocol = f"RTSP/{rtsp_transport.upper()}" if playable else None
-        self.tracker.set_source(self._generation, protocol, self._url if playable else None)
-        self._open()
+        protocol = f"RTSP/{rtsp_transport.upper()}" if self.playing_source else None
+        self.tracker.set_source(self._generation, protocol, self._url if self.playing_source else None)
 
-    def _open(self) -> None:
-        generation = self._generation
-        if not self._url or self._web:
-            self._player = None
+        if self._web:
             self.player_slot.content = (
-                ft.Text(WEB_NOTICE, color="#9ca3af", size=12, text_align=ft.TextAlign.CENTER)
-                if self._web and self._url else None
+                ft.Text(WEB_NOTICE, color="#9ca3af", size=12, text_align=ft.TextAlign.CENTER) if self._url else None
             )
             self._update(self.player_slot)
             return
-        self.tracker.attempt_started(generation)
+        self._cover.visible = not self.playing_source
+        self._update(self._cover)
+        if not self.playing_source:
+            self._load_pending = self._player is not None  # pause it on the next poll
+            return
+        if self._player is None:
+            self._create_player()
+        else:
+            self._player.playlist = [fv.VideoMedia(self._url)]
+            self._update(self._player)
+            self._load_pending = True  # reloaded on the next poll (async)
 
-        def on_error(e, g=generation):
-            self.tracker.failed(g, str(e.data or ""))
+    def _create_player(self) -> None:
+        self.tracker.attempt_started(self._generation)
 
-        def on_complete(e, g=generation):
+        def on_error(e):
+            self.tracker.failed(self._generation, str(e.data or ""))
+
+        def on_complete(e):
             if e.data:
-                self.tracker.ended(g)
+                self.tracker.ended(self._generation)
 
+        self._player_transport = self._transport
         self._player = fv.Video(
             playlist=[fv.VideoMedia(self._url)],
             autoplay=True,
@@ -117,35 +146,53 @@ class LiveVideo:
         self.player_slot.content = self._player
         self._update(self.player_slot)
 
-    # -- monitoring -----------------------------------------------------------------
+    async def _call(self, method) -> object:
+        return await asyncio.wait_for(method(), CALL_TIMEOUT_S)
+
+    async def _reload(self) -> None:
+        """(Re)open the current playlist on the same player; pause when there is no source."""
+        player, generation = self._player, self._generation
+        if player is None:
+            return
+        try:
+            if not self.playing_source:
+                await self._call(player.pause)
+                return
+            self.tracker.attempt_started(generation)
+            # stop() reopens the playlist paused (aborting a pending load); play() starts it.
+            await self._call(player.stop)
+            await self._call(player.play)
+        except Exception:
+            pass  # not answering: the tracker asks for another reload later
+
+    # -- monitoring -----------------------------------------------------------------------
     def snapshot(self) -> VideoSnapshot:
         return self.tracker.snapshot(stale_s=self._stale_s)
 
-    async def poll_once(self) -> None:
-        """Read the playback position and recreate the player when needed."""
-        player, generation = self._player, self._generation
-        if player is not None:
-            try:
-                position = await player.get_current_position()
-            except Exception:  # player not mounted yet, or replaced meanwhile
-                position = None
-            if position is not None and generation == self._generation:
-                self.tracker.position(generation, position.in_microseconds / 1_000_000)
-        if generation == self._generation and self.tracker.needs_reconnect(self._reconnect_s, self._stale_s):
-            await self._reconnect()
+    @property
+    def transport_pending_restart(self) -> bool:
+        """True when the profile's RTSP transport differs from the one the player was created with."""
+        return self._player is not None and self.playing_source and self._transport != self._player_transport
 
-    async def _reconnect(self) -> None:
-        player, generation = self._player, self._generation
-        if player is None:
-            self._open()
+    async def poll_once(self) -> None:
+        """Apply a pending source change, read the playback position and reconnect when needed."""
+        if self._closed or self._player is None:
             return
-        self.tracker.attempt_started(generation)
+        if self._load_pending:
+            self._load_pending = False
+            await self._reload()
+            return
+        if not self.playing_source:
+            return
+        generation = self._generation
         try:
-            await player.stop()  # reopens the playlist paused, aborting a pending load
-            await player.play()
-        except Exception:  # player gone (source changed or page closing): start afresh
-            if generation == self._generation:
-                self._open()
+            position = await self._call(self._player.get_current_position)
+        except Exception:  # not mounted yet or not answering
+            position = None
+        if position is not None and generation == self._generation:
+            self.tracker.position(generation, position.in_microseconds / 1_000_000)
+        if generation == self._generation and self.tracker.needs_reconnect(self._reconnect_s, self._stale_s):
+            await self._reload()
 
     async def run(self, stopped: Callable[[], bool]) -> None:
         """Monitor loop; ends when ``stopped()`` returns True."""
@@ -155,8 +202,5 @@ class LiveVideo:
                 await self.poll_once()
 
     def close(self) -> None:
-        """Release the player (the slot stays where it is)."""
-        self._generation += 1
-        self._url = None
-        self._player = None
-        self.player_slot.content = None
+        """Stop monitoring. The player stays in place (removing it would break the client)."""
+        self._closed = True

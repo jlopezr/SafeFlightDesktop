@@ -1283,6 +1283,9 @@ class SafeFlightApp:
             f"Fuente en uso: {profile.video_summary()}"
         )
         print(f"[VIDEO CONFIG] Fuente aplicada: {profile.video_summary()}")
+        if self.live_video.transport_pending_restart:
+            # libmpv takes the transport when the player is created (ui/LiveVideo.py).
+            self._show_message("El transporte RTSP (TCP/UDP) nuevo se aplicará al reiniciar SafeFlight.")
 
     def _mavlink_session_active(self) -> bool:
         dm = self.drone_manager

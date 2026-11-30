@@ -105,9 +105,15 @@ lo permite) y Flutter pinta. Python solo vigila el reproductor:
   avanza; *Sin señal* si deja de avanzar más de `video_stale_s` o el flujo termina;
   *Error de recepción* con el motivo que da libmpv (conexión rechazada, ruta, credenciales).
   No hay FPS, resolución ni origen declarado: el reproductor nativo no los expone.
-* **Reconexión**: libmpv no se reconecta solo; tras un error o fin de flujo se recrea el
-  reproductor cada `video_reconnect_interval_s`, y también si la imagen se congela o no
-  llega a arrancar en 8 s.
+* **Un reproductor por hueco durante toda la vida de la app**: destruir un `Video` deja el
+  motor de vídeo del cliente Flutter en mal estado (los reproductores siguientes se cuelgan
+  o el cliente cierra la sesión). Cambiar de fuente actualiza la URL del mismo reproductor;
+  «sin vídeo» lo pausa y lo tapa. El transporte TCP/UDP se fija al crearlo: un cambio se
+  aplica al reiniciar la app.
+* **Reconexión**: libmpv no se reconecta solo; tras un error o fin de flujo se recarga el
+  mismo reproductor (`stop` + `play`) cada `video_reconnect_interval_s`, y también si la
+  imagen se congela o no llega a arrancar en 8 s. Las llamadas al reproductor tienen un
+  tiempo máximo de 1,5 s para que uno que no responda no bloquee la interfaz.
 * **AR**: HOME y waypoints se dibujan en un `Canvas` de Flet superpuesto al vídeo,
   proyectados sobre un fotograma virtual 1280×720 ajustado como el vídeo (`COVER`, 16:9).
 * **Intercambio mapa/vídeo**: el contenedor del vídeo nunca cambia de padre ni de orden
