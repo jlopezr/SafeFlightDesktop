@@ -32,8 +32,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-# Tests (pytest; tests/ui_video also needs Docker and a display).
-dev = ["pytest==8.4.2"]
+# Tests (pytest; tests/ui_video also needs Docker and a display) and lint/format (Ruff).
+dev = [
+    "pytest==8.4.2",
+    "ruff==0.17.6",
+]
 # Packaging with build.py (PyInstaller).
 build = ["pyinstaller==6.22.3"]
 # Web mode: browser client served by Flet (Dockerfile, docs/operations/multidrone-windows.md).
@@ -71,3 +74,25 @@ module-name = "safeflight"
 
 [tool.uv]
 default-groups = ["dev", "build"]
+
+[tool.ruff]
+line-length = 100
+# target-version comes from requires-python (3.14).
+
+[tool.ruff.lint]
+select = [
+    "E4",   # imports
+    "E7",   # statements
+    "E9",   # syntax / runtime errors detectable statically
+    "F",    # Pyflakes
+    "I",    # isort
+    "B",    # Bugbear
+    "UP",   # pyupgrade
+    "SIM",  # simplifications
+    "RUF",  # Ruff-specific
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
