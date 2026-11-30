@@ -23,6 +23,7 @@ flet==0.82.0
 flet-charts==0.82.0
 flet-desktop==0.82.0
 flet-map==0.82.0
+flet-video==0.82.0
 fonttools==4.69.1
 future==1.0.0
 h11==0.16.0

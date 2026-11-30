@@ -112,7 +112,7 @@ SafeFlightDesktop/
 | Perfiles de conexión Desktop | `models/ConnectionProfiles.py`, `ui/ConnectionProfilesPanel.py` | Persistencia, validación, migración, edición | VERIFICADO (lógica e interfaz del ejecutable Windows) |
 | Rutas multiplataforma | `models/AppPaths.py` | Directorios de configuración, logs y recursos por SO | VERIFICADO |
 | Registro de sesión | `models/AppLogging.py` | Log a fichero en todas las plataformas | VERIFICADO (Windows y Linux) |
-| Receptor de vídeo Desktop | `App_flet._global_video_worker` | PyAV RTP/SDP y RTSP, cambio en caliente | VERIFICADO (integración y dentro de la ventana, Windows) |
+| Vídeo Desktop | `ui/LiveVideo.py` | RTSP con `flet-video` (libmpv), reconexión y cambio en caliente | Probado en macOS con el servidor RTSP de pruebas; pendiente en Windows |
 | Cliente MAVLink Android | `android/.../mavlink/` | Analizador v1/v2, UDP, supervisión de enlace | VERIFICADO (unitarias + emulador) |
 | Vídeo Android | `android/.../video/` | Media3 RTSP, *watchdog*, reintentos | VERIFICADO (emulador) |
 | Perfiles Android | `android/.../config/` | Mismo esquema JSON que Desktop | VERIFICADO (unitarias y edición desde la interfaz en emulador) |

@@ -4,15 +4,12 @@ import sys
 import json
 import math
 import time
-import base64
-import av
 import asyncio
 import threading
 import traceback
 import collections
 import collections.abc
 from urllib.parse import urlsplit
-from io import BytesIO
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
@@ -20,9 +17,10 @@ if not hasattr(collections, "MutableMapping"):
     collections.MutableMapping = collections.abc.MutableMapping
 
 import flet as ft
+import flet.canvas as cv
 import flet_map as fmap
 import flet_charts as fch
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 from dronekit import VehicleMode
 
@@ -34,7 +32,6 @@ from models.MapView import MapFollower, MapViewStore, vehicle_position
 from models import MissionPlan as mplan
 from models import SitlResult as sitl
 from models import SitlTrust as sitl_trust
-from models import VideoStatus as vstatus
 from models import ArProjection as arp
 from models.AppLogging import active_log_path, start_session_log
 from models.SingleSession import SingleSession
@@ -44,138 +41,15 @@ from models.ConnectionProfiles import (
     redact_url,
 )
 from ui.ConnectionProfilesPanel import ConnectionProfilesPanel
+from ui.LiveVideo import LiveVideo
 import argparse
 
 
 _g_drone_manager = None
-_g_frame_lock = threading.Lock()
-_g_latest_frame = None
-_g_video_thread_running = False
-_g_video_thread = None
-_g_video_frame_times = collections.deque(maxlen=120)
-_g_video_last_frame_at = None
-# Video source shared by the receiver thread. Changing the generation makes
-# the receiver drop the current stream and open the new source.
-_g_stream_sdp = None
-_g_stream_generation = 0
-_g_rtsp_transport = "tcp"
-_g_video_reconnect_s = 1.0
-# What the receiver actually observes (attempts, stream, frames, errors).
-_g_video_status = vstatus.VideoStatusTracker()
 
-
-def _set_global_video_source(source, rtsp_transport="tcp", reconnect_s=1.0):
-    """Publish a new video source (SDP path, RTSP URL or None)."""
-    global _g_stream_sdp, _g_stream_generation, _g_rtsp_transport, _g_video_reconnect_s
-    global _g_latest_frame, _g_video_last_frame_at
-    with _g_frame_lock:
-        _g_stream_sdp = source
-        _g_rtsp_transport = rtsp_transport if rtsp_transport in ("tcp", "udp") else "tcp"
-        _g_video_reconnect_s = max(0.2, float(reconnect_s))
-        _g_stream_generation += 1
-        is_rtsp = bool(source) and str(source).startswith(("rtsp://", "rtsps://"))
-        protocol = None if not source else (f"RTSP/{_g_rtsp_transport.upper()}" if is_rtsp else "RTP/UDP")
-        _g_video_status.set_source(_g_stream_generation, protocol,
-                                   redact_url(source) if is_rtsp else source)
-        _g_latest_frame = None
-        _g_video_last_frame_at = None
-        _g_video_frame_times.clear()
-
-
-def _global_video_worker():
-    global _g_latest_frame, _g_video_thread_running
-    global _g_stream_sdp, _g_video_last_frame_at
-
-    print("[GLOBAL VIDEO] Iniciando receptor PyAV...", flush=True)
-
-    options = {
-        "protocol_whitelist": "file,crypto,data,udp,rtp,tcp",
-    }
-
-    while _g_video_thread_running:
-        with _g_frame_lock:
-            source = _g_stream_sdp
-            generation = _g_stream_generation
-            rtsp_transport = _g_rtsp_transport
-            reconnect_s = _g_video_reconnect_s
-        if not source:
-            time.sleep(0.5)
-            continue
-
-        try:
-            is_rtsp = source.startswith(("rtsp://", "rtsps://"))
-            source_type = f"RTSP/{rtsp_transport.upper()}" if is_rtsp else "RTP/UDP"
-            print(
-                f"[GLOBAL VIDEO] Esperando señal {source_type} "
-                f"({redact_url(source) if is_rtsp else source})...",
-                flush=True,
-            )
-            source_options = {"rtsp_transport": rtsp_transport} if is_rtsp else options
-            _g_video_status.attempt_started(generation)
-
-            with av.open(
-                source,
-                mode="r",
-                format="rtsp" if is_rtsp else "sdp",
-                options=source_options,
-                timeout=(5.0, 5.0),
-            ) as container:
-
-                first_frame_received = False
-                try:
-                    _stream = container.streams.video[0]
-                    _g_video_status.stream_opened(
-                        generation, _stream.codec_context.name, container.metadata.get("title"))
-                except Exception:
-                    _g_video_status.stream_opened(generation, None, None)
-
-                for decoded_frame in container.decode(video=0):
-                    if not _g_video_thread_running:
-                        break
-                    if generation != _g_stream_generation:
-                        print("[GLOBAL VIDEO] Fuente cambiada; reabriendo.", flush=True)
-                        break
-
-                    frame = decoded_frame.to_ndarray(format="rgb24")
-                    received_at = time.monotonic()
-
-                    with _g_frame_lock:
-                        if generation != _g_stream_generation:
-                            break
-                        _g_latest_frame = frame
-                        _g_video_last_frame_at = received_at
-                        _g_video_frame_times.append(received_at)
-                    _g_video_status.frame(generation, frame.shape[1], frame.shape[0], received_at)
-
-                    if not first_frame_received:
-                        print(
-                            "[GLOBAL VIDEO] Señal recibida: "
-                            f"{frame.shape[1]}x{frame.shape[0]}",
-                            flush=True,
-                        )
-                        first_frame_received = True
-
-                if _g_video_thread_running and generation == _g_stream_generation:
-                    _g_video_status.stream_ended(generation)
-                    print(
-                        "[GLOBAL VIDEO] Flujo interrumpido.",
-                        flush=True,
-                    )
-
-        except Exception as exc:
-            _g_video_status.attempt_failed(generation, exc)
-            if _g_video_thread_running:
-                print(
-                    "[GLOBAL VIDEO] Sin señal o error: "
-                    f"{type(exc).__name__}: {exc}",
-                    flush=True,
-                )
-
-        if _g_video_thread_running and generation == _g_stream_generation:
-            time.sleep(reconnect_s)
-
-    print("[GLOBAL VIDEO] Receptor detenido.", flush=True)
-
+# Geometry of the video container inside the main Stack: it changes size, never parent.
+VIDEO_FULL = dict(left=0, top=0, right=0, bottom=0, width=None, height=None)
+VIDEO_MINI = dict(left=None, top=None, right=16, bottom=70, width=320, height=190)
 
 
 def patch_dronekit_modes():
@@ -238,23 +112,9 @@ def patch_dronekit_modes():
 patch_dronekit_modes()
 
 
-_overlay_fonts = {}
-
 # Web mode serves one Page per browser tab, but the vehicle link and video are global:
 # only one tab may own the UI (see models/SingleSession.py).
 _ui_session = SingleSession()
-
-
-def _overlay_font(size: int):
-    """Pillow's bundled scalable font, cached per pixel size (video overlay text)."""
-    font = _overlay_fonts.get(size)
-    if font is None:
-        font = _overlay_fonts[size] = ImageFont.load_default(size=size)
-    return font
-
-
-def _ellipse_box(x, y, rx, ry):
-    return (x - rx, y - ry, x + rx, y + ry)
 
 
 @dataclass
@@ -301,7 +161,6 @@ class SafeFlightApp:
             print(f"[PROFILES] {warning}")
         self.active_profile = self.profile_store.active
         self.connected_profile_id = None
-        self.stream_sdp = self._stream_source_for(self.active_profile)
         print(
             f"[PROFILES] Perfil activo: {self.active_profile.name} | "
             f"MAVLink {self.active_profile.mavlink_connection_string()} | "
@@ -351,7 +210,6 @@ class SafeFlightApp:
         self.is_creating_trajectory = False
         self.altitude_mode = "constant"
 
-        self.placeholder_image_bytes = self._build_placeholder_image_bytes()
 
         self.sidebar_visible = False
         self.telemetry_visible = False
@@ -367,11 +225,9 @@ class SafeFlightApp:
         self.connection_thread = None
         self.connection_stop_event = threading.Event()
 
-        # vídeo
-        self.video_thread_running = False  # No arranca hasta _start_background_services
-        self.video_thread = None
-        self.video_display_size = (1280, 720)
-        self.latest_encoded_frame = None
+        # vídeo: reproductor nativo (ui/LiveVideo.py); geometría virtual de la AR (16:9)
+        self.ar_frame_size = (1280, 720)
+        self.ar_canvas_size = (0.0, 0.0)
 
         # sincronización UI
         self.ui_lock = threading.Lock()
@@ -777,7 +633,6 @@ class SafeFlightApp:
         )
         self.video_state_text = ft.Text("● Conectando", color="#facc15", size=13, weight=ft.FontWeight.BOLD)
         self.video_summary_text = ft.Text("—", color="#dddddd", size=12)
-        self.video_origin_text = ft.Text("Origen desconocido (sin flujo)", color="#aaaaaa", size=11)
         self.video_reason_text = ft.Text("", color="#fb923c", size=11, visible=False)
         self.video_diag_text = ft.Text("", color="#9ca3af", size=10, selectable=True, visible=False)
         self.btn_video_diag = ft.TextButton("Diagnóstico", on_click=self._toggle_video_diagnostics)
@@ -786,7 +641,6 @@ class SafeFlightApp:
             controls=[
                 self.video_state_text,
                 self.video_summary_text,
-                self.video_origin_text,
                 self.video_reason_text,
                 self.video_port_info_text,
                 ft.Text("Se cambia en el perfil (Editar perfiles…).", color="#777777", size=10),
@@ -913,14 +767,9 @@ class SafeFlightApp:
         self._safe_page_update()
 
     def _build_main_area(self):
-        # VIDEO
-        self.video_view = ft.Image(
-            src=self.placeholder_image_bytes,
-            fit="cover",
-            gapless_playback=True,
-            expand=True,
-            width = float("inf"),
-        )
+        # VIDEO: reproductor nativo + capa AR (Canvas) + indicador de estado.
+        # El contenedor del vídeo nunca cambia de padre ni de posición (ui/LiveVideo.py).
+        self.ar_canvas = cv.Canvas(shapes=[], on_resize=self._on_ar_canvas_resize, resize_interval=100)
 
         # Indicador independiente del fotograma: mantiene su tamaño en
         # la vista previa pequeña y en la vista principal.
@@ -932,7 +781,7 @@ class SafeFlightApp:
             no_wrap=True,
         )
         self.video_metrics_text = ft.Text(
-            "RX -- FPS  |  AGE -- ms",
+            "RTSP",
             color="#cbd5e1",
             size=10,
             no_wrap=True,
@@ -953,19 +802,19 @@ class SafeFlightApp:
             ),
         )
         self._video_status_last_update = 0.0
+        self._video_state_logged = None
 
+        self.live_video = LiveVideo(
+            updater=lambda control: self._safe_control_update(control, "video.update"),
+            overlays=[self.ar_canvas, self.video_status_overlay],
+            web=bool(self.page.web),
+        )
         self.video_container_big = ft.Container(
             bgcolor="black",
             border_radius=12,
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-            content=ft.Stack(
-                expand=True,
-                controls=[
-                    self.video_view,
-                    self.video_status_overlay,
-                ],
-            ),
-            expand=True,
+            content=self.live_video.control,
+            **VIDEO_FULL,
         )
 
         # MAPA LEAFLET
@@ -1025,6 +874,7 @@ class SafeFlightApp:
             content=self.big_stack_content,
         )
 
+        self._mini_preview_placeholder = ft.Container()
         self.mini_preview_container = ft.Container(
             width=320,
             height=190,
@@ -1133,6 +983,7 @@ class SafeFlightApp:
                 expand=True,
                 controls=[
                     self.main_content_container,
+                    self.video_container_big,  # fixed index: see _arrange_views
                     self.mini_preview_container,
                     ft.Container(top=12, right=12, content=self.btn_swap),
                     ft.Container(bottom=10, left=10, content=self.btn_toggle_sidebar),
@@ -1237,16 +1088,8 @@ class SafeFlightApp:
         self._shutdown_done = False
         self._kb_thread_running = True
 
-        global _g_video_thread_running, _g_video_thread
-        _set_global_video_source(
-            self.stream_sdp,
-            self.active_profile.video.rtsp_transport,
-            self.active_profile.timeouts.video_reconnect_interval_s,
-        )
-        if not _g_video_thread_running:
-            _g_video_thread_running = True
-            _g_video_thread = threading.Thread(target=_global_video_worker, daemon=True)
-            _g_video_thread.start()
+        # The player is created once its container is mounted in its final place.
+        self._apply_video_source(self.active_profile)
 
         self._kb_thread = threading.Thread(
             target=self._kb_control_worker,
@@ -1255,7 +1098,7 @@ class SafeFlightApp:
         )
         self._kb_thread.start()
 
-        self.video_task = self._safe_run_task(self._update_video_display_loop)
+        self.video_task = self._safe_run_task(self._video_loop)
         self.ui_task = self._safe_run_task(self._update_ui_loop)
 
         print(f"Servicios en background iniciados [{self.session_id}]")
@@ -1292,32 +1135,32 @@ class SafeFlightApp:
         self._safe_page_update()
 
     def _arrange_views(self):
+        """Swap map and video. The video container only changes geometry (moving or
+        reordering it would restart or crash the native player); the map moves between
+        the full-size slot under the video and the preview slot above it."""
         self.big_stack_content.controls.clear()
 
         if self.is_video_main:
             print("VISTA PRINCIPAL: VIDEO | MAPA EN PREVIEW")
-            self.video_container_big.expand = True
-            self.video_container_big.width = None
-            self.video_container_big.height = None
-            
-            # Mapa → mini: tamaño fijo
+            for key, value in VIDEO_FULL.items():
+                setattr(self.video_container_big, key, value)
             self.map_container_big.expand = False
             self.map_container_big.width = 320
             self.map_container_big.height = 190
-            self.big_stack_content.controls.append(self.video_container_big)
             self.mini_preview_container.content = self.map_container_big
+            self.mini_preview_container.visible = True
         else:
             print("VISTA PRINCIPAL: MAPA | VIDEO EN PREVIEW")
+            # Never None: Flet 0.82 records a self-referencing previous content when a
+            # container goes None -> control, and the next diff recurses forever.
+            self.mini_preview_container.content = self._mini_preview_placeholder
+            self.mini_preview_container.visible = False
             self.map_container_big.expand = True
             self.map_container_big.width = None
             self.map_container_big.height = None
-            
-            # Video → mini: tamaño fijo
-            self.video_container_big.expand = False
-            self.video_container_big.width = 320
-            self.video_container_big.height = 190
             self.big_stack_content.controls.append(self.map_container_big)
-            self.mini_preview_container.content = self.video_container_big
+            for key, value in VIDEO_MINI.items():
+                setattr(self.video_container_big, key, value)
 
         self._safe_page_update()
 
@@ -1396,23 +1239,24 @@ class SafeFlightApp:
             return None
         return math.degrees(att.pitch), math.degrees(att.roll)
 
-    def _draw_ar_banner(self, draw, width, has_pose, attitude=None):
-        """Top-right AR status label. ``draw`` is an ImageDraw over an RGB frame."""
+    def _ar_banner_shapes(self, has_pose, attitude, scale):
+        """Top-right AR status label on the AR canvas."""
         reason = arp.accuracy(self.ar_camera, attitude)
         if not has_pose:
-            label, color = "AR: SIN POSICION GPS VALIDA", (255, 0, 0)
+            label, color = "AR: SIN POSICION GPS VALIDA", "#ff0000"
         elif reason == "cámara sin calibrar":
-            label, color = "AR APROXIMADA: CAMARA SIN CALIBRAR", (255, 200, 0)
+            label, color = "AR APROXIMADA: CAMARA SIN CALIBRAR", "#ffc800"
         elif reason:
-            label, color = "AR APROXIMADA: ORIENTACION DE CAMARA NO FIABLE", (255, 200, 0)
+            label, color = "AR APROXIMADA: ORIENTACION DE CAMARA NO FIABLE", "#ffc800"
         else:
-            label, color = "AR", (0, 255, 0)
-        font = _overlay_font(14)
-        left, top, right, bottom = draw.textbbox((0, 0), label, font=font, anchor="ls")
-        tw, th = right - left, bottom - top
-        x0 = width - tw - 16
-        draw.rectangle((x0 - 6, 8, x0 + tw + 6, 8 + th + 12), fill=(0, 0, 0))
-        draw.text((x0, 8 + th + 5), label, fill=color, font=font, anchor="ls")
+            label, color = "AR", "#00ff00"
+        width, _ = self.ar_canvas_size
+        size = max(7.0, 14 * min(1.0, scale))
+        return [cv.Text(
+            width - 16 * min(1.0, scale), 10 * min(1.0, scale), f" {label} ",
+            style=ft.TextStyle(size=size, color=color, bgcolor="#000000"),
+            alignment=ft.Alignment.TOP_RIGHT,
+        )]
 
     # ========================================================
     # CONNECTION PROFILES / VIDEO SOURCE
@@ -1429,11 +1273,11 @@ class SafeFlightApp:
         return video.rtsp_url if video.mode == "rtsp" else None
 
     def _apply_video_source(self, profile: ConnectionProfile):
-        self.stream_sdp = self._stream_source_for(profile)
-        _set_global_video_source(
-            self.stream_sdp,
+        self.live_video.set_source(
+            self._stream_source_for(profile),
             profile.video.rtsp_transport,
             profile.timeouts.video_reconnect_interval_s,
+            profile.timeouts.video_stale_s,
         )
         self.video_port_info_text.value = (
             f"Fuente en uso: {profile.video_summary()}"
@@ -1505,36 +1349,31 @@ class SafeFlightApp:
     # VIDEO
     # ========================================================
     def _refresh_video_status(self, force=False):
-        """Overlay and VÍDEO panel from what the receiver observed (max. 2 updates/s)."""
+        """Overlay and VÍDEO panel from what the native player reports (max. 2 updates/s)."""
         now = time.monotonic()
         if not force and now - self._video_status_last_update < 0.5:
             return
         self._video_status_last_update = now
-        snap = _g_video_status.snapshot(stale_s=self.active_profile.timeouts.video_stale_s)
+        snap = self.live_video.snapshot()
+        if snap.state != self._video_state_logged:
+            self._video_state_logged = snap.state
+            reason = f" · {snap.reason}" if snap.reason else ""
+            print(f"[VIDEO] {snap.label} ({snap.protocol}, intento {snap.attempts}){reason}")
 
         self.video_status_text.value = f"● {snap.label.upper()}"
         self.video_status_text.color = snap.color
-        if snap.state == vstatus.LIVE:
-            age = "--" if snap.age_ms is None else f"{snap.age_ms:.0f}"
-            metrics = f"RX {snap.fps:.1f} FPS  |  AGE {age} ms"
-        else:
-            metrics = "RX 0.0 FPS  |  AGE -- ms"
-        if snap.resolution:
-            metrics += f"  |  {snap.resolution}"
-        self.video_metrics_text.value = metrics
+        self.video_metrics_text.value = snap.summary()
 
         self.video_state_text.value = f"● {snap.label}"
         self.video_state_text.color = snap.color
         self.video_summary_text.value = snap.summary()
-        self.video_origin_text.value = snap.origin_text
         self.video_reason_text.value = f"Motivo: {snap.reason}" if snap.reason else ""
         self.video_reason_text.visible = bool(snap.reason)
         self.video_diag_text.value = "\n".join([
-            f"Fuente: {snap.source or '—'}",
-            f"Protocolo: {snap.protocol} · códec: {snap.codec or '—'}",
-            f"Título del flujo: {snap.title or '—'}",
-            f"Fotogramas recibidos: {snap.frames} · intentos de conexión: {snap.attempts}",
-            f"Antigüedad máx. para 'En directo': {self.active_profile.timeouts.video_stale_s:.1f} s",
+            f"Fuente: {redact_url(snap.source) if snap.source else '—'}",
+            f"Protocolo: {snap.protocol} · reproductor nativo (libmpv)",
+            f"Intentos de conexión: {snap.attempts}",
+            f"Sin imagen nueva durante más de {self.active_profile.timeouts.video_stale_s:.1f} s → 'Sin señal'",
             f"Último error: {snap.last_error or '—'}",
         ])
         self._safe_control_update(self.video_status_overlay, "video_status_overlay.update")
@@ -1545,190 +1384,89 @@ class SafeFlightApp:
         self.btn_video_diag.content = "Ocultar diagnóstico" if self.video_diag_text.visible else "Diagnóstico"
         self._refresh_video_status(force=True)
 
-    #async def _update_video_display_loop(self):
-    #    while not self.closing:
-    async def _update_video_display_loop(self):
-        last_frame_time = None
-        black_visible = False
+    def _on_ar_canvas_resize(self, e):
+        self.ar_canvas_size = (float(e.width), float(e.height))
 
+    def _ar_shapes(self):
+        """AR layer drawn over the video. Projection happens in a virtual 1280x720 frame
+        mapped onto the canvas like the player's BoxFit.COVER (16:9 stream assumed)."""
+        if not self.vr_enabled:
+            return []
+        dm = self.drone_manager
+        vehicle = dm.link.vehicle if dm.link and dm.link.vehicle else None
+        cw, ch = self.ar_canvas_size
+        if vehicle is None or cw <= 0 or ch <= 0:
+            return []
+        fw, fh = self.ar_frame_size
+        scale = max(cw / fw, ch / fh)
+        ox, oy = (cw - fw * scale) / 2, (ch - fh * scale) / 2
+
+        def oval(x, y, rx, ry, color, fill=False, stroke=1.0):
+            return cv.Oval(
+                ox + (x - rx) * scale, oy + (y - ry) * scale, 2 * rx * scale, 2 * ry * scale,
+                paint=ft.Paint(color=color, style=ft.PaintingStyle.FILL if fill else ft.PaintingStyle.STROKE,
+                               stroke_width=stroke * scale, anti_alias=True),
+            )
+
+        def text(x, y, value, color, size, outline=False):
+            style = dict(size=size * scale, weight=ft.FontWeight.BOLD if outline else None)
+            shapes = []
+            if outline:  # dark copy underneath keeps the label readable on any picture
+                shapes.append(cv.Text(ox + x * scale + 1, oy + y * scale + 1, value,
+                                      style=ft.TextStyle(color="#000000", **style),
+                                      alignment=ft.Alignment.BOTTOM_LEFT))
+            shapes.append(cv.Text(ox + x * scale, oy + y * scale, value,
+                                  style=ft.TextStyle(color=color, **style),
+                                  alignment=ft.Alignment.BOTTOM_LEFT))
+            return shapes
+
+        ar_pose = self._ar_pose(vehicle)
+        ar_att = self._ar_attitude(vehicle)
+        shapes = self._ar_banner_shapes(ar_pose is not None, ar_att, scale)
+        if ar_pose is None:
+            return shapes
+
+        # HOME (pinhole projection, models/ArProjection.py). Relative frame: HOME is altitude 0.
+        home = self.drone_manager.home_location
+        home_data = arp.project(*ar_pose, home.lat, home.lon, 0.0, fw, fh, self.ar_camera, ar_att) if home else None
+        if home_data:
+            x, y = home_data.x, home_data.y
+            rx, ry = arp.marker_radii(home_data, 700, 15, 200, 3)
+            shapes.append(oval(x, y, rx, ry, "#dcdcdc", fill=True))
+            shapes.append(oval(x, y, rx, ry, "#000000"))
+            shapes += text(x - 7, y - ry - 12, "H", "#000000", 14)
+            shapes += text(x - 10, y + 30, arp.distance_label(home_data), "#ffffff", 14)
+
+        points = getattr(self.current_trajectory, "points", None) if self.current_trajectory else None
+        for idx, wp in enumerate(points or [], start=1):
+            pixdata = arp.project(*ar_pose, wp.x, wp.y, wp.z, fw, fh, self.ar_camera, ar_att)
+            if pixdata is None:
+                continue
+            x, y = pixdata.x, pixdata.y
+            rx, ry = arp.marker_radii(pixdata, 900, 20, 250, 5)
+            shapes.append(oval(x, y, rx, ry, "#00c800", fill=True))
+            shapes.append(oval(x, y, rx, ry, "#00ff00", stroke=3))
+            shapes.append(oval(x, y, rx + 2, ry + 2, "#00ffff", stroke=2))
+            shapes += text(x - 20, y - ry - 15, getattr(wp, "name", None) or f"P{idx}", "#ffffff", 17, outline=True)
+            shapes += text(x - 15, y + ry + 15, arp.distance_label(pixdata), "#c8ffc8", 14)
+        return shapes
+
+    async def _video_loop(self):
+        """Watch the native player (status, reconnection) and redraw the AR layer."""
         while not self.closing:
             try:
-                frame = None
-                frame_received_at = None
-                rx_times = ()
-
-                global _g_frame_lock, _g_latest_frame
-
-                with _g_frame_lock:
-                    if _g_latest_frame is not None:
-                        frame = _g_latest_frame.copy()
-                        frame_received_at = _g_video_last_frame_at
-                        _g_latest_frame = None
-
-                    rx_times = tuple(_g_video_frame_times) 
-
-                now = time.monotonic()
+                await self.live_video.poll_once()
                 self._refresh_video_status()
-
-                if frame is not None:
-                    last_frame_time = now
-                    black_visible = False
-
-                elif last_frame_time is not None and now - last_frame_time < 1.5:
-                    await asyncio.sleep(0.05)
-                    continue
-
-                elif black_visible:
-                    await asyncio.sleep(0.2)
-                    continue
-
-                if frame is not None:
-                    target_w, target_h = self.video_display_size
-                    pil_img = Image.fromarray(frame).resize((target_w, target_h), Image.BILINEAR)
-                    draw = ImageDraw.Draw(pil_img)
-
-                    try:
-                        if self.drone_manager.link and self.drone_manager.link.vehicle:
-                            vehicle = self.drone_manager.link.vehicle
-
-                            # AR: HOME (pinhole projection, models/ArProjection.py)
-                            ar_pose = self._ar_pose(vehicle) if self.vr_enabled else None
-                            ar_att = self._ar_attitude(vehicle) if self.vr_enabled else None
-                            if self.vr_enabled:
-                                self._draw_ar_banner(draw, target_w, ar_pose is not None, ar_att)
-                            home = self.drone_manager.home_location
-                            # Relative frame: HOME is altitude 0 (same reference as the vehicle and waypoints).
-                            home_data = (
-                                arp.project(*ar_pose, home.lat, home.lon, 0.0, target_w, target_h,
-                                            self.ar_camera, ar_att)
-                                if ar_pose and home else None
-                            )
-                            if home_data:
-                                x, y = home_data.x, home_data.y
-                                radius_x, radius_y = arp.marker_radii(home_data, 700, 15, 200, 3)
-
-                                draw.ellipse(
-                                    _ellipse_box(x, y, radius_x, radius_y),
-                                    fill=(220, 220, 220),
-                                    outline=(0, 0, 0),
-                                    width=1,
-                                )
-                                draw.text(
-                                    (x - 7, y - radius_y - 12),
-                                    "H",
-                                    fill=(0, 0, 0),
-                                    font=_overlay_font(14),
-                                    anchor="ls",
-                                    stroke_width=1,
-                                    stroke_fill=(0, 0, 0),
-                                )
-                                draw.text(
-                                    (x - 10, y + 30),
-                                    arp.distance_label(home_data),
-                                    fill=(255, 255, 255),
-                                    font=_overlay_font(14),
-                                    anchor="ls",
-                                )
-
-                            # WAYPOINTS VR
-                            if (
-                                self.current_trajectory
-                                and getattr(self.current_trajectory, "points", None)
-                                and self.vr_enabled
-                            ):
-                                for idx, wp in enumerate(self.current_trajectory.points, start=1):
-                                    pixdata = (
-                                        arp.project(*ar_pose, wp.x, wp.y, wp.z, target_w, target_h,
-                                                    self.ar_camera, ar_att)
-                                        if ar_pose else None
-                                    )
-                                    if pixdata is None:
-                                        continue
-                                    x, y = pixdata.x, pixdata.y
-                                    radius_x, radius_y = arp.marker_radii(pixdata, 900, 20, 250, 5)
-
-                                    draw.ellipse(
-                                        _ellipse_box(x, y, radius_x, radius_y),
-                                        fill=(0, 200, 0),
-                                        outline=(0, 255, 0),
-                                        width=3,
-                                    )
-                                    draw.ellipse(
-                                        _ellipse_box(x, y, radius_x + 2, radius_y + 2),
-                                        outline=(0, 255, 255),
-                                        width=2,
-                                    )
-
-                                    text = getattr(wp, "name", None) or f"P{idx}"
-                                    draw.text(
-                                        (x - 20, y - radius_y - 15),
-                                        text,
-                                        fill=(255, 255, 255),
-                                        font=_overlay_font(17),
-                                        anchor="ls",
-                                        stroke_width=1,
-                                        stroke_fill=(0, 0, 0),
-                                    )
-                                    draw.text(
-                                        (x - 15, y + radius_y + 15),
-                                        arp.distance_label(pixdata),
-                                        fill=(200, 255, 200),
-                                        font=_overlay_font(14),
-                                        anchor="ls",
-                                    )
-
-                    except Exception as vr_err:
-                        print(f"Error overlay VR: {vr_err}")
-
-                    buffer = BytesIO()
-                    pil_img.save(buffer, format="JPEG", quality=82)
-
-                    self.video_view.src = base64.b64encode(buffer.getvalue()).decode("utf-8")
-                    try:
-                        self._safe_control_update(self.video_view, "video_view.update")
-                    except Exception:
-                        self.closing = True
-                        break
-
-                    await asyncio.sleep(0.05)
-                else:
-                    target_w, target_h = self.video_display_size
-                    pil_img = Image.new("RGB", (target_w, target_h), (0, 0, 0))
-                    ImageDraw.Draw(pil_img).text(
-                        (target_w // 2, target_h // 2),
-                        "VIDEO SIGNAL LOST",
-                        fill=(255, 0, 0),
-                        font=_overlay_font(28),
-                        anchor="ms",
-                        stroke_width=1,
-                        stroke_fill=(255, 0, 0),
-                    )
-
-                    buffer = BytesIO()
-                    pil_img.save(buffer, format="JPEG", quality=80)
-
-                    self.video_view.src = base64.b64encode(
-                        buffer.getvalue()
-                    ).decode("utf-8")
-
-                    try:
-                        self._safe_control_update(
-                            self.video_view, "video_view.update"
-                        )
-                    except Exception:
-                        self.closing = True
-                        break
-
-                    black_visible = True
-                    await asyncio.sleep(0.05)
-                    
+                shapes = self._ar_shapes()
+                if shapes or self.ar_canvas.shapes:
+                    self.ar_canvas.shapes = shapes
+                    self._safe_control_update(self.ar_canvas, "ar_canvas.update")
             except asyncio.CancelledError:
                 return
             except Exception as e:
                 if not self.closing:
-                    print(f"Error Render Video: {e}")
-
-            
+                    print(f"Error vídeo/AR: {e}")
+            await asyncio.sleep(0.1)
 
     # ========================================================
     # LOOP UI / TELEMETRÍA
@@ -1902,13 +1640,6 @@ class SafeFlightApp:
     # ========================================================
     # MAPA / DRON / TRAYECTORIA
     # ========================================================
-    def _build_placeholder_image_bytes(self) -> bytes:
-        img = Image.new("RGB", (1280, 720), color=(18, 18, 18))
-        draw = ImageDraw.Draw(img)
-        buffer = BytesIO()
-        img.save(buffer, format="JPEG", quality=85)
-        return buffer.getvalue()
-
     def _safe_update_map(self):
         pass
 
@@ -2848,7 +2579,8 @@ class SafeFlightApp:
         _ui_session.release(self.page)
         self.closing = True
         self.is_updating = False
-        self.video_thread_running = False
+        if getattr(self, "live_video", None):
+            self.live_video.close()
         self._kb_thread_running = False
 
         try:
@@ -3162,26 +2894,19 @@ def run_self_check() -> int:
             raise FileNotFoundError(str(path))
         return str(path)
 
-    def pyav_h264():
-        if "h264" not in av.codecs_available:
-            raise RuntimeError("H.264 decoder not available in PyAV build")
-        return f"av {av.__version__}, h264 decoder available"
+    def native_video():
+        from importlib.metadata import version
+        import flet_video  # noqa: F401  (Python side; libmpv ships inside the Flet client)
+        return f"flet-video {version('flet-video')} (RTSP con libmpv en el cliente Flet)"
 
     check("assets", lambda: require_file(res / "assets" / "drone_icon.png"))
-    check("pyav", pyav_h264)
+    check("native_video", native_video)
     def mavlink_dialects():
         import importlib
         for name in ("pymavlink.dialects.v10.ardupilotmega", "pymavlink.dialects.v20.ardupilotmega"):
             importlib.import_module(name)
         return "MAVLink 1 and MAVLink 2 ardupilotmega dialects available"
 
-    def overlay_font():
-        font = _overlay_font(14)
-        if not isinstance(font, ImageFont.FreeTypeFont):
-            raise RuntimeError("Pillow without FreeType: video overlay text cannot be scaled")
-        return "Pillow FreeType font for video overlay"
-
-    check("overlay_font", overlay_font)
     check("mavlink_dialects", mavlink_dialects)
     check("flet", lambda: ft.__version__ if hasattr(ft, "__version__") else "imported")
 

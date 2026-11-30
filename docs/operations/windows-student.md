@@ -57,7 +57,7 @@ Para consolidar una revisión cuyo código de aplicación ya está validado, se 
 usar la selección dirigida siguiente y empaquetar sin repetir toda la batería:
 
 ```powershell
-& .\.venv\Scripts\python.exe -m pytest tests/desktop/test_imports.py tests/desktop/test_app_paths.py tests/desktop/test_build_script.py tests/desktop/test_connection_profiles.py tests/desktop/test_video_receiver.py tests/fleet/test_adapter.py tests/fleet/test_video_lifecycle.py -q --junitxml=build/targeted-tests.xml
+& .\.venv\Scripts\python.exe -m pytest tests/desktop/test_imports.py tests/desktop/test_app_paths.py tests/desktop/test_build_script.py tests/desktop/test_connection_profiles.py tests/desktop/test_video_status.py tests/fleet/test_adapter.py tests/fleet/test_video_lifecycle.py -q --junitxml=build/targeted-tests.xml
 & .\.venv\Scripts\python.exe build.py --target desktop --skip-tests
 ```
 

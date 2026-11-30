@@ -20,7 +20,7 @@ flowchart LR
   D --> G[CommandGuard]
   G --> C[DroneConnection / IsolatedConnection]
   C --> M[DroneKit / pymavlink / ArduPilot]
-  S --> V[PyAV: receptor individual]
+  S --> V[flet-video: reproductor RTSP nativo]
   F --> VF[FleetVideo por vehículo]
   P[Perfiles / rutas JSON] --> S
   P --> R
@@ -81,7 +81,7 @@ Las conversiones y valores inválidos están en [el contrato MAVLink](../shared/
 
 ## Vídeo y cámaras
 
-Individual: un receptor global de vídeo activo, RTP/H.264 mediante SDP o RTSP con PyAV; cambio de perfil/fuente y estado de vídeo. Flota: `FleetVideo` por `vehicle_id`, fuentes `sim:`, RTSP o SDP y estados de obsolescencia/posible congelación. Dos vídeos sintéticos cambiantes están probados; ello no acredita dos cámaras físicas o dos RTSP reales simultáneos. Una imagen repetida puede ser una escena estática; no demuestra pérdida de red.
+Individual: reproductor RTSP nativo (`flet-video`/libmpv, `ui/LiveVideo.py`) con reconexión automática, cambio de perfil/fuente y estado de vídeo por eventos; AR dibujada en un `Canvas` superpuesto. Flota: `FleetVideo` por `vehicle_id`, fuentes `sim:`, RTSP o SDP y estados de obsolescencia/posible congelación. Dos vídeos sintéticos cambiantes están probados; ello no acredita dos cámaras físicas o dos RTSP reales simultáneos. Una imagen repetida puede ser una escena estática; no demuestra pérdida de red.
 
 La proyección AR de HOME/waypoints es aproximada sin calibración. No convierte el vídeo recibido en fotografía georreferenciada ni ejecuta fotogrametría. El diseño de cámara virtual queda separado en [cámaras y agricultura](CAMARAS_VIRTUALES_Y_AGRICULTURA.md).
 

@@ -60,7 +60,7 @@ python -m pytest -m "not integration"   # sin sockets locales
 | `test_connection_profiles.py` | Validación, persistencia, corrupción, migración, edición |
 | `test_mavlink_vectors.py` | Contrato MAVLink compartido con Android |
 | `test_mavlink_link_integration.py` | DroneKit conectado con la cadena de un perfil; pérdida y recuperación |
-| `test_video_receiver.py` | Recepción RTSP (si hay servidor de pruebas) |
+| `test_video_status.py` | Estado del vídeo y decisiones de reconexión del reproductor nativo |
 | `test_imports.py` | Importación de módulos y `--self-check` |
 
 ## Validación de la interfaz (Windows)

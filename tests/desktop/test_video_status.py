@@ -2,6 +2,10 @@ import pytest
 
 from models import VideoStatus as vs
 
+URL = "rtsp://127.0.0.1:18554/test"
+REFUSED = "tcp: Connection to tcp://127.0.0.1:18555?timeout=0 failed: Connection refused"
+GENERIC = "Failed to recognize file format."
+
 
 class Clock:
     def __init__(self):
@@ -19,126 +23,143 @@ def clock():
 @pytest.fixture
 def tracker(clock):
     t = vs.VideoStatusTracker(clock=clock)
-    t.set_source(1, "RTSP/TCP", "rtsp://127.0.0.1:18554/test")
+    t.set_source(1, "RTSP/TCP", URL)
+    t.attempt_started(1)
     return t
+
+
+def play(tracker, clock, seconds, step=0.5, start=0.0):
+    pos = start
+    for _ in range(int(seconds / step)):
+        clock.t += step
+        pos += step
+        tracker.position(1, pos)
+    return pos
 
 
 def test_no_source_is_disabled(clock):
     t = vs.VideoStatusTracker(clock=clock)
     t.set_source(1, None, None)
     assert t.snapshot().state == vs.DISABLED
+    assert not t.needs_reconnect(1.0, 2.0)
 
 
-def test_connecting_until_first_frame(tracker):
-    tracker.attempt_started(1)
-    tracker.stream_opened(1, "h264", None)
-    snap = tracker.snapshot()
-    assert snap.state == vs.CONNECTING and snap.label == "Conectando"
-
-
-def test_live_with_resolution_fps_and_age(tracker, clock):
-    tracker.attempt_started(1)
-    tracker.stream_opened(1, "h264", "SafeFlight test pattern")
-    clock.t += vs.FPS_WARMUP_S
-    for i in range(31):
-        tracker.frame(1, 1280, 720, at=clock.t + i / 30)
-    clock.t += 1.0 + 0.016
-    snap = tracker.snapshot(stale_s=2.0)
-    assert snap.state == vs.LIVE and snap.label == "En directo"
-    assert snap.resolution == "1280×720"
-    assert 29.0 < snap.fps < 31.0
-    assert 10 < snap.age_ms < 30
-    assert snap.summary().startswith("RTSP/TCP · 1280×720 · ")
-    assert snap.origin_kind == vs.ORIGIN_TEST
-
-
-def test_frames_stop_means_no_signal(tracker, clock):
-    tracker.frame(1, 640, 360)
-    clock.t += 5
-    snap = tracker.snapshot(stale_s=2.0)
-    assert snap.state == vs.NO_SIGNAL and snap.fps == 0.0
-    assert snap.reason == "no llegan fotogramas"
-
-
-def test_timeouts_without_frames_become_no_signal(tracker):
-    tracker.attempt_started(1)
-    tracker.attempt_failed(1, TimeoutError("timed out"))
+def test_connecting_until_the_position_advances(tracker, clock):
+    tracker.position(1, 0.0)
     assert tracker.snapshot().state == vs.CONNECTING
+    play(tracker, clock, 3)
+    snap = tracker.snapshot()
+    assert snap.state == vs.LIVE and snap.label == "En directo"
+    assert snap.live_for_s == pytest.approx(2.5) and snap.age_ms == 0
+    assert snap.summary() == "RTSP/TCP · en directo 2 s"
+
+
+def test_frozen_position_means_no_signal(tracker, clock):
+    pos = play(tracker, clock, 2)
+    for _ in range(6):  # the player keeps reporting the same position
+        clock.t += 0.5
+        tracker.position(1, pos)
+    snap = tracker.snapshot(stale_s=2.0)
+    assert snap.state == vs.NO_SIGNAL and snap.reason == "no llegan imágenes"
+    assert snap.live_for_s is None
+
+
+def test_refused_connection_keeps_the_specific_reason(tracker):
+    tracker.failed(1, REFUSED)
+    tracker.failed(1, GENERIC)  # libmpv's follow-up message adds nothing
+    snap = tracker.snapshot()
+    assert snap.state == vs.ERROR
+    assert snap.reason == "conexión rechazada (¿servidor RTSP arrancado?)"
+    assert snap.last_error == REFUSED
+
+
+def test_specific_reason_survives_later_attempts_of_the_same_outage(tracker):
+    tracker.failed(1, REFUSED)
     tracker.attempt_started(1)
-    tracker.attempt_failed(1, TimeoutError("timed out"))
+    tracker.failed(1, GENERIC)
     snap = tracker.snapshot()
-    assert snap.state == vs.NO_SIGNAL and "tiempo de espera" in snap.reason
+    assert snap.reason == "conexión rechazada (¿servidor RTSP arrancado?)" and snap.attempts == 2
 
 
-def test_refused_connection_is_reception_error(tracker):
+def test_generic_error_alone_is_reported(tracker):
+    tracker.failed(1, GENERIC)
+    assert tracker.snapshot().reason == "no se pudo abrir el flujo (¿URL o ruta RTSP correctas?)"
+
+
+def test_end_of_stream_after_live_is_no_signal(tracker, clock):
+    play(tracker, clock, 2)
+    tracker.ended(1)
+    snap = tracker.snapshot()
+    assert snap.state == vs.NO_SIGNAL and snap.reason == "el flujo se interrumpió"
+
+
+def test_picture_clears_previous_error(tracker, clock):
+    tracker.failed(1, REFUSED)
     tracker.attempt_started(1)
-    tracker.attempt_failed(1, ConnectionRefusedError(10061, "refused"))
+    play(tracker, clock, 1)
     snap = tracker.snapshot()
-    assert snap.state == vs.ERROR and snap.label == "Error de recepción"
-    assert "rechazada" in snap.reason
-    assert snap.last_error.startswith("ConnectionRefusedError")
+    assert snap.state == vs.LIVE and snap.reason is None and snap.attempts == 2
 
 
-def test_frame_clears_error(tracker):
-    tracker.attempt_failed(1, ConnectionRefusedError(10061, "refused"))
-    tracker.frame(1, 640, 360)
-    assert tracker.snapshot().state == vs.LIVE
-
-
-def test_events_of_previous_source_are_ignored(tracker):
-    tracker.set_source(2, "RTP/UDP", "stream.sdp")
-    tracker.frame(1, 1280, 720)
-    tracker.attempt_failed(1, ConnectionRefusedError(10061, "refused"))
+def test_events_of_previous_source_are_ignored(tracker, clock):
+    tracker.set_source(2, "RTSP/TCP", "rtsp://10.0.0.1/cam")
+    tracker.attempt_started(2)
+    tracker.failed(1, REFUSED)
+    tracker.position(1, 5.0)
     snap = tracker.snapshot()
-    assert snap.state == vs.CONNECTING and snap.frames == 0 and snap.protocol == "RTP/UDP"
+    assert snap.state == vs.CONNECTING and snap.source == "rtsp://10.0.0.1/cam" and snap.attempts == 1
 
 
-@pytest.mark.parametrize("title,kind", [
-    (None, vs.ORIGIN_UNKNOWN),
-    ("No Name", vs.ORIGIN_UNKNOWN),          # ffmpeg default session name
-    ("SafeFlight-test-pattern", vs.ORIGIN_TEST),
-    ("rpicam-vid IMX708", vs.ORIGIN_CAMERA),
-    ("SIYI A8 mini", vs.ORIGIN_CAMERA),
-    ("Stream", vs.ORIGIN_UNKNOWN),
+def test_timeouts_without_picture_become_no_signal(tracker):
+    tracker.failed(1, "tcp: Connection timed out")
+    assert tracker.snapshot().state == vs.NO_SIGNAL
+
+
+@pytest.mark.parametrize("message,state", [
+    (REFUSED, vs.ERROR),
+    ("method DESCRIBE failed: 404 Not Found", vs.ERROR),
+    ("method DESCRIBE failed: 401 Unauthorized", vs.ERROR),
+    ("Connection timed out", vs.NO_SIGNAL),
+    ("No route to host", vs.ERROR),
+    (GENERIC, vs.ERROR),
 ])
-def test_origin_only_from_stream_metadata(title, kind):
-    assert vs.classify_origin(title)[0] == kind
+def test_player_error_messages(message, state):
+    assert vs.classify_error(message)[0] == state
 
 
-def test_origin_unknown_without_stream(tracker):
-    assert tracker.snapshot().origin_kind == vs.ORIGIN_UNKNOWN
+# -- reconnection decisions -----------------------------------------------------
+def test_reconnect_after_error_waits_the_interval(tracker, clock):
+    tracker.failed(1, REFUSED)
+    assert not tracker.needs_reconnect(reconnect_s=1.0, stale_s=2.0)
+    clock.t += 1.0
+    assert tracker.needs_reconnect(reconnect_s=1.0, stale_s=2.0)
+    tracker.attempt_started(1)
+    assert not tracker.needs_reconnect(reconnect_s=1.0, stale_s=2.0)
 
 
-@pytest.mark.parametrize("name,state", [
-    ("ExitError", vs.NO_SIGNAL),
-    ("HTTPNotFoundError", vs.ERROR),
-    ("InvalidDataError", vs.ERROR),
-])
-def test_pyav_error_names(name, state):
-    exc = type(name, (Exception,), {})("x")
-    assert vs.classify_error(exc)[0] == state
+def test_reconnect_after_end_of_stream(tracker, clock):
+    play(tracker, clock, 2)
+    tracker.ended(1)
+    clock.t += 1.0
+    assert tracker.needs_reconnect(reconnect_s=1.0, stale_s=2.0)
 
 
-def test_reconnection_burst_does_not_inflate_fps(tracker, clock):
-    tracker.stream_opened(1, "h264", None)
-    clock.t += 2.0
-    for i in range(60):                       # 30 FPS before the outage
-        tracker.frame(1, 1280, 720, at=clock.t + i / 30)
-    clock.t += 2.0
-    tracker.stream_ended(1)
-    tracker.stream_opened(1, "h264", None)    # reconnection
-    for i in range(20):                       # buffered frames drained in 0.2 s
-        tracker.frame(1, 1280, 720, at=clock.t + i / 100)
-    clock.t += 0.3
-    assert tracker.snapshot().fps == 0.0      # burst ignored (warm-up)
-    for i in range(45):                       # steady 30 FPS afterwards
-        tracker.frame(1, 1280, 720, at=clock.t + 0.7 + i / 30)
-    clock.t += 0.7 + 45 / 30
-    assert 28.0 < tracker.snapshot().fps < 32.0
+def test_reconnect_when_picture_freezes(tracker, clock):
+    pos = play(tracker, clock, 2)
+    clock.t += 3.9
+    tracker.position(1, pos)
+    assert not tracker.needs_reconnect(reconnect_s=1.0, stale_s=2.0)
+    clock.t += 0.2
+    assert tracker.needs_reconnect(reconnect_s=1.0, stale_s=2.0)
 
 
-def test_declared_camera_is_not_presented_as_verified():
-    kind, text = vs.classify_origin("rpicam-vid IMX708")
-    assert kind == vs.ORIGIN_CAMERA
-    assert text.startswith("Origen declarado") and "no verificado" in text
-    assert "física" not in text
+def test_reconnect_when_nothing_ever_plays(tracker, clock):
+    clock.t += vs.OPEN_TIMEOUT_S - 0.1
+    assert not tracker.needs_reconnect(reconnect_s=1.0, stale_s=2.0)
+    clock.t += 0.2
+    assert tracker.needs_reconnect(reconnect_s=1.0, stale_s=2.0)
+
+
+def test_live_stream_is_not_reconnected(tracker, clock):
+    play(tracker, clock, 30)
+    assert not tracker.needs_reconnect(reconnect_s=1.0, stale_s=2.0)

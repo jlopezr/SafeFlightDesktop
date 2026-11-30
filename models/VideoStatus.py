@@ -1,22 +1,23 @@
-"""Video reception status for the VIDEO panel (pure logic, no Flet / PyAV).
+"""Video reception status for the VIDEO panel (pure logic, no Flet).
 
-The receiver thread reports what actually happens (attempt, stream opened,
-frame decoded, failure); the UI asks for a snapshot. Each event carries the
-source generation so that events of a previous source are ignored.
+The video is played by the native player (flet_video / libmpv), so Python does
+not see frames. Status comes from what the player reports: each (re)created
+player is an *attempt*, the polled playback position tells whether pictures
+keep arriving, and the player's error / end-of-stream events give the reason.
+Each event carries the source generation so that events of a previous source
+are ignored. The tracker also decides when the player must be recreated, since
+libmpv does not reconnect by itself after a stream ends.
 
 States: En directo, Conectando, Sin señal, Error de recepción (and Sin vídeo
-when the profile has no video). The origin is only what the stream itself
-*declares* in its metadata title (e.g. ``ffmpeg -metadata title=...`` before
-MediaMTX); it is shown as declared, never as verified, and the profile name is
-never used for it.
+when the profile has no video). A position that stops advancing for more than
+``stale_s`` is reported as Sin señal (frozen or interrupted stream).
 """
 
 from __future__ import annotations
 
-import collections
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional
 
 LIVE = "live"
@@ -34,52 +35,30 @@ LABELS = {
 }
 COLORS = {LIVE: "#4ade80", CONNECTING: "#facc15", NO_SIGNAL: "#fb7185", ERROR: "#f97316", DISABLED: "#9ca3af"}
 
-ORIGIN_TEST = "test"
-ORIGIN_CAMERA = "camera"
-ORIGIN_UNKNOWN = "unknown"
-
-TEST_MARKERS = ("safeflight-test", "safeflight test", "test pattern", "testsrc")
-CAMERA_MARKERS = ("imx", "rpicam", "libcamera", "raspberry pi camera", "siyi", "a8 mini", "zr10", "zr30")
-DEFAULT_TITLES = ("", "no name")  # ffmpeg's default SDP session name says nothing
-
-# A source that never produced a frame is "Conectando" for this many failed
-# attempts, then "Sin señal".
+# A source that never played is "Conectando" for this many failed attempts, then "Sin señal".
 CONNECTING_ATTEMPTS = 2
-FPS_WINDOW_S = 2.0
-# After (re)opening a stream the decoder drains buffered frames in a burst:
-# those frames are not counted for the FPS figure.
-FPS_WARMUP_S = 1.0
+# A player that has not shown a picture after this long is recreated.
+OPEN_TIMEOUT_S = 8.0
+# libmpv adds this after a specific error; it says nothing new.
+GENERIC_PLAYER_ERROR = "failed to recognize file format"
 
 
-def classify_origin(title: Optional[str]) -> tuple:
-    """(kind, text) from the title the stream declares. A title is not proof of the source."""
-    clean = (title or "").strip()
-    low = clean.lower()
-    if low in DEFAULT_TITLES:
-        return ORIGIN_UNKNOWN, "Origen desconocido (el flujo no se identifica)"
-    if any(m in low for m in TEST_MARKERS):
-        return ORIGIN_TEST, f"Origen declarado: fuente de prueba («{clean}»)"
-    if any(m in low for m in CAMERA_MARKERS):
-        return ORIGIN_CAMERA, f"Origen declarado: cámara («{clean}») · no verificado"
-    return ORIGIN_UNKNOWN, f"Origen desconocido · título del flujo: «{clean}»"
-
-
-def classify_error(exc: BaseException) -> tuple:
-    """(state, short Spanish reason) for an exception of av.open / decode."""
-    name = type(exc).__name__
-    if name in ("ExitError", "TimeoutError", "EOFError") or isinstance(exc, (TimeoutError, EOFError)):
-        return NO_SIGNAL, "sin datos dentro del tiempo de espera"
-    if name == "ConnectionRefusedError" or isinstance(exc, ConnectionRefusedError):
+def classify_error(message: str) -> tuple:
+    """(state, short Spanish reason) for an error message of the native player (libmpv/FFmpeg)."""
+    low = (message or "").lower()
+    if "connection refused" in low:
         return ERROR, "conexión rechazada (¿servidor RTSP arrancado?)"
-    if name == "HTTPNotFoundError":
-        return ERROR, "ruta RTSP no encontrada en el servidor"
-    if name in ("HTTPUnauthorizedError", "HTTPForbiddenError"):
+    if any(k in low for k in ("401", "unauthorized", "403", "forbidden")):
         return ERROR, "el servidor RTSP exige credenciales"
-    if name == "InvalidDataError":
-        return ERROR, "datos no válidos (¿protocolo, puerto o SDP incorrectos?)"
-    if isinstance(exc, OSError):
-        return ERROR, f"error de red: {exc.strerror or exc}"
-    return ERROR, f"{name}: {exc}"
+    if "404" in low or "not found" in low:
+        return ERROR, "ruta RTSP no encontrada en el servidor"
+    if "timed out" in low or "timeout" in low:
+        return NO_SIGNAL, "sin datos dentro del tiempo de espera"
+    if any(k in low for k in ("no route to host", "network is unreachable", "host is down")):
+        return ERROR, "equipo inalcanzable en la red"
+    if GENERIC_PLAYER_ERROR in low:
+        return ERROR, "no se pudo abrir el flujo (¿URL o ruta RTSP correctas?)"
+    return ERROR, (message or "").strip() or "error del reproductor"
 
 
 @dataclass
@@ -88,151 +67,147 @@ class VideoSnapshot:
     label: str
     color: str
     protocol: str
-    resolution: Optional[str]
-    fps: float
-    age_ms: Optional[float]
-    origin_kind: str
-    origin_text: str
     reason: Optional[str]
-    codec: Optional[str] = None
-    title: Optional[str] = None
     source: Optional[str] = None
-    frames: int = 0
     attempts: int = 0
     last_error: Optional[str] = None
+    # Time since the playback position last advanced (None before the first picture).
+    age_ms: Optional[float] = None
+    live_for_s: Optional[float] = None
 
     def summary(self) -> str:
-        """Compact line: protocol · resolution · FPS · age (only what is known)."""
+        """Compact line: protocol · time live (only what is known)."""
         parts = [self.protocol]
-        if self.resolution:
-            parts.append(self.resolution)
-        if self.state == LIVE:
-            parts.append(f"{self.fps:.1f} FPS")
-            if self.age_ms is not None:
-                parts.append(f"{self.age_ms:.0f} ms")
+        if self.state == LIVE and self.live_for_s is not None:
+            parts.append(f"en directo {self.live_for_s:.0f} s")
         return " · ".join(parts)
-
-
-@dataclass
-class _Session:
-    generation: int = -1
-    protocol: str = "—"
-    source: Optional[str] = None
-    attempts: int = 0
-    failures_without_frame: int = 0
-    opened: bool = False
-    codec: Optional[str] = None
-    title: Optional[str] = None
-    width: Optional[int] = None
-    height: Optional[int] = None
-    frames: int = 0
-    opened_at: Optional[float] = None
-    last_frame_at: Optional[float] = None
-    frame_times: collections.deque = field(default_factory=lambda: collections.deque(maxlen=120))
-    error_state: Optional[str] = None
-    reason: Optional[str] = None
-    last_error: Optional[str] = None
 
 
 class VideoStatusTracker:
     def __init__(self, clock=time.monotonic):
         self._clock = clock
         self._lock = threading.Lock()
-        self._s = _Session()
+        self._reset(-1, None, None)
 
-    # -- events (receiver thread) -------------------------------------------
+    def _reset(self, generation, protocol, source):
+        self._generation = generation
+        self._protocol = protocol or "—"
+        self._source = source
+        self._attempts = 0
+        self._failures_without_picture = 0
+        self._ever_live = False
+        self._last_advance_at = None
+        self._live_since = None
+        self._error_state = None
+        self._reason = None
+        self._last_error = None
+        self._new_attempt()
+
+    def _new_attempt(self):
+        self._attempt_started_at = self._clock()
+        self._attempt_position = None
+        self._attempt_advanced_at = None
+        self._attempt_over_at = None  # error or end of stream
+        self._attempt_error = None    # message kept for this attempt
+
+    # -- events (player) -------------------------------------------------------
     def set_source(self, generation: int, protocol: Optional[str], source: Optional[str]) -> None:
         with self._lock:
-            self._s = _Session(generation=generation, protocol=protocol or "—", source=source)
+            self._reset(generation, protocol, source)
 
     def attempt_started(self, generation: int) -> None:
+        """A new player instance opens the source."""
         with self._lock:
-            if generation == self._s.generation:
-                self._s.attempts += 1
-                self._s.opened = False
+            if generation == self._generation:
+                self._attempts += 1
+                self._new_attempt()
 
-    def stream_opened(self, generation: int, codec: Optional[str], title: Optional[str]) -> None:
+    def position(self, generation: int, seconds: float) -> None:
+        """Polled playback position; an advancing position means pictures are arriving."""
         with self._lock:
-            if generation == self._s.generation:
-                self._s.opened = True
-                self._s.opened_at = self._clock()
-                self._s.frame_times.clear()  # the FPS window restarts with each stream
-                self._s.codec = codec
-                self._s.title = title
-
-    def frame(self, generation: int, width: int, height: int, at: Optional[float] = None) -> None:
-        with self._lock:
-            s = self._s
-            if generation != s.generation:
+            if generation != self._generation or self._attempt_over_at is not None:
                 return
-            at = self._clock() if at is None else at
-            s.width, s.height = width, height
-            s.frames += 1
-            s.last_frame_at = at
-            s.frame_times.append(at)
-            s.failures_without_frame = 0
-            s.error_state = None
-            s.reason = None
+            previous = self._attempt_position
+            self._attempt_position = seconds
+            if seconds > 0 and (previous is None or seconds > previous):
+                now = self._clock()
+                if self._live_since is None:
+                    self._live_since = now
+                self._last_advance_at = self._attempt_advanced_at = now
+                self._ever_live = True
+                self._failures_without_picture = 0
+                self._error_state = self._reason = None
 
-    def attempt_failed(self, generation: int, exc: BaseException) -> None:
-        state, reason = classify_error(exc)
+    def failed(self, generation: int, message: str) -> None:
+        """Error event of the player. The first specific message of an attempt is kept."""
         with self._lock:
-            s = self._s
-            if generation != s.generation:
+            if generation != self._generation:
                 return
-            s.opened = False
-            s.failures_without_frame += 1
-            s.error_state = state
-            s.reason = reason
-            s.last_error = f"{type(exc).__name__}: {exc}"
+            generic = GENERIC_PLAYER_ERROR in (message or "").lower()
+            if self._attempt_error is not None and generic:
+                return
+            if self._attempt_over_at is None:
+                self._failures_without_picture += 1
+                self._attempt_over_at = self._clock()
+            self._attempt_error = message
+            self._live_since = None
+            if generic and self._error_state is not None:
+                return  # same outage: keep the specific reason of a previous attempt
+            self._error_state, self._reason = classify_error(message)
+            self._last_error = message
 
-    def stream_ended(self, generation: int) -> None:
+    def ended(self, generation: int) -> None:
+        """End-of-stream event: the server closed or stopped sending."""
         with self._lock:
-            if generation == self._s.generation:
-                self._s.opened = False
-                self._s.reason = "el flujo se interrumpió"
+            if generation == self._generation and self._attempt_over_at is None:
+                self._attempt_over_at = self._clock()
+                self._reason = "el flujo se interrumpió"
+                self._live_since = None
 
-    # -- query (UI) ----------------------------------------------------------
+    # -- queries (UI) -------------------------------------------------------------
     def snapshot(self, stale_s: float = 2.0) -> VideoSnapshot:
         with self._lock:
-            s = self._s
             now = self._clock()
-            age = None if s.last_frame_at is None else max(0.0, now - s.last_frame_at)
-            warm = (s.opened_at or float("-inf")) + FPS_WARMUP_S
-            recent = [t for t in s.frame_times if now - t <= FPS_WINDOW_S and t >= warm]
-            fps = (len(recent) - 1) / (recent[-1] - recent[0]) if len(recent) >= 2 and recent[-1] > recent[0] else 0.0
-
-            if s.source is None:
+            age = None if self._last_advance_at is None else max(0.0, now - self._last_advance_at)
+            if self._source is None:
                 state = DISABLED
-            elif age is not None and age <= stale_s:
+            elif age is not None and age <= stale_s and self._attempt_over_at is None:
                 state = LIVE
-            elif s.error_state == ERROR:
+            elif self._error_state == ERROR:
                 state = ERROR
-            elif s.frames > 0 or s.failures_without_frame >= CONNECTING_ATTEMPTS:
+            elif self._ever_live or self._error_state == NO_SIGNAL \
+                    or self._failures_without_picture >= CONNECTING_ATTEMPTS:
                 state = NO_SIGNAL
             else:
                 state = CONNECTING
-
-            origin_kind, origin_text = classify_origin(s.title) if s.opened or s.frames else (
-                ORIGIN_UNKNOWN, "Origen desconocido (sin flujo)")
+            if state != LIVE:
+                self._live_since = None
             reason = None
             if state in (NO_SIGNAL, ERROR):
-                reason = s.reason or ("no llegan fotogramas" if s.frames else None)
+                reason = self._reason or ("no llegan imágenes" if self._ever_live else None)
             return VideoSnapshot(
                 state=state,
                 label=LABELS[state],
                 color=COLORS[state],
-                protocol=s.protocol,
-                resolution=f"{s.width}×{s.height}" if s.width and s.height else None,
-                fps=fps if state == LIVE else 0.0,
-                age_ms=None if age is None else age * 1000.0,
-                origin_kind=origin_kind,
-                origin_text=origin_text,
+                protocol=self._protocol,
                 reason=reason,
-                codec=s.codec,
-                title=s.title,
-                source=s.source,
-                frames=s.frames,
-                attempts=s.attempts,
-                last_error=s.last_error,
+                source=self._source,
+                attempts=self._attempts,
+                last_error=self._last_error,
+                age_ms=None if age is None else age * 1000.0,
+                live_for_s=None if self._live_since is None else now - self._live_since,
             )
+
+    def needs_reconnect(self, reconnect_s: float, stale_s: float, open_timeout_s: float = OPEN_TIMEOUT_S) -> bool:
+        """True when the player must be recreated: the attempt failed or ended
+        ``reconnect_s`` ago, its picture froze for twice ``stale_s``, or it never
+        showed a picture within ``open_timeout_s``."""
+        with self._lock:
+            if self._source is None:
+                return False
+            now = self._clock()
+            if self._attempt_over_at is not None:
+                return now - self._attempt_over_at >= reconnect_s
+            if self._attempt_advanced_at is not None:
+                return now - self._attempt_advanced_at > max(2 * stale_s, reconnect_s)
+            return now - self._attempt_started_at > open_timeout_s

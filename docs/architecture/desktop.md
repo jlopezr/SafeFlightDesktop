@@ -8,7 +8,7 @@
 | Interfaz | Flet 0.82 (Flutter) con `flet-map` y `flet-charts` |
 | Punto de entrada | `App_flet.py` → `ft.run(main)`; `--self-check` para verificación sin interfaz |
 | MAVLink | DroneKit 2.9.2 sobre pymavlink 2.4.49 |
-| Vídeo | RTSP (H.264/H.265) con PyAV 19 (FFmpeg incluido) |
+| Vídeo | RTSP (H.264/H.265) con el reproductor nativo `flet-video` (libmpv en el cliente Flet) |
 | Configuración | Perfiles JSON en el directorio de usuario del SO |
 | Empaquetado | PyInstaller 6.22, modo *one-folder* (`.app` en macOS) |
 | Interfaces heredadas | `main.py`, `main_production.py` (no empaquetadas, sin cambios) |
@@ -29,11 +29,11 @@ flowchart TB
         CONN[DroneConnection]
         HB[HeartbeatMonitor]
         CTRL[Keyboard / Trajectory<br/>controllers]
-        VID[Receptor de vídeo<br/>_global_video_worker]
+        VID[Vídeo en directo<br/>ui/LiveVideo.py]
     end
     subgraph Ext["Bibliotecas"]
         DK[DroneKit / pymavlink]
-        AV[PyAV / FFmpeg]
+        AV[flet-video / libmpv]
     end
 
     APP --> PANEL --> PROF
@@ -54,7 +54,7 @@ flowchart TB
 | `ConnectionProfilesPanel` | Editor modal de perfiles | principal |
 | `DroneManager` | Conexión DroneKit, despegue, selección de controlador | `connection-worker`, `takeoff-sequence` |
 | `HeartbeatMonitor` | Ordena `LAND` tras 15 s sin heartbeat (comportamiento previo) | propio |
-| `_global_video_worker` | Decodifica vídeo con PyAV y publica el último fotograma | propio, global al proceso |
+| `LiveVideo` | Reproductor nativo por sesión; vigila la posición, reconecta y da el estado (`VideoStatus`) | tarea Flet |
 | `AppLogging` | Duplica stdout/stderr a un log por sesión | — |
 
 ## 3. Flujo de datos
@@ -90,13 +90,32 @@ flowchart TB
 
 | Modo | Fuente | Implementación |
 |---|---|---|
-| `rtsp` | Servidor RTSP: cámaras SIYI, conversor HDMI de a bordo o MediaMTX en la Raspberry | PyAV con `rtsp_transport` tcp/udp del perfil |
+| `rtsp` | Servidor RTSP: cámaras SIYI, conversor HDMI de a bordo o MediaMTX en la Raspberry | `flet-video` (libmpv, baja latencia) con `rtsp_transport` tcp/udp del perfil |
 | `none` | — | receptor inactivo |
 
 Todas las fuentes son RTSP. El antiguo modo `rtp_udp` (RTP con un SDP local) se
 eliminó: los perfiles guardados con ese modo se migran a RTSP al cargarlos y se avisa
 al usuario. La Raspberry publica su cámara con MediaMTX
 ([docs/operations/raspberry-rtsp](../operations/raspberry-rtsp/README.md)).
+
+Los fotogramas no pasan por Python: libmpv decodifica (por hardware cuando la plataforma
+lo permite) y Flutter pinta. Python solo vigila el reproductor:
+
+* **Estado** (`models/VideoStatus.py`): *En directo* mientras la posición de reproducción
+  avanza; *Sin señal* si deja de avanzar más de `video_stale_s` o el flujo termina;
+  *Error de recepción* con el motivo que da libmpv (conexión rechazada, ruta, credenciales).
+  No hay FPS, resolución ni origen declarado: el reproductor nativo no los expone.
+* **Reconexión**: libmpv no se reconecta solo; tras un error o fin de flujo se recrea el
+  reproductor cada `video_reconnect_interval_s`, y también si la imagen se congela o no
+  llega a arrancar en 8 s.
+* **AR**: HOME y waypoints se dibujan en un `Canvas` de Flet superpuesto al vídeo,
+  proyectados sobre un fotograma virtual 1280×720 ajustado como el vídeo (`COVER`, 16:9).
+* **Intercambio mapa/vídeo**: el contenedor del vídeo nunca cambia de padre ni de orden
+  (mover un `Video` cierra la sesión del cliente Flutter y reordenarlo reinicia el
+  reproductor); solo cambia de tamaño y el mapa se mueve entre un hueco inferior y la
+  miniatura superior.
+* **Web**: el navegador no reproduce RTSP; el modo web muestra un aviso (pendiente de un
+  MediaMTX en tierra que convierta a WebRTC).
 
 ## 6. Compatibilidad entre plataformas
 
