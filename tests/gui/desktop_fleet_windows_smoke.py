@@ -40,7 +40,7 @@ def run(executable,output,source=None):
     env={**os.environ,'ENV_MODE':'dev','SAFEFLIGHT_CONFIG_DIR':str(config),'SAFEFLIGHT_LOG_DIR':str(output/'logs')}
     for name in ('SIM_conn_str','REAL_conn_str'):
         env.pop(name,None)
-    report=dict(native_windows=True,entrypoint='SafeFlightDesktop.exe --fleet' if executable else 'App_flet.py --fleet',flight_requested=False,
+    report=dict(native_windows=True,entrypoint='SafeFlightDesktop.exe --fleet' if executable else 'src/safeflight/app.py --fleet',flight_requested=False,
         mavlink_connection_requested=False,completed=False,executable_sha256=digest(executable.read_bytes()) if executable else None,
         configuration_sha256=config_hash)
     process=None;window=None

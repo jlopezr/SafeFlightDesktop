@@ -3,7 +3,7 @@
 import pytest
 from pymavlink.dialects.v20 import ardupilotmega as m
 
-from models import CommandGuard as cg
+from safeflight.safety import command_guard as cg
 
 
 class Clock:

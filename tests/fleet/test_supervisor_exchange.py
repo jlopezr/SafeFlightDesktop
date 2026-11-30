@@ -9,9 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from models.Fleet import Fleet, default_configs
-from models.SupervisorExchange import ExchangeReader, ExchangeRejected, MAX_BYTES, parse_exchange
-from models.SupervisorFleetAdapter import SupervisorFleetAdapter, timestamp
+from safeflight.fleet.fleet import Fleet, default_configs
+from safeflight.supervisor.exchange import ExchangeReader, ExchangeRejected, MAX_BYTES, parse_exchange
+from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter, timestamp
 
 FIXTURES = Path(__file__).resolve().parents[1]/'contract_fixtures/safeflight_mission_v1'
 EXCHANGE = FIXTURES/'exchange'
@@ -40,7 +40,7 @@ def fingerprint(fleet):
 
 
 def ui(tmp_path):
-    from ui.FleetApp import FleetApp
+    from safeflight.ui.fleet_app import FleetApp
     fleet=Fleet(default_configs(),log_dir=tmp_path/'logs');fleet.active_id='drone_02'
     obj=object.__new__(FleetApp);obj.fleet=fleet;obj.closed=False
     obj.adapter=SupervisorFleetAdapter(fleet,clock=lambda:timestamp('2026-11-30T00:00:00Z'))

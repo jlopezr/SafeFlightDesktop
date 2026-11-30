@@ -23,7 +23,7 @@ def main():
     env={**os.environ,'SAFEFLIGHT_CONFIG_DIR':str(config),'SAFEFLIGHT_LOG_DIR':str(work/'logs')}
     report=dict(native_windows=True,flight_requested=False,completed=False)
     with (work/'console.txt').open('w') as console:
-        process=subprocess.Popen([sys.executable,'-B',str(ROOT/'App_flet.py'),'--fleet'],cwd=ROOT,env=env,stdout=console,stderr=console)
+        process=subprocess.Popen([sys.executable,'-B',str(ROOT/'src/safeflight/app.py'),'--fleet'],cwd=ROOT,env=env,stdout=console,stderr=console)
         try:
             deadline=time.monotonic()+60
             windows=[]

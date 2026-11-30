@@ -102,10 +102,10 @@ def test_v1_and_v2_framing_present():
 
 
 def test_mode_table_matches_desktop_dronekit_patch():
-    """App_flet.patch_dronekit_modes must use the same ArduCopter table."""
+    """safeflight.app.patch_dronekit_modes must use the same ArduCopter table."""
     import re
     from conftest import ROOT
-    source = (ROOT / "App_flet.py").read_text(encoding="utf-8")
+    source = (ROOT / "src/safeflight/app.py").read_text(encoding="utf-8")
     block = source[source.index("standard_modes = {"):source.index("}", source.index("standard_modes = {"))]
     table = {int(k): v for k, v in re.findall(r'(\d+):\s*"([A-Z_]+)"', block)}
     assert table == ARDUCOPTER_MODES

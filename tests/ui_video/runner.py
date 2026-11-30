@@ -65,10 +65,25 @@ class Run:
         self.log("PASS" if ok else "FAIL", name, detail)
         return bool(ok)
 
+    async def ensure_visible(self) -> None:
+        """Restore the window if someone minimized it: a minimized window is not redrawn
+        either (no picture, no new players), which would fail checks for no app reason."""
+        page = _PAGE
+        if page is None or not page.window.minimized:
+            return
+        self.info["window_restored"] = self.info.get("window_restored", 0) + 1
+        self.log("window was minimized during the test: restoring it")
+        try:
+            await asyncio.wait_for(page.window.to_front(), 3)
+            await asyncio.sleep(1.0)
+        except Exception as exc:
+            self.log("could not restore the window:", exc)
+
     async def wait_for(self, name: str, predicate, timeout: float, detail=lambda: "") -> bool:
         """Poll ``predicate`` until true or ``timeout`` s; record how long it took."""
         start = time.monotonic()
         while True:
+            await self.ensure_visible()
             try:
                 ok = bool(predicate())
             except Exception as exc:  # a predicate must not end the scenario
@@ -80,15 +95,28 @@ class Run:
                 return self.check(name, ok, f"{elapsed:.1f}s/{timeout:.0f}s {detail()} {error}".strip())
             await asyncio.sleep(0.2)
 
-    async def shot(self, label: str, settle: float = 1.0):
-        """Capture the app window; returns the path or None (not supported / failed)."""
+    async def picture(self, name: str, label: str, predicate, low=None, high=None,
+                      settle: float = 1.0, timeout: float = 5.0) -> None:
+        """Capture until the share of ``predicate`` pixels is in [low, high] or ``timeout`` s pass.
+
+        The window may repaint a moment after the state changed (a loaded machine
+        delays the client), so one capture after a fixed wait is not enough."""
         await asyncio.sleep(settle)
-        path = screen.capture(self.out / f"{len(self.shots) + 1:02d}_{label}.png", self.other_clients)
+        deadline = time.monotonic() + timeout
+        while True:
+            await self.ensure_visible()
+            path = screen.capture(self.out / f"{len(self.shots) + 1:02d}_{label}.png", self.other_clients)
+            value = screen.fraction(path, predicate) if path else None
+            ok = value is not None and (low is None or value >= low) and (high is None or value <= high)
+            if ok or path is None or time.monotonic() >= deadline:
+                break
+            path.unlink(missing_ok=True)
+            await asyncio.sleep(0.5)
         self.shots[label] = str(path) if path else None
         if path is None:
             self.log("capture unavailable:", label, "windows:", screen.flet_windows() if screen.supported() else "-",
                      "other clients:", self.other_clients)
-        return path
+        self.colour_check(name, path, predicate, low, high)
 
     def colour_check(self, name: str, path, predicate, low=None, high=None) -> None:
         """Share of pixels matching ``predicate``; skipped (info) when there is no capture."""
@@ -114,8 +142,8 @@ def rtsp_server(action: str) -> None:
 
 # -- single vehicle view ------------------------------------------------------------
 def run_single(run: Run) -> None:
-    sys.argv = ["App_flet.py"]
-    import App_flet as A
+    sys.argv = ["safeflight"]
+    import safeflight.app as A
 
     holder = {}
     original_init = A.SafeFlightApp.__init__
@@ -135,8 +163,7 @@ def run_single(run: Run) -> None:
         try:
             lv.set_source(RTSP_URL, "tcp", 1.0, 2.0)
             await run.wait_for("live: RTSP plays", lambda: state() == "live", 20, desc)
-            path = await run.shot("map_main_video_mini", 1.5)
-            run.colour_check("picture: test pattern in the mini video", path, screen.is_test_pattern, low=0.002, high=0.08)
+            await run.picture("picture: test pattern in the mini video", "map_main_video_mini", screen.is_test_pattern, low=0.002, high=0.08, settle=1.5)
 
             for target in ("video", "map"):
                 before = snap()
@@ -148,8 +175,7 @@ def run_single(run: Run) -> None:
                           and (after.live_for_s or 0) > (before.live_for_s or 0),
                           f"attempts {before.attempts}->{after.attempts} live {before.live_for_s}->{after.live_for_s}")
                 if target == "video":
-                    path = await run.shot("video_main", 0.5)
-                    run.colour_check("picture: test pattern fills the main view", path, screen.is_test_pattern, low=0.05)
+                    await run.picture("picture: test pattern fills the main view", "video_main", screen.is_test_pattern, low=0.05, settle=0.5)
 
             lv.set_source(REFUSED_URL, "tcp", 1.0, 2.0)
             await run.wait_for("refused source: error with reason",
@@ -159,8 +185,7 @@ def run_single(run: Run) -> None:
 
             lv.set_source(None)
             await run.wait_for("no video: disabled", lambda: state() == "disabled", 3, desc)
-            path = await run.shot("no_video", 2.0)
-            run.colour_check("picture: no test pattern without video", path, screen.is_test_pattern, high=0.0005)
+            await run.picture("picture: no test pattern without video", "no_video", screen.is_test_pattern, high=0.0005, settle=2.0)
             lv.set_source(RTSP_URL, "tcp", 1.0, 2.0)
             await run.wait_for("video again: live", lambda: state() == "live", 15, desc)
 
@@ -185,9 +210,9 @@ def run_single(run: Run) -> None:
 
 # -- fleet view -----------------------------------------------------------------------
 def run_fleet(run: Run) -> None:
-    from models.Fleet import Fleet, VehicleConfig
-    from models.IsolatedConnection import Endpoint
-    from ui.FleetApp import FleetApp
+    from safeflight.fleet.fleet import Fleet, VehicleConfig
+    from safeflight.link.isolated_connection import Endpoint
+    from safeflight.ui.fleet_app import FleetApp
 
     base = int(os.environ.get("UI_VIDEO_UDP_BASE", "15860"))
     fleet = Fleet([
@@ -219,21 +244,17 @@ def run_fleet(run: Run) -> None:
                 await run.wait_for("drone_01 RTSP live", lambda: live_state("drone_01") == "live", 20, d("drone_01"))
                 await run.wait_for("drone_02 synthetic", lambda: "SIMULADO" in video_line("drone_02"), 5, d("drone_02"))
                 await frames_advance("drone_02 synthetic frames advance", "drone_02")
-                path = await run.shot("drone02_sim_start", 1.0)
-                run.colour_check("picture: drone_02 synthetic video visible", path, screen.is_drone02_sim, low=0.005)
+                await run.picture("picture: drone_02 synthetic video visible", "drone02_sim_start", screen.is_drone02_sim, low=0.005, settle=1.0)
 
                 ui.attach_video("drone_02", RTSP_URL)
                 await run.wait_for("drone_02 switched to RTSP: live", lambda: live_state("drone_02") == "live", 20, d("drone_02"))
-                path = await run.shot("drone02_rtsp", 1.0)
-                run.colour_check("picture: no synthetic video while drone_02 plays RTSP", path, screen.is_drone02_sim, high=0.002)
+                await run.picture("picture: no synthetic video while drone_02 plays RTSP", "drone02_rtsp", screen.is_drone02_sim, high=0.002, settle=1.0)
 
                 ui.attach_video("drone_02", "sim:vuelta")
                 await run.wait_for("drone_02 back to synthetic: status",
                                    lambda: "SIMULADO · sim:vuelta" in video_line("drone_02"), 5, d("drone_02"))
                 await frames_advance("drone_02 back to synthetic: frames advance", "drone_02")
-                path = await run.shot("drone02_sim_again", 1.0)
-                run.colour_check("picture: drone_02 synthetic video visible again after RTSP", path,
-                                 screen.is_drone02_sim, low=0.005)
+                await run.picture("picture: drone_02 synthetic video visible again after RTSP", "drone02_sim_again", screen.is_drone02_sim, low=0.005, settle=1.0)
 
                 rtsp_server("stop")
                 await run.wait_for("server stopped: drone_01 not live", lambda: live_state("drone_01") != "live", 8, d("drone_01"))
@@ -341,10 +362,17 @@ def run_flet_quirks(run: Run) -> None:
     ft.run(main)
 
 
+_PAGE = None  # page of the running scenario (Run.ensure_visible)
+
+
 def keep_visible(page, width: int, height: int) -> None:
     """Keep the window on top for the whole scenario: macOS stops redrawing a
     covered window, so a covered Flutter client neither paints the video nor
-    builds new players, and window captures return the last painted frame."""
+    builds new players, and window captures return the last painted frame.
+    Always-on-top does not stop someone minimizing it: Run.ensure_visible
+    restores it."""
+    global _PAGE
+    _PAGE = page
     page.window.width, page.window.height = width, height
     page.window.top, page.window.left = 40, 40
     page.window.always_on_top = True

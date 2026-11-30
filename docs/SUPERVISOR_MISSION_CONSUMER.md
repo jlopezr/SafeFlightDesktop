@@ -10,8 +10,8 @@ modificar el TFG, sus políticas ni sus vuelos históricos.
 
 ## Fotografías en Flet
 
-Abrir `python App_flet.py --fleet` y elegir **Fotografías virtuales**. Introducir
-la ruta completa a un `report.json` de `scripts/virtual_camera_demo.py` y pulsar
+Abrir `uv run safeflight --fleet` y elegir **Fotografías virtuales**. Introducir
+la ruta completa a un `report.json` de `scripts/camera/virtual_camera_demo.py` y pulsar
 **Cargar fotografías**. Para reproducir las dos imágenes conservadas:
 
 ```text
@@ -51,7 +51,7 @@ Referencia del TFG: `ec3e16d908b679bcbc74d629e8e566c4c17dea4c`:
   `index.json`, `SHA256SUMS` y el pin `SOURCE.json`. Diez casos, cinco aceptados
   y cinco rechazados, con etiquetas y bytes originales intactos.
 
-`models/SupervisorMission.py` reutiliza solo el lector, sus constantes y la
+`src/safeflight/supervisor/mission.py` reutiliza solo el lector, sus constantes y la
 agregación de estados. No incorpora el productor, ejecutores o módulos de
 autorización del TFG. Añade límites de lectura/tipos para la presentación,
 rechazo de propiedades JSON duplicadas y preservación de la separación con

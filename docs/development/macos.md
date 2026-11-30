@@ -79,7 +79,7 @@ uv sync
 ```
 
 * **Telemetría MAVLink sintética** (ArduCopter simulado, nunca ejecuta comandos):
-  `uv run python scripts/mavlink_test_sender.py --target 127.0.0.1:14560`
+  `uv run python scripts/mavlink/mavlink_test_sender.py --target 127.0.0.1:14560`
 * **Vídeo RTSP**, una de estas opciones:
   * Docker Desktop: `docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d`
     → `rtsp://127.0.0.1:18554/test`

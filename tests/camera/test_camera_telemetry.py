@@ -7,8 +7,8 @@ import struct
 import pytest
 from pymavlink.dialects.v20 import ardupilotmega as mav
 
-from models.CameraTelemetry import recorded_snapshot, replay_registry
-from models.VirtualCamera import CaptureError
+from safeflight.camera.camera_telemetry import recorded_snapshot, replay_registry
+from safeflight.camera.virtual_camera import CaptureError
 
 ROOT=Path(__file__).resolve().parents[2]
 FIXTURE=ROOT/'tests/contract_fixtures/camera_sitl_replay_v1'

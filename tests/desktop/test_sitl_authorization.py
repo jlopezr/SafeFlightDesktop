@@ -6,11 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 
-if not hasattr(collections, "MutableMapping"):  # same shim as App_flet.py and test_command_blocking_integration.py
+if not hasattr(collections, "MutableMapping"):  # same shim as src/safeflight/app.py and test_command_blocking_integration.py
     collections.MutableMapping = collections.abc.MutableMapping
 
-from models import CommandGuard as cg
-from models import SimulationProvenance as sp
+from safeflight.safety import command_guard as cg
+from safeflight.safety import simulation_provenance as sp
 
 SITL_VERSION = dict(board_version=0, vendor_id=0, product_id=0, uid=0)
 # Cube Orange-like identity (non-zero board id, CubePilot vendor, hardware serial)
@@ -146,7 +146,7 @@ def test_hardware_session_is_not_revoked_by_the_provenance_check():
 
 # ------------------------------------------------- evidence from the link
 def test_drone_manager_collects_provenance_from_messages():
-    from models.DroneManager import DroneManager
+    from safeflight.link.drone_manager import DroneManager
     dm = DroneManager()
     vehicle = SimpleNamespace(_master=SimpleNamespace(clients={("127.0.0.1", 50161)}, last_address=None))
     hb = SimpleNamespace(autopilot=3, type=2, get_type=lambda: "HEARTBEAT", get_srcSystem=lambda: 1,
@@ -167,7 +167,7 @@ def test_drone_manager_collects_provenance_from_messages():
 
 def test_a_second_udp_client_on_the_port_ends_simulation_provenance():
     """udpin replies to every client: a Raspberry Pi also sending to the port must rule out SITL."""
-    from models.DroneManager import DroneManager
+    from safeflight.link.drone_manager import DroneManager
     dm = DroneManager()
     clients = {("127.0.0.1", 50161)}
     vehicle = SimpleNamespace(_master=SimpleNamespace(addresses=clients, last_address=None))   # DroneKit udpin
@@ -184,7 +184,7 @@ def test_a_second_udp_client_on_the_port_ends_simulation_provenance():
 
 # ------------------------------------------- UI page close during a flight
 def _manager_with(armed, authorised):
-    from models.DroneManager import DroneManager
+    from safeflight.link.drone_manager import DroneManager
     dm = DroneManager()
     dm.link = SimpleNamespace(vehicle=SimpleNamespace(armed=armed), is_connected=True)
     dm.trajectory_controller = SimpleNamespace(is_active=True)

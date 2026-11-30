@@ -35,7 +35,7 @@ from pywinauto import Desktop, keyboard
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from models.ConnectionProfiles import ConnectionProfile, MavlinkEndpoint, ProfileStore, VideoSource  # noqa: E402
+from safeflight.config.connection_profiles import ConnectionProfile, MavlinkEndpoint, ProfileStore, VideoSource  # noqa: E402
 
 TITLE = "SafeFlight Desktop"
 OUT = ROOT / "build" / "gui-sitl-evidence"

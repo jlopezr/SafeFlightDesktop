@@ -32,7 +32,7 @@ def main():
     out.mkdir(parents=True,exist_ok=False);exchange.mkdir(parents=True,exist_ok=False,mode=0o700)
     frames=out/'published';frames.mkdir();records=[];last=None;producer=None;final=None;fault=False;restored=False;transient_reads=0
     def win(p):return subprocess.check_output(['wslpath','-w',str(p)],text=True).strip()
-    entry=['--executable',win(args.executable.resolve())] if args.executable else ['--source',win(ROOT/'App_flet.py')]
+    entry=['--executable',win(args.executable.resolve())] if args.executable else ['--source',win(ROOT/'src/safeflight/app.py')]
     gui_command=[str(args.windows_python.resolve()),win(ROOT/'tests/gui/desktop_readonly_views_windows.py'),*entry,
         '--output',win(out/'native-gui'),'--replay-directory',win(exchange)]
     publish_command=[str(tfg/'.venv/bin/python'),'-B','-m','multiagent.supervisor.observation_replay','play',

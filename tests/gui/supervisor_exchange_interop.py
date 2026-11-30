@@ -52,7 +52,7 @@ def main():
         (out/'producer-records.json').write_text(json.dumps(records,indent=2)+'\n')
         print(json.dumps(dict(stage=stage,sha256=record['file_sha256'])),flush=True)
     publish('planned')
-    entry=['--executable',win(args.executable.resolve())] if args.executable else ['--source',win(ROOT/'App_flet.py')]
+    entry=['--executable',win(args.executable.resolve())] if args.executable else ['--source',win(ROOT/'src/safeflight/app.py')]
     command=[str(args.windows_python.resolve()),win(ROOT/'tests/gui/desktop_readonly_views_windows.py'),*entry,
         '--output',win(out/'native-gui'),'--exchange-directory',win(exchange)]
     completed=corrupted=False

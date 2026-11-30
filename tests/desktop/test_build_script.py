@@ -13,7 +13,7 @@ def _sandbox(tmp_path):
     controlled = ["build/pyinstaller/x", "dist/desktop/x", "build/test-config/x",
                   "build/test-logs/x", "build/test-results/x"]
     preserved = ["dist/artifacts/SafeFlight.zip", "build/other/keep.txt", "dist/keep.txt",
-                 "android/app/build/keep.txt", "App_flet.py", "docs/keep.md"]
+                 "android/app/build/keep.txt", "src/safeflight/app.py", "docs/keep.md"]
     for rel in controlled + preserved:
         path = tmp_path / rel
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,11 +1,12 @@
 # SafeFlight Desktop: dependencies for uv (https://docs.astral.sh/uv/).
 #
 #   uv sync                      runtime + dev + build (default groups) into .venv
-#   uv run python App_flet.py    run the app
+#   uv run safeflight            run the app (--fleet, --self-check)
 #   uv run python build.py       test and package
 #
 # uv.lock pins every transitive version for Windows, macOS and Linux.
-# The application is not an installable package (package = false).
+# The code lives in src/safeflight and is installed (editable) into .venv,
+# with the `safeflight` command.
 
 [project]
 name = "safeflight-desktop"
@@ -58,6 +59,15 @@ camera = [
     "pyproj==3.7.2",
 ]
 
+[project.scripts]
+safeflight = "safeflight.app:run"
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "safeflight"
+
 [tool.uv]
-package = false
 default-groups = ["dev", "build"]

@@ -1,7 +1,7 @@
 """Native Windows regression for the failure seen with the real WSL publisher."""
 import os
 import pytest
-from models.SupervisorExchange import open_snapshot_descriptor
+from safeflight.supervisor.exchange import open_snapshot_descriptor
 
 
 @pytest.mark.skipif(os.name!='nt',reason='Windows native share-delete handle semantics')

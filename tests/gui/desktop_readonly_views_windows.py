@@ -58,10 +58,10 @@ def run(source, output, album, mission_directory=None, executable=None, exchange
     if replay_directory:env['TFG_SAFEFLIGHT_EXCHANGE_DIR']=str(replay_directory.resolve())
     for name in ('SIM_conn_str','REAL_conn_str'):env.pop(name,None)
     report=dict(completed=False,flight_requested=False,mavlink_connections=connections,mavlink_frames=traffic,steps=[])
-    source_root=source.resolve().parent if source else ROOT
+    source_root=source.resolve().parent if source else ROOT/'src'/'safeflight'
     report['source_sha256'] = {p:hashlib.sha256((source_root/p).read_bytes()).hexdigest()
-        for p in ('App_flet.py','ui/FleetApp.py','models/VirtualPhotoAlbum.py','models/SupervisorFleetAdapter.py',
-                  'models/SupervisorMission.py','models/SupervisorExchange.py','models/CameraTelemetry.py','models/SupervisorObservation.py')
+        for p in ('app.py','ui/fleet_app.py','camera/virtual_photo_album.py','supervisor/fleet_adapter.py',
+                  'supervisor/mission.py','supervisor/exchange.py','camera/camera_telemetry.py','supervisor/observation.py')
         if (source_root/p).exists()}
     if executable:report['executable_sha256']=hashlib.sha256(executable.read_bytes()).hexdigest()
     process=None;window=None

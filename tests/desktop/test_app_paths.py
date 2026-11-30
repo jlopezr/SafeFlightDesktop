@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from models import AppPaths
+from safeflight.config import app_paths as AppPaths
 
 
 @pytest.fixture

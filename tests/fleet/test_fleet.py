@@ -3,11 +3,11 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from models import CommandGuard as cg
-from models.Fleet import Fleet, VehicleConfig
-from models.IsolatedConnection import Endpoint, FixedPeerUDP
-from models.FleetVideo import FleetVideo
-from scripts.fleet_synthetic import SyntheticPeer
+from safeflight.safety import command_guard as cg
+from safeflight.fleet.fleet import Fleet, VehicleConfig
+from safeflight.link.isolated_connection import Endpoint, FixedPeerUDP
+from safeflight.fleet.fleet_video import FleetVideo
+from scripts.mavlink.fleet_synthetic import SyntheticPeer
 from pymavlink.dialects.v20 import ardupilotmega as mav
 
 

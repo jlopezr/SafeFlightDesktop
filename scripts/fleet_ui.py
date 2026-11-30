@@ -20,9 +20,9 @@ if args.config:
     os.environ["SAFEFLIGHT_CONFIG_DIR"]=str(args.config.resolve())
     os.environ["SAFEFLIGHT_LOG_DIR"]=str(args.config.resolve()/"logs")
 import flet as ft
-from ui.FleetApp import FleetApp
-from models.Fleet import Fleet,VehicleConfig
-from models.IsolatedConnection import Endpoint
+from safeflight.ui.fleet_app import FleetApp
+from safeflight.fleet.fleet import Fleet,VehicleConfig
+from safeflight.link.isolated_connection import Endpoint
 fleet=None
 if args.synthetic:
     fleet=Fleet([VehicleConfig(f"drone_0{i}",f"Dron {i}",i,Endpoint("udp","127.0.0.1",15859+i,15869+i),f"sim:drone_0{i}") for i in (1,2)])

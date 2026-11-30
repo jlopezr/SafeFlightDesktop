@@ -36,15 +36,15 @@ flet_client = os.environ.get("SAFEFLIGHT_FLET_CLIENT")
 if flet_client and not any(dest.replace(os.sep, "/").startswith("flet_desktop/app") for _, dest in datas):
     datas.append((flet_client, "flet_desktop/app"))
 datas += collect_data_files("flet")
-hiddenimports += ["flet_map", "flet_charts", "flet_video", "ui.ConnectionProfilesPanel", "ui.FleetApp", "ui.LiveVideo"]
+hiddenimports += ["flet_map", "flet_charts", "flet_video", "safeflight.ui.connection_profiles_panel", "safeflight.ui.fleet_app", "safeflight.ui.live_video"]
 # pymavlink imports its dialect modules dynamically and switches to the
 # MAVLink 2 dialect when the first 0xFD frame arrives (ArduPilot default).
 # PyInstaller cannot see those imports, so both dialects are listed.
 hiddenimports += ["pymavlink.dialects.v10.ardupilotmega", "pymavlink.dialects.v20.ardupilotmega"]
 
 a = Analysis(
-    [os.path.join(ROOT, "App_flet.py")],
-    pathex=[ROOT],
+    [os.path.join(ROOT, "packaging", "desktop", "launch.py")],
+    pathex=[ROOT, os.path.join(ROOT, "src")],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,

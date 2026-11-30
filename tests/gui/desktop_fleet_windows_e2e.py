@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native Windows E2E of App_flet.py --fleet using real UI Automation input.
+"""Native Windows E2E of src/safeflight/app.py --fleet using real UI Automation input.
 No flight model imports, RPC command hooks, parameter writes, or MAVLink sender.
 Requires the two OWNED SITL containers started with preserved configuration.
 Telemetry/logs are read-only evidence. --prepare-only never authorises or flies.
@@ -47,7 +47,7 @@ class Run:
         self.work=ROOT/'build'/'windows-e2e'/self.stamp
         self.config=self.work/'config'
         self.config.mkdir(parents=True)
-        self.report=dict(simulation_only=True,native_windows=True,entrypoint='App_flet.py --fleet',
+        self.report=dict(simulation_only=True,native_windows=True,entrypoint='src/safeflight/app.py --fleet',
             python=sys.executable,python_version=sys.version,started_at=self.started,steps=[],
             flight_requested=not prepare_only,completed=False)
         if self.executable:
@@ -158,7 +158,7 @@ class Run:
             video_source='sim:'+key,trajectory=dict(name=key+' GUIDED',points=[])) for i,key in enumerate(KEYS,1)]))
         env={**os.environ,'SAFEFLIGHT_CONFIG_DIR':str(self.config),'SAFEFLIGHT_LOG_DIR':str(self.work/'logs')}
         self.console=(self.out/'console.txt').open('w',encoding='utf-8')
-        command=[str(self.executable),'--fleet'] if self.executable else [sys.executable,'-B',str(ROOT/'App_flet.py'),'--fleet']
+        command=[str(self.executable),'--fleet'] if self.executable else [sys.executable,'-B',str(ROOT/'src/safeflight/app.py'),'--fleet']
         self.proc=subprocess.Popen(command,
             cwd=ROOT,env=env,stdout=self.console,stderr=self.console)
         def window():

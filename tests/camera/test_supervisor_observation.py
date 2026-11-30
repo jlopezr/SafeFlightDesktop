@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from models.SupervisorObservation import parse_observation, recorded_observation_inputs
-from models.SupervisorExchange import parse_exchange, ExchangeRejected
-from models.VirtualCamera import CaptureError
+from safeflight.supervisor.observation import parse_observation, recorded_observation_inputs
+from safeflight.supervisor.exchange import parse_exchange, ExchangeRejected
+from safeflight.camera.virtual_camera import CaptureError
 
 ROOT=Path(__file__).resolve().parents[2]
 FIXTURES=ROOT/'tests/contract_fixtures/safeflight_observation_v1'

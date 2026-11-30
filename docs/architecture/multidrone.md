@@ -1,6 +1,6 @@
 # SafeFlight Desktop: flota local de simuladores
 
-La vista `App_flet.py --fleet` mantiene N sesiones independientes y demuestra dos ArduCopter SITL. El arranque sin argumento conserva la interfaz individual y su checklist físico. La flota de esta iteración rechaza endpoints distintos de `127.0.0.1` y autorizaciones físicas: no ofrece control multidrón de hardware.
+La vista `safeflight --fleet` mantiene N sesiones independientes y demuestra dos ArduCopter SITL. El arranque sin argumento conserva la interfaz individual y su checklist físico. La flota de esta iteración rechaza endpoints distintos de `127.0.0.1` y autorizaciones físicas: no ofrece control multidrón de hardware.
 
 ```mermaid
 flowchart LR
@@ -19,15 +19,15 @@ flowchart LR
 
 ## Componentes y reutilización
 
-- `models/Fleet.py`: `VehicleConfig`, `VehicleSession`, `Fleet`. Identificador estable independiente de SYSID y puerto. Rechaza identificadores, SYSID y destinos duplicados. Cada reconexión crea un gestor y un UUID nuevos; no sustituye el gestor ajeno. Configuración y rutas persistidas en `fleet.json`, fuera del ejecutable. La autorización nunca se persiste.
-- `models/DroneManager.py`: lógica reutilizada de conexión, modos, ARM, TAKEOFF, LAND, RTL, control manual y seguimiento GUIDED. Se añade únicamente una factoría opcional de conexión. El transporte individual previo sigue siendo el predeterminado.
-- `models/IsolatedConnection.py`: socket TCP exclusivo sin reconexión automática o UDP conectado a una tupla IP/puerto fija. UDP no aprende clientes, no usa broadcast ni SO_REUSEADDR. El filtro recibe los bytes antes del arranque de DroneKit. Se verifica el peer efectivo del socket antes de cada comando.
+- `src/safeflight/fleet/fleet.py`: `VehicleConfig`, `VehicleSession`, `Fleet`. Identificador estable independiente de SYSID y puerto. Rechaza identificadores, SYSID y destinos duplicados. Cada reconexión crea un gestor y un UUID nuevos; no sustituye el gestor ajeno. Configuración y rutas persistidas en `fleet.json`, fuera del ejecutable. La autorización nunca se persiste.
+- `src/safeflight/link/drone_manager.py`: lógica reutilizada de conexión, modos, ARM, TAKEOFF, LAND, RTL, control manual y seguimiento GUIDED. Se añade únicamente una factoría opcional de conexión. El transporte individual previo sigue siendo el predeterminado.
+- `src/safeflight/link/isolated_connection.py`: socket TCP exclusivo sin reconexión automática o UDP conectado a una tupla IP/puerto fija. UDP no aprende clientes, no usa broadcast ni SO_REUSEADDR. El filtro recibe los bytes antes del arranque de DroneKit. Se verifica el peer efectivo del socket antes de cada comando.
 - DroneKit 2.9.2 no admite inyectar un master. Se prepara su cola e hilos sobre un UDP loopback temporal que **nunca se inicia**, se cierra ese socket y se sustituye por el transporte aislado antes de `Vehicle.initialize`. No se parchean factorías globales ni conexiones de otros vehículos. `FleetVehicle.initialize` conserva el handshake de DroneKit con un plazo para heartbeat/modo/parámetros. Se desactiva el cambio silencioso de `target_system` de DroneKit: un destino equivocado se rechaza. `FleetVehicle.simple_takeoff` construye el mensaje con SYSID/COMPID explícitos.
-- `models/CommandGuard.py`: filtro y sesiones existentes reutilizados; `bind_route` activa la comprobación adicional para flota. La sesión queda vinculada a un UUID de conexión. En cada transmisión vuelve a comprobar vigencia, identidad y destino; no basta con haber expedido un permiso. Rechaza SYSID 0, COMPID 0 y comandos de otro vehículo. SET_MODE no tiene COMPID en el protocolo: exige su SYSID explícito y el socket exclusivo.
+- `src/safeflight/safety/command_guard.py`: filtro y sesiones existentes reutilizados; `bind_route` activa la comprobación adicional para flota. La sesión queda vinculada a un UUID de conexión. En cada transmisión vuelve a comprobar vigencia, identidad y destino; no basta con haber expedido un permiso. Rechaza SYSID 0, COMPID 0 y comandos de otro vehículo. SET_MODE no tiene COMPID en el protocolo: exige su SYSID explícito y el socket exclusivo.
 - Identidad entrante SYSID/COMPID se comprueba antes de entregarla al estado de DroneKit. Otro autopiloto deja la conexión en fallo y revoca su sesión, sin mezclar su telemetría. Una ruta TCP con varios sistemas visibles también se bloquea.
 - `Fleet.start` supervisa **todos** los gestores a 25 Hz. Seleccionar otro vehículo detiene el control manual anterior; no detiene la trayectoria del otro. El hilo es independiente de la selección y del refresco de pantalla.
-- Vídeo por vehículo: las fuentes RTSP usan el reproductor nativo (`ui/LiveVideo.py`, uno por tarjeta, que nunca se retira); las `sim:` las dibuja `models/FleetVideo.py` como imagen SIMULADO encima. Detener/reconectar un vídeo no cambia el otro. La demostración usa dos fuentes simuladas, no dos cámaras físicas.
-- `ui/FleetApp.py`: mapa con marcadores y rutas por color, tarjetas de vídeo y estado, selector, edición por mapa o coordenadas, configuración independiente y botones de vuelo. Los eventos capturan vehículo y generación antes de programar el trabajo. LAND/RTL pueden cancelar una secuencia de despegue pendiente antes de adquirir su bloqueo individual.
+- Vídeo por vehículo: las fuentes RTSP usan el reproductor nativo (`src/safeflight/ui/live_video.py`, uno por tarjeta, que nunca se retira); las `sim:` las dibuja `src/safeflight/fleet/fleet_video.py` como imagen SIMULADO encima. Detener/reconectar un vídeo no cambia el otro. La demostración usa dos fuentes simuladas, no dos cámaras físicas.
+- `src/safeflight/ui/fleet_app.py`: mapa con marcadores y rutas por color, tarjetas de vídeo y estado, selector, edición por mapa o coordenadas, configuración independiente y botones de vuelo. Los eventos capturan vehículo y generación antes de programar el trabajo. LAND/RTL pueden cancelar una secuencia de despegue pendiente antes de adquirir su bloqueo individual.
 - Los eventos, autorizaciones, comandos y muestras de telemetría se guardan en `logs/fleet/<sesión>/<vehicle_id>.jsonl`, con UUID de conexión. Las evidencias incluidas usan solo simuladores.
 
 ## Pérdida de enlace, revocación y cierre
@@ -42,7 +42,7 @@ La flota tiene su checklist de cinco puntos SITL y rechaza la autorización fís
 
 ## Integración con el supervisor
 
-`models/SupervisorFleetAdapter.py` recibe este contrato, desde un JSON seleccionado en la interfaz:
+`src/safeflight/supervisor/fleet_adapter.py` recibe este contrato, desde un JSON seleccionado en la interfaz:
 
 ```json
 {

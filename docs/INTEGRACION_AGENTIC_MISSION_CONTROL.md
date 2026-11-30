@@ -2,7 +2,7 @@
 
 ## Implementación existente
 
-SafeFlight no incorpora agentes ni un planificador nuevo. `models/SupervisorFleetAdapter.py` consume un archivo JSON mediante `ingest(snapshot)`; `FleetApp.load_supervisor` lo abre bajo petición. El contrato vigente es [safeflight.supervisor-view/2](integration/tfg-readonly-contract.md), con compatibilidad visual de versión 1 y la extensión opcional `tfg.safeflight-mission/1` del productor ec3e16d90. [Consumidor, fixtures y demostración real](SUPERVISOR_MISSION_CONSUMER.md). El intercambio periódico lee current.json cada 2 s y observation.json cada 0,5 s en instancias separadas del adaptador. [Procedimiento y contratos del replay](REPLAY_OBSERVATION_VIEW.md). No hay API REST, bus de eventos ni ejecución remota habilitados por esta interfaz.
+SafeFlight no incorpora agentes ni un planificador nuevo. `src/safeflight/supervisor/fleet_adapter.py` consume un archivo JSON mediante `ingest(snapshot)`; `FleetApp.load_supervisor` lo abre bajo petición. El contrato vigente es [safeflight.supervisor-view/2](integration/tfg-readonly-contract.md), con compatibilidad visual de versión 1 y la extensión opcional `tfg.safeflight-mission/1` del productor ec3e16d90. [Consumidor, fixtures y demostración real](SUPERVISOR_MISSION_CONSUMER.md). El intercambio periódico lee current.json cada 2 s y observation.json cada 0,5 s en instancias separadas del adaptador. [Procedimiento y contratos del replay](REPLAY_OBSERVATION_VIEW.md). No hay API REST, bus de eventos ni ejecución remota habilitados por esta interfaz.
 
 | Campo/interfaz | Semántica |
 |---|---|

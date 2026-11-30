@@ -3,8 +3,8 @@
 Interfaz entre el **ejecutor SITL** (Agentic_Drone_Mission_Control: ArduPilot SITL + Gazebo) y **SafeFlight Desktop**.
 
 - Esquema: [`../schemas/sitl-result.schema.json`](../schemas/sitl-result.schema.json) (JSON Schema 2020-12).
-- Lector: `models/SitlResult.py`. Pruebas: `tests/desktop/test_sitl_result.py`.
-- Recibo de procedencia (`safeflight.sitl-receipt` v1): `models/SitlTrust.py`. Pruebas: `tests/desktop/test_sitl_trust.py`. Vector: [`../examples/sitl-receipt.test-vector.json`](../examples/sitl-receipt.test-vector.json).
+- Lector: `src/safeflight/mission/sitl_result.py`. Pruebas: `tests/desktop/test_sitl_result.py`.
+- Recibo de procedencia (`safeflight.sitl-receipt` v1): `src/safeflight/safety/sitl_trust.py`. Pruebas: `tests/desktop/test_sitl_trust.py`. Vector: [`../examples/sitl-receipt.test-vector.json`](../examples/sitl-receipt.test-vector.json).
 
 Guía práctica para el productor (pasos, rutas WSL ↔ Windows, autocomprobación y demo): [`../../docs/integration/sitl-producer-guide.md`](../../docs/integration/sitl-producer-guide.md).
 
@@ -143,7 +143,7 @@ Si la ejecución falla: `"verdict": {"result": "fail", "reasons": ["<motivo medi
 
 ## Recibo de procedencia (`safeflight.sitl-receipt` v1)
 
-Aprobado como mecanismo inicial para el entorno de desarrollo controlado. Implementado en `models/SitlTrust.py`.
+Aprobado como mecanismo inicial para el entorno de desarrollo controlado. Implementado en `src/safeflight/safety/sitl_trust.py`.
 
 ### Formato exacto de `result.receipt.json`
 

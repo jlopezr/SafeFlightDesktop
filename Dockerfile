@@ -1,4 +1,4 @@
-# SafeFlight served to a web browser (same App_flet.py, Flet web mode).
+# SafeFlight served to a web browser (the same safeflight package, Flet web mode).
 # Single session: only one browser tab can own the UI at a time (models/SingleSession.py).
 FROM python:3.14-slim
 
@@ -12,10 +12,12 @@ WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never
+# Dependencies first (cached layer), then the code and the safeflight package itself.
 COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --locked --no-default-groups --group web --no-cache
+RUN uv sync --locked --no-default-groups --group web --no-install-project --no-cache
 
 COPY . .
+RUN uv sync --locked --no-default-groups --group web --no-cache
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
@@ -28,4 +30,4 @@ EXPOSE 8550
 # MAVLink from ArduPilot / SITL (UDP)
 EXPOSE 14560/udp
 
-CMD ["python", "App_flet.py"]
+CMD ["safeflight"]

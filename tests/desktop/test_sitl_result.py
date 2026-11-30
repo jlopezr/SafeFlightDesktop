@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from models import MissionPlan as mp
-from models import SitlResult as sr
+from safeflight.mission import mission_plan as mp
+from safeflight.mission import sitl_result as sr
 
 FIXTURES = Path(__file__).parent / "fixtures"
 COPTER_PLAN = FIXTURES / "missions" / "arducopter_agent_export.plan"

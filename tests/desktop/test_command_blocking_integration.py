@@ -20,15 +20,15 @@ from conftest import ROOT
 if not hasattr(collections, "MutableMapping"):
     collections.MutableMapping = collections.abc.MutableMapping
 
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "mavlink"))
 from mavlink_test_sender import TelemetrySimulator  # noqa: E402
 
 from dronekit import VehicleMode  # noqa: E402
 from pymavlink import mavutil  # noqa: E402
 
-from models import CommandGuard as cg  # noqa: E402
-from models.DroneManager import DroneManager  # noqa: E402
-from models.Trajectory import Trajectory  # noqa: E402
+from safeflight.safety import command_guard as cg  # noqa: E402
+from safeflight.link.drone_manager import DroneManager  # noqa: E402
+from safeflight.mission.trajectory import Trajectory  # noqa: E402
 
 CONTROL_KEYS = ("COMMAND_LONG:400", "COMMAND_LONG:22", "COMMAND_LONG:176", "COMMAND_LONG:115",
                 "SET_MODE", "SET_POSITION_TARGET_LOCAL_NED", "SET_POSITION_TARGET_GLOBAL_INT",

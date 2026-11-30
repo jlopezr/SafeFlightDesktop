@@ -12,15 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from models import MissionPlan as mp
-from models import SitlTrust as st
+from safeflight.mission import mission_plan as mp
+from safeflight.safety import sitl_trust as st
 
 ROOT = Path(__file__).parents[2]
 FIXTURES = Path(__file__).parent / "fixtures"
 COPTER = FIXTURES / "missions" / "arducopter_agent_export.plan"
 ROVER = FIXTURES / "missions" / "ardurover_waypoints.plan"
 
-_spec = importlib.util.spec_from_file_location("check_mission_compat", ROOT / "scripts" / "check_mission_compat.py")
+_spec = importlib.util.spec_from_file_location("check_mission_compat", ROOT / "scripts" / "mission" / "check_mission_compat.py")
 cli = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cli)
 

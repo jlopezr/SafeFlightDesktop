@@ -30,7 +30,7 @@ En el repositorio principal se espera `main`, estado corto vacío y `origin` con
 
 ```powershell
 uv sync                                   # crea .venv con Python 3.14 (grupos dev y build)
-uv run python App_flet.py --self-check
+uv run safeflight --self-check
 ```
 
 Se espera salida 0 y diagnóstico de recursos/dependencias correcto. Estos comandos instalan software o diagnostican; no abren MAVLink. `uv sync` deja `.venv\Scripts\python.exe`, que es el intérprete de los comandos siguientes. Las herramientas GUI de prueba necesitan además el grupo `gui-windows`:
@@ -47,9 +47,9 @@ El entorno antiguo del equipo (`..\environments\windows-final-py312`, Python 3.1
 $python = Join-Path $PWD '.venv\Scripts\python.exe'
 $env:SAFEFLIGHT_CONFIG_DIR = Join-Path $PWD 'build\manual-config'
 $env:SAFEFLIGHT_LOG_DIR = Join-Path $PWD 'build\manual-logs'
-& $python -B .\App_flet.py
+& $python -B -m safeflight
 # Cerrar normalmente la vista individual antes de abrir la flota:
-& $python -B .\App_flet.py --fleet
+& $python -B -m safeflight --fleet
 ```
 
 Abrir la UI no autoriza ni conecta automáticamente. Individual: icono «Mostrar u ocultar controles» para mostrar CONNECT; otros iconos abren telemetría e intercambian mapa/vídeo. Flota: «Vehículo bajo control manual», tarjetas, mapa y editor por selección. Las dos vistas se lanzan con argumentos distintos; no se acredita un cambio dinámico individual/flota dentro de la misma sesión.
@@ -68,7 +68,7 @@ CONNECT abre una conexión y puede intercambiar solicitudes/heartbeat de GCS. Au
 
 ```powershell
 & $python -m pytest tests\desktop tests\fleet -q --junitxml=build\manual-tests.xml
-& $python tests\gui\desktop_single_visuals_windows.py --source .\App_flet.py --output build\manual-single-source
+& $python tests\gui\desktop_single_visuals_windows.py --source .\src\safeflight\app.py --output build\manual-single-source
 ```
 
 Las pruebas lógicas usan adaptadores, vectores y sockets locales. La prueba RTSP de 18554 se omite si no hay servidor de prueba: registrar el omitido, no sustituirlo por PASS. El runner GUI abre una ventana real, pulsa controles visuales y no pulsa CONNECT ni autoriza vuelo. Necesita escritorio desbloqueado y ninguna otra ventana SafeFlight abierta; la salida debe ser nueva. No cerrar por fuerza una aplicación conectada para satisfacer el runner.
@@ -108,4 +108,4 @@ No cambiar reglas de firewall, failsafes o rutas de vuelo para hacer pasar un te
 
 ## Paneles de fotografía y misión (incremento local)
 
-La vista `App_flet.py --fleet` incorpora Fotografías virtuales y Misión del Supervisor. [Uso, contrato y prueba reproducible](SUPERVISOR_MISSION_CONSUMER.md). Estos incrementos están validados localmente y requieren revisión antes de publicarse: clonar la main de GitHub aún recupera cd82787, no esta entrega local. El nuevo EXE debe identificarse por el commit de su build-report; los paquetes históricos no se sustituyen.
+La vista `safeflight --fleet` incorpora Fotografías virtuales y Misión del Supervisor. [Uso, contrato y prueba reproducible](SUPERVISOR_MISSION_CONSUMER.md). Estos incrementos están validados localmente y requieren revisión antes de publicarse: clonar la main de GitHub aún recupera cd82787, no esta entrega local. El nuevo EXE debe identificarse por el commit de su build-report; los paquetes históricos no se sustituyen.

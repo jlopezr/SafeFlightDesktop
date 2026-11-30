@@ -87,17 +87,29 @@ radiocontrol, fuera del alcance de SafeFlight.*
 
 ```text
 SafeFlightDesktop/
-├── App_flet.py, models/, ui/, assets/   SafeFlight Desktop (sin mover, ver ADR-0001)
+├── src/safeflight/                      SafeFlight Desktop (paquete Python, comando `safeflight`; ADR-0010)
+│   ├── app.py                           entrada y vista individual
+│   ├── link/                            enlace MAVLink, DroneManager, conexiones de flota
+│   ├── safety/                          CommandGuard, procedencia SITL, confianza SITL
+│   ├── mission/                         planes, trayectorias, resultados SITL
+│   ├── fleet/                           flota y vídeo sintético
+│   ├── video/                           estado del vídeo y proyección AR
+│   ├── supervisor/                      intercambio con el Supervisor
+│   ├── camera/                          cámara virtual y álbum
+│   ├── config/                          perfiles, rutas, logs, sesión
+│   └── ui/                              flota, vídeo nativo, editor de perfiles
+├── scripts/                             herramientas por área: sitl/, mavlink/, camera/, mission/,
+│                                        evidence/, rtsp-test-server/ y fleet_ui.py
+├── assets/                              iconos
 ├── Dockerfile, docker-compose.yml       modo web (una sola pestaña) en contenedor
 ├── android/                             SafeFlight Android (proyecto Gradle independiente)
 ├── shared/                              contratos: esquemas, protocolo, vectores, ejemplos
-├── packaging/desktop/                   especificación PyInstaller multiplataforma
-├── scripts/                             generadores de prueba (MAVLink, RTP, servidor RTSP)
-│   └── dev/                             herramientas manuales del receptor RTP
-├── tests/desktop/                       pruebas de Desktop (pytest)
-├── tests/gui/, tests/sitl/              validación de interfaz (Windows/emulador) y SITL
+├── packaging/desktop/                   especificación y lanzador de PyInstaller
+├── tests/                               desktop/, fleet/, camera/ (pytest), ui_video/ (app real),
+│                                        gui/ (Windows/emulador), sitl/
 ├── docs/                                arquitectura, ADR, desarrollo, despliegue, evaluación
 ├── .github/workflows/                   CI Desktop (4 plataformas), Android y release
+├── pyproject.toml, uv.lock              dependencias y grupos (uv)
 ├── build.py                             punto único de compilación
 └── VERSION                              versión común de ambas aplicaciones
 ```
@@ -106,12 +118,12 @@ SafeFlightDesktop/
 
 | Componente | Ubicación | Responsabilidad | Estado |
 |---|---|---|---|
-| Interfaz Desktop | `App_flet.py` | UI Flet: mapa, HUD, vídeo, trayectorias | IMPLEMENTADO (previo) |
-| Gestión de vuelo Desktop | `models/DroneManager.py`, controladores | Conexión DroneKit, despegue, trayectorias | Conexión VERIFICADA desde la interfaz con datos sintéticos; despegue/aterrizaje NO PROBADO (ni SITL ni vuelo) |
-| Perfiles de conexión Desktop | `models/ConnectionProfiles.py`, `ui/ConnectionProfilesPanel.py` | Persistencia, validación, migración, edición | VERIFICADO (lógica e interfaz del ejecutable Windows) |
-| Rutas multiplataforma | `models/AppPaths.py` | Directorios de configuración, logs y recursos por SO | VERIFICADO |
-| Registro de sesión | `models/AppLogging.py` | Log a fichero en todas las plataformas | VERIFICADO (Windows y Linux) |
-| Vídeo Desktop | `ui/LiveVideo.py` | RTSP con `flet-video` (libmpv), reconexión y cambio en caliente | Probado en macOS con el servidor RTSP de pruebas; pendiente en Windows |
+| Interfaz Desktop | `src/safeflight/app.py` | UI Flet: mapa, HUD, vídeo, trayectorias | IMPLEMENTADO (previo) |
+| Gestión de vuelo Desktop | `src/safeflight/link/drone_manager.py`, controladores | Conexión DroneKit, despegue, trayectorias | Conexión VERIFICADA desde la interfaz con datos sintéticos; despegue/aterrizaje NO PROBADO (ni SITL ni vuelo) |
+| Perfiles de conexión Desktop | `src/safeflight/config/connection_profiles.py`, `src/safeflight/ui/connection_profiles_panel.py` | Persistencia, validación, migración, edición | VERIFICADO (lógica e interfaz del ejecutable Windows) |
+| Rutas multiplataforma | `src/safeflight/config/app_paths.py` | Directorios de configuración, logs y recursos por SO | VERIFICADO |
+| Registro de sesión | `src/safeflight/config/app_logging.py` | Log a fichero en todas las plataformas | VERIFICADO (Windows y Linux) |
+| Vídeo Desktop | `src/safeflight/ui/live_video.py` | RTSP con `flet-video` (libmpv), reconexión y cambio en caliente | Probado en macOS con el servidor RTSP de pruebas; pendiente en Windows |
 | Cliente MAVLink Android | `android/.../mavlink/` | Analizador v1/v2, UDP, supervisión de enlace | VERIFICADO (unitarias + emulador) |
 | Vídeo Android | `android/.../video/` | Media3 RTSP, *watchdog*, reintentos | VERIFICADO (emulador) |
 | Perfiles Android | `android/.../config/` | Mismo esquema JSON que Desktop | VERIFICADO (unitarias y edición desde la interfaz en emulador) |

@@ -8,12 +8,12 @@ on:
   push:
     branches: [main, "feature/**"]
     paths:
-      - "App_flet.py"
-      - "models/**"
-      - "ui/**"
+      - "src/**"
       - "assets/**"
       - "VERSION"
-      - "requirements*.txt"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
       - "build.py"
       - "pytest.ini"
       - "packaging/desktop/**"
@@ -25,12 +25,12 @@ on:
       - ".github/workflows/desktop.yml"
   pull_request:
     paths:
-      - "App_flet.py"
-      - "models/**"
-      - "ui/**"
+      - "src/**"
       - "assets/**"
       - "VERSION"
-      - "requirements*.txt"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
       - "build.py"
       - "pytest.ini"
       - "packaging/desktop/**"

@@ -39,7 +39,7 @@ CONFIG = WORK / "config"
 def launch(exe):
     env = {**os.environ, "SAFEFLIGHT_CONFIG_DIR": str(CONFIG), "SAFEFLIGHT_LOG_DIR": str(WORK / "logs"),
            "PYTHONIOENCODING": "utf-8"}
-    cmd = [str(exe)] if exe else [sys.executable, str(g.ROOT / "App_flet.py")]
+    cmd = [str(exe)] if exe else [sys.executable, str(g.ROOT / "src/safeflight/app.py")]
     console = open(WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")
     proc = subprocess.Popen(cmd, cwd=Path(exe).parent if exe else g.ROOT, env=env, stdout=console,
                             stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -62,7 +62,7 @@ def saved_view():
 def use_profile_port():
     """Isolated profiles: SITL profile listening on the test port."""
     sys.path.insert(0, str(g.ROOT))
-    from models.ConnectionProfiles import ProfileStore
+    from safeflight.config.connection_profiles import ProfileStore
     store = ProfileStore(config_dir=CONFIG, environ={}).load()
     profile = store.get("sitl").copy()
     profile.mavlink.transport, profile.mavlink.local_port = "udp_listen", MAVLINK_PORT

@@ -2,8 +2,8 @@ import math
 import time
 import pytest
 from pymavlink.dialects.v20 import ardupilotmega as mav
-from models import FlightConditions as fc
-from models import CommandGuard as cg
+from safeflight.link import flight_conditions as fc
+from safeflight.safety import command_guard as cg
 from test_fleet import pair,authorize,wait
 
 

@@ -61,7 +61,7 @@ def main():
     produce(False)
     shutil.copyfile(ROOT/'tests/contract_fixtures/safeflight_mission_v1/rejected_missing_field.json',exchange/'invalid.json')
     command=[str(args.windows_python.resolve()),win(ROOT/'tests/gui/desktop_readonly_views_windows.py'),
-        '--source',win(ROOT/'App_flet.py'),'--output',win(out/'native-gui'),'--mission-directory',win(exchange)]
+        '--source',win(ROOT/'src/safeflight/app.py'),'--output',win(out/'native-gui'),'--mission-directory',win(exchange)]
     with (out/'native-gui.log').open('w',encoding='utf-8') as log:
         process=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,
             env={**os.environ,'PYTHONUTF8':'1','PYTHONIOENCODING':'utf-8'})

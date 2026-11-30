@@ -23,9 +23,9 @@ En PowerShell, desde el clon WSL de laboratorio que ya tiene esos artefactos:
 
 ```powershell
 # Diagnóstico de solo lectura; no inicia vuelo:
-wsl.exe -d Ubuntu --cd /ruta/al/clon .venv/bin/python scripts/fleet_sitl.py --help
+wsl.exe -d Ubuntu --cd /ruta/al/clon .venv/bin/python scripts/sitl/fleet_sitl.py --help
 # Inicia únicamente los dos SITL de laboratorio, sin escribir parámetros:
-wsl.exe -d Ubuntu --cd /ruta/al/clon .venv/bin/python scripts/fleet_sitl.py start --reuse-config
+wsl.exe -d Ubuntu --cd /ruta/al/clon .venv/bin/python scripts/sitl/fleet_sitl.py start --reuse-config
 ```
 
 No sustituir `/ruta/al/clon` por un checkout inexistente ni retirar `--reuse-config` para saltar una comprobación. Si falta la imagen/binario/configuración, preparar el laboratorio por separado. El launcher comprueba puertos/experimentos de vuelo incompatibles y registra `build/fleet-sitl/isolation.json`; no arrancar sobre trabajos activos.
@@ -42,7 +42,7 @@ Son procesos/autopilotos y endpoints distintos, no dos clientes del mismo dron. 
 ```powershell
 Set-Location C:\Users\joelm\Development\SafeFlightDesktop\candidate
 $python = Join-Path $PWD '.venv\Scripts\python.exe'
-& $python -B .\App_flet.py --fleet
+& $python -B -m safeflight --fleet
 ```
 
 1. Seleccionar Dron 1; verificar IP, puerto, SYSID y pulsar Conectar.
@@ -88,7 +88,7 @@ No se ha ejecutado un nuevo vuelo durante esta consolidación. Evidencias locali
 Para detener solo recursos propios después de confirmar desarmado:
 
 ```powershell
-wsl.exe -d Ubuntu --cd /ruta/al/clon .venv/bin/python scripts/fleet_sitl.py stop
+wsl.exe -d Ubuntu --cd /ruta/al/clon .venv/bin/python scripts/sitl/fleet_sitl.py stop
 ```
 
 Conservar evidencias. El cierre de la GUI con un vehículo armado/desconocido retiene enlaces y revoca permisos; matar procesos o apagar el equipo exige confiar en el failsafe independiente del autopiloto y queda fuera de esa retención.

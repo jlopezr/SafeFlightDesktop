@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from models.MapView import (
+from safeflight.config.map_view import (
     FOLLOW_ZOOM,
     WORLD_VIEW,
     MapFollower,
@@ -118,8 +118,8 @@ def test_reset_forgets_previous_vehicle():
 
 # -- position age comes from the position messages, not from the heartbeat -------
 def test_position_age_ignores_heartbeat(monkeypatch):
-    import models.DroneManager as dm_module
-    from models.DroneManager import DroneManager
+    import safeflight.link.drone_manager as dm_module
+    from safeflight.link.drone_manager import DroneManager
 
     now = [100.0]
     monkeypatch.setattr(dm_module.time, "monotonic", lambda: now[0])

@@ -8,8 +8,8 @@ ALBUM = ROOT / "docs/evaluation/virtual-camera-20261129/orthophoto"
 BINDINGS = {"drone_01": 1, "drone_02": 2}
 
 def make_viewer(tmp_path):
-    from models.Fleet import Fleet,default_configs
-    from ui.FleetApp import FleetApp
+    from safeflight.fleet.fleet import Fleet,default_configs
+    from safeflight.ui.fleet_app import FleetApp
     fleet=Fleet(default_configs(),log_dir=tmp_path/'logs')
     fleet.active_id='drone_02'
     ui=object.__new__(FleetApp)

@@ -32,10 +32,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from models import CommandGuard as cg  # noqa: E402
-from models.DroneManager import DroneManager  # noqa: E402
+from safeflight.safety import command_guard as cg  # noqa: E402
+from safeflight.link.drone_manager import DroneManager  # noqa: E402
 
-# Same checklist as the SITL variant of the app's authorisation dialog (App_flet.py).
+# Same checklist as the SITL variant of the app's authorisation dialog (src/safeflight/app.py).
 SITL_CHECKLIST = (
     "SIMULACIÓN: el enlace prueba un ArduPilot SITL (AUTOPILOT_VERSION de SITL, SIM_SPEEDUP, origen local, un solo autopiloto)",
     "Ningún vehículo físico (Cube Orange, Raspberry Pi, radio) está conectado a este equipo durante la prueba",

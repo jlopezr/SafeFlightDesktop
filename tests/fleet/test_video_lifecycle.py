@@ -1,5 +1,5 @@
 from PIL import Image
-from models.FleetVideo import FleetVideo
+from safeflight.fleet.fleet_video import FleetVideo
 from test_fleet import pair,authorize,wait
 
 
@@ -41,8 +41,8 @@ def test_synthetic_source_after_rtsp_shows_its_frames_again(tmp_path,monkeypatch
     synthetic source must show the synthetic frames and status, not the player's."""
     import asyncio,base64,importlib
     from types import SimpleNamespace
-    from models.Fleet import Fleet,default_configs
-    module=importlib.import_module('ui.FleetApp')
+    from safeflight.fleet.fleet import Fleet,default_configs
+    module=importlib.import_module('safeflight.ui.fleet_app')
     frame=base64.b64encode(b'synthetic-frame').decode()
     class Video:
         def __init__(self,key,source):self.source=source
@@ -70,7 +70,7 @@ def test_window_close_releases_native_players_before_destroying_the_window():
     import asyncio
     from types import SimpleNamespace
     import flet as ft
-    from ui.FleetApp import FleetApp
+    from safeflight.ui.fleet_app import FleetApp
     order=[]
     class Live:
         def __init__(self,key):self.key=key

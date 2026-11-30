@@ -6,7 +6,7 @@
 |---|---|
 | Lenguaje | Python 3.14, con uv (`pyproject.toml` + `uv.lock`) |
 | Interfaz | Flet 1.1 (Flutter) con `flet-map`, `flet-charts` y `flet-video` |
-| Punto de entrada | `App_flet.py` → `ft.run(main)`; `--self-check` para verificación sin interfaz |
+| Punto de entrada | `src/safeflight/app.py` → `ft.run(main)`; `--self-check` para verificación sin interfaz |
 | MAVLink | DroneKit 2.9.2 sobre pymavlink 2.4.49 |
 | Vídeo | RTSP (H.264/H.265) con el reproductor nativo `flet-video` (libmpv en el cliente Flet) |
 | Configuración | Perfiles JSON en el directorio de usuario del SO |
@@ -18,18 +18,18 @@
 ```mermaid
 flowchart TB
     subgraph UI["Capa de presentación (Flet)"]
-        APP[SafeFlightApp<br/>App_flet.py]
+        APP[SafeFlightApp<br/>src/safeflight/app.py]
         PANEL[ConnectionProfilesPanel<br/>ui/]
     end
     subgraph Core["Lógica y servicios"]
-        PROF[ProfileStore<br/>models/ConnectionProfiles.py]
-        PATHS[AppPaths<br/>models/AppPaths.py]
-        LOG[AppLogging<br/>models/AppLogging.py]
-        DM[DroneManager<br/>models/DroneManager.py]
+        PROF[ProfileStore<br/>src/safeflight/config/connection_profiles.py]
+        PATHS[AppPaths<br/>src/safeflight/config/app_paths.py]
+        LOG[AppLogging<br/>src/safeflight/config/app_logging.py]
+        DM[DroneManager<br/>src/safeflight/link/drone_manager.py]
         CONN[DroneConnection]
         HB[HeartbeatMonitor]
         CTRL[Keyboard / Trajectory<br/>controllers]
-        VID[Vídeo en directo<br/>ui/LiveVideo.py]
+        VID[Vídeo en directo<br/>src/safeflight/ui/live_video.py]
     end
     subgraph Ext["Bibliotecas"]
         DK[DroneKit / pymavlink]
@@ -101,7 +101,7 @@ al usuario. La Raspberry publica su cámara con MediaMTX
 Los fotogramas no pasan por Python: libmpv decodifica (por hardware cuando la plataforma
 lo permite) y Flutter pinta. Python solo vigila el reproductor:
 
-* **Estado** (`models/VideoStatus.py`): *En directo* mientras la posición de reproducción
+* **Estado** (`src/safeflight/video/video_status.py`): *En directo* mientras la posición de reproducción
   avanza; *Sin señal* si deja de avanzar más de `video_stale_s` o el flujo termina;
   *Error de recepción* con el motivo que da libmpv (conexión rechazada, ruta, credenciales).
   No hay FPS, resolución ni origen declarado: el reproductor nativo no los expone.
@@ -134,7 +134,7 @@ lo permite) y Flutter pinta. Python solo vigila el reproductor:
 | Cliente Flet | `flet_desktop` contiene el cliente nativo por SO | Incluido con `collect_all("flet_desktop")` |
 | `cwd/build/<so>` | Flet busca allí un cliente propio antes que el empaquetado | Salidas de `build.py` en `build/pyinstaller/` y `dist/` |
 | Red local en macOS 15 | Requiere declarar el acceso a la red local | `NSLocalNetworkUsageDescription` en `Info.plist` |
-| `keyboard` | Requiere privilegios en macOS/Linux | No lo importa `App_flet.py`; solo los scripts CLI heredados |
+| `keyboard` | Requiere privilegios en macOS/Linux | No lo importa `src/safeflight/app.py`; solo los scripts CLI heredados |
 | Arquitecturas | Wheels nativos (numpy, av, Pillow) por arquitectura | Paquetes macOS separados arm64 y x64; sin *universal2* |
 
 ## 7. Gestión de errores y diagnóstico

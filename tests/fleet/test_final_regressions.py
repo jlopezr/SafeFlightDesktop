@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock
 import pytest
 from pymavlink.dialects.v20 import ardupilotmega as mav
 from dronekit.mavlink import mavudpin_multi
-from models import CommandGuard as cg
-from models import SimulationProvenance as sp
-from ui.FleetApp import FleetApp
+from safeflight.safety import command_guard as cg
+from safeflight.safety import simulation_provenance as sp
+from safeflight.ui.fleet_app import FleetApp
 from test_fleet import pair, authorize, wait, port
 
 

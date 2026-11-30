@@ -19,7 +19,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from models.VirtualCamera import (CameraBinding, CaptureError, MapSource, NadirCamProvider,
+from safeflight.camera.virtual_camera import (CameraBinding, CaptureError, MapSource, NadirCamProvider,
     Optics, PoseSample, footprint, ground_offset, load_pinned_replay, sha256)
 
 NOW = datetime(2026, 11, 29, 12, tzinfo=timezone.utc)
@@ -257,7 +257,7 @@ def test_unwritable_capture_root_returns_unavailable(setup_provider,tmp_path):
 
 
 def test_import_has_no_vehicle_or_gui_dependencies():
-    code="import models.VirtualCamera,sys; assert not any(n in sys.modules for n in ('pymavlink','dronekit','flet'))"
+    code="import safeflight.camera.virtual_camera,sys; assert not any(n in sys.modules for n in ('pymavlink','dronekit','flet'))"
     subprocess.run([sys.executable,'-c',code],cwd=ROOT,check=True,timeout=10)
 
 
@@ -265,7 +265,7 @@ def test_import_has_no_vehicle_or_gui_dependencies():
 def external_engine():
     value=os.environ.get('SAFEFLIGHT_NADIR_SCRIPT')
     if not value:pytest.skip('Opt-in external renderer is not installed/bundled with SafeFlight')
-    from scripts.virtual_camera_demo import start_grid_wms
+    from scripts.camera.virtual_camera_demo import start_grid_wms
     server=start_grid_wms()
     try:yield Path(value),server
     finally:server.shutdown();server.server_close()

@@ -1,6 +1,6 @@
 {
   "description": "MAVLink frames encoded with pymavlink and the values SafeFlight clients must derive",
-  "generator": "scripts/generate_mavlink_vectors.py",
+  "generator": "scripts/mavlink/generate_mavlink_vectors.py",
   "pymavlink_dialect": "ardupilotmega (MAVLink 2)",
   "contract": "shared/protocols/mavlink-telemetry-contract.md",
   "vectors": [

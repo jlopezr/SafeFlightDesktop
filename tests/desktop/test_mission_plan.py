@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from pymavlink.dialects.v20 import ardupilotmega as m
 
-from models import CommandGuard as cg
-from models import MissionPlan as mp
+from safeflight.safety import command_guard as cg
+from safeflight.mission import mission_plan as mp
 
 FIXTURES = Path(__file__).parent / "fixtures" / "missions"
 

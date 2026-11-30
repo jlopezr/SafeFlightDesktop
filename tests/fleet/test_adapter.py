@@ -1,6 +1,6 @@
 import pytest
-from models.Fleet import Fleet, default_configs
-from models.SupervisorFleetAdapter import SupervisorFleetAdapter
+from safeflight.fleet.fleet import Fleet, default_configs
+from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter
 
 
 def test_external_state_is_display_only_and_atomic(tmp_path):
@@ -27,7 +27,7 @@ def snapshot2(at='2026-11-27T12:00:00Z',run='laboratory-01'):
 
 
 def test_external_claims_never_change_auth_route_or_live_telemetry(tmp_path):
-    from models.SupervisorFleetAdapter import timestamp
+    from safeflight.supervisor.fleet_adapter import timestamp
     fleet=Fleet(default_configs(),log_dir=tmp_path)
     clock=[timestamp('2026-11-27T12:00:01Z')]
     adapter=SupervisorFleetAdapter(fleet,clock=lambda:clock[0])
@@ -51,7 +51,7 @@ def test_external_claims_never_change_auth_route_or_live_telemetry(tmp_path):
     lambda s:s['vehicles'][0].update(timestamp='2026-11-28T12:00:00Z'),
 ])
 def test_malformed_supervisor_data_is_atomic_and_cannot_grant_authority(tmp_path,mutate):
-    from models.SupervisorFleetAdapter import timestamp
+    from safeflight.supervisor.fleet_adapter import timestamp
     adapter=SupervisorFleetAdapter(Fleet(default_configs(),log_dir=tmp_path),clock=lambda:timestamp('2026-11-27T12:00:01Z'))
     adapter.ingest(snapshot2())
     bad=snapshot2('2026-11-27T12:00:00.500Z');mutate(bad)
@@ -61,7 +61,7 @@ def test_malformed_supervisor_data_is_atomic_and_cannot_grant_authority(tmp_path
 
 
 def test_replayed_snapshot_or_previous_run_cannot_replace_newer_state(tmp_path):
-    from models.SupervisorFleetAdapter import timestamp
+    from safeflight.supervisor.fleet_adapter import timestamp
     adapter=SupervisorFleetAdapter(Fleet(default_configs(),log_dir=tmp_path),clock=lambda:timestamp('2026-11-27T12:01:00Z'))
     adapter.ingest(snapshot2())
     with pytest.raises(ValueError):adapter.ingest(snapshot2())

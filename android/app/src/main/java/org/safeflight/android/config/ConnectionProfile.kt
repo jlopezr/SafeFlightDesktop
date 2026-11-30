@@ -190,7 +190,7 @@ object DefaultProfiles {
             name = "SITL / SIMULACIÓN",
             kind = "sitl",
             builtin = true,
-            notes = "SITL o scripts/mavlink_test_sender.py. En el emulador Android usar 'UDP hacia remoto' " +
+            notes = "SITL o scripts/mavlink/mavlink_test_sender.py. En el emulador Android usar 'UDP hacia remoto' " +
                 "10.0.2.2:14551 con el generador en modo --serve 14551.",
             mavlink = MavlinkSettings(transport = "udp_listen", localHost = "0.0.0.0", localPort = 14550),
             video = VideoSettings(mode = "rtsp", rtspUrl = "rtsp://10.0.2.2:18554/test", rtspTransport = "tcp"),

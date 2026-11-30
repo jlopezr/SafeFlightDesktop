@@ -1,6 +1,6 @@
 import threading
 
-from models.SingleSession import SingleSession
+from safeflight.config.single_session import SingleSession
 
 
 def test_first_owner_wins_and_second_is_rejected():

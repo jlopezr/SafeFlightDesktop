@@ -5,7 +5,7 @@ Drives the *packaged* executable through Windows UI Automation (the Flutter
 client exposes its accessibility tree) and real keyboard input, using only
 local test sources:
 
-  * scripts/mavlink_test_sender.py  - synthetic ArduCopter telemetry (UDP)
+  * scripts/mavlink/mavlink_test_sender.py  - synthetic ArduCopter telemetry (UDP)
   * scripts/rtsp-test-server         - RTSP test server (Docker, port 18554)
 
 No vehicle, Raspberry Pi or autopilot is contacted and no flight command is
@@ -35,7 +35,7 @@ from PIL import ImageGrab
 from pywinauto import Desktop, keyboard
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "mavlink"))
 from mavlink_test_sender import TelemetrySimulator  # noqa: E402
 
 EXE_DIR = ROOT / "dist" / "desktop" / "windows-x64" / "SafeFlightDesktop"

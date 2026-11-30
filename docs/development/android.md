@@ -32,7 +32,7 @@ APK: `dist/artifacts/SafeFlight-Android-<versión>-debug.apk`
 
 1. Servidor RTSP: `docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d`
    (el emulador lo ve en `rtsp://10.0.2.2:18554/test`).
-2. Telemetría: `python scripts/mavlink_test_sender.py --serve 14551`.
+2. Telemetría: `python scripts/mavlink/mavlink_test_sender.py --serve 14551`.
 3. En la app, perfil SITL → transporte **UDP hacia remoto** `10.0.2.2:14551` con
    heartbeat de GCS → *Guardar* → *Conectar*.
 

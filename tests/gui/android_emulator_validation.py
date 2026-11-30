@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "mavlink"))
 from mavlink_test_sender import TelemetrySimulator  # noqa: E402
 
 PACKAGE = "org.safeflight.android.debug"

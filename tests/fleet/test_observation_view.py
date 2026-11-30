@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from models.Fleet import Fleet,default_configs
-from models.SupervisorFleetAdapter import SupervisorFleetAdapter,timestamp
-from models.SupervisorExchange import ExchangeReader
-from models.SupervisorObservation import parse_observation,document_relation
+from safeflight.fleet.fleet import Fleet,default_configs
+from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter,timestamp
+from safeflight.supervisor.exchange import ExchangeReader
+from safeflight.supervisor.observation import parse_observation,document_relation
 from test_supervisor_mission import local_state
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -35,7 +35,7 @@ def adapter(tmp_path,d=None):
 
 
 def viewer(tmp_path):
-    from ui.FleetApp import FleetApp
+    from safeflight.ui.fleet_app import FleetApp
     ui=object.__new__(FleetApp);ui.observation_adapter,clock=adapter(tmp_path)
     ui.fleet=ui.observation_adapter.fleet;ui.adapter=SupervisorFleetAdapter(ui.fleet,clock=lambda:clock[0])
     ui.observation_reader=ExchangeReader(tmp_path,filename='observation.json',document_parser=parse_observation)
@@ -135,7 +135,7 @@ def test_marker_coordinates_match_document_not_operational_vehicle(tmp_path):
 
 
 def test_zero_measurements_are_not_missing():
-    from ui.FleetApp import observation_number
+    from safeflight.ui.fleet_app import observation_number
     assert observation_number(None,' m')=='N/D' and observation_number(0,' m')=='0 m'
     assert observation_number(0,'%')=='0%'
 

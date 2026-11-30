@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 import pytest
-from models.SupervisorExchange import ExchangeReader, ExchangeRejected
+from safeflight.supervisor.exchange import ExchangeReader, ExchangeRejected
 
 EXCHANGE=Path(__file__).resolve().parents[1]/'contract_fixtures/safeflight_mission_v1/exchange'
 

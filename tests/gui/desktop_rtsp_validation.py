@@ -15,7 +15,7 @@ Automation "Invoke", so it can run while the desktop is in use.
   R-04 MAVLink and CommandGuard unaffected (no command sent by the GCS)
   R-05 close the window: exit code 0
 
-    python tests/gui/desktop_rtsp_validation.py --exe <SafeFlightDesktop.exe | App_flet.py>
+    python tests/gui/desktop_rtsp_validation.py --exe <SafeFlightDesktop.exe | src/safeflight/app.py>
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ import desktop_gui_validation as g  # noqa: E402
 from desktop_gui_validation import Step  # noqa: E402
 
 sys.path.insert(0, str(g.ROOT))
-from models.ConnectionProfiles import ProfileStore  # noqa: E402
+from safeflight.config.connection_profiles import ProfileStore  # noqa: E402
 
 PROFILE_ID = "raspberry-lab"
 MAVLINK_PORT = 14560
@@ -84,7 +84,7 @@ def live_metrics(gui, samples=4):
 
 
 def launch_app():
-    """Packaged exe, or App_flet.py run from source with the current interpreter."""
+    """Packaged exe, or src/safeflight/app.py run from source with the current interpreter."""
     if g.EXE.suffix != ".py":
         return g.launch()
     env = {**os.environ, "SAFEFLIGHT_CONFIG_DIR": str(g.CONFIG_DIR), "SAFEFLIGHT_LOG_DIR": str(g.LOG_DIR),

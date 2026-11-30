@@ -1,10 +1,10 @@
 # Compatibilidad de los `.plan` del planificador con SafeFlight
 
-Comprobación hecha el 22/11/2026 con `models/MissionPlan.py` sobre `Agentic_Drone_Mission_Control/missions` (solo lectura; el otro repositorio no se ha modificado).
+Comprobación hecha el 22/11/2026 con `src/safeflight/mission/mission_plan.py` sobre `Agentic_Drone_Mission_Control/missions` (solo lectura; el otro repositorio no se ha modificado).
 
 ## Contrato de importación (lo que Desktop acepta hoy)
 
-Fuente de verdad: `models/MissionPlan.py`. `tests/desktop/test_mission_compat.py` comprueba que esta tabla coincide con el código.
+Fuente de verdad: `src/safeflight/mission/mission_plan.py`. `tests/desktop/test_mission_compat.py` comprueba que esta tabla coincide con el código.
 
 **Estructura:**
 - `fileType: "Plan"`, `version: 1`.
@@ -67,7 +67,7 @@ Desktop **no convierte nada en silencio**. Un plan PX4 o de un vehículo no sopo
 ### Comprobar un `.plan` nuevo (Linux o Windows, sin dependencias)
 
 ```bash
-python3 /mnt/c/Users/joelm/SafeFlightDesktop-GitHub/scripts/check_mission_compat.py misión.plan --expect-vehicle ArduRover
+python3 /mnt/c/Users/joelm/SafeFlightDesktop-GitHub/scripts/mission/check_mission_compat.py misión.plan --expect-vehicle ArduRover
 ```
 
 Código de salida `0` = Desktop lo acepta como ese vehículo. Se imprime el SHA-256 que Desktop usará para asociar el resultado SITL.

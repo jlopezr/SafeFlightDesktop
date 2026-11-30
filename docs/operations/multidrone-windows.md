@@ -12,7 +12,7 @@ Set-Location C:\Projects\SafeFlightDesktop
 uv sync
 $env:SAFEFLIGHT_CONFIG_DIR = Join-Path $PWD 'build\fleet-config'
 $env:SAFEFLIGHT_LOG_DIR = Join-Path $PWD 'build\fleet-logs'
-& .\.venv\Scripts\python.exe -B .\App_flet.py --fleet
+uv run safeflight --fleet
 ```
 
 `C:\Projects\SafeFlightDesktop` es un ejemplo; sustituirlo por el clon local.
@@ -20,7 +20,7 @@ Para reutilizar un entorno comprobado, asignar `$python` a su `python.exe` y
 `$repo` al directorio del código que se quiera ejecutar. No requiere activar
 el entorno ni cambiar otros checkouts.
 
-Para la vista individual: `python App_flet.py` sin `--fleet`. Un ejecutable
+Para la vista individual: `uv run safeflight` sin `--fleet`. Un ejecutable
 empaquetado con `build.py --target desktop` admite el mismo argumento `--fleet`.
 La validación histórica de botones corresponde a ejecución desde código;
 no acredita por sí sola el ejecutable empaquetado.
@@ -40,7 +40,7 @@ Desde WSL, en el worktree, preparar un entorno local si hace falta:
 
 ```bash
 uv sync
-uv run python scripts/fleet_synthetic.py
+uv run python scripts/mavlink/fleet_synthetic.py
 ```
 
 En otro terminal Windows o WSL:
@@ -77,7 +77,7 @@ En WSL:
 
 ```powershell
 # Sustituir /ruta/al/clon por el clon WSL preparado para SITL.
-wsl.exe -d Ubuntu --cd /ruta/al/clon .venv/bin/python scripts/fleet_sitl.py start --reuse-config
+wsl.exe -d Ubuntu --cd /ruta/al/clon .venv/bin/python scripts/sitl/fleet_sitl.py start --reuse-config
 ```
 
 `--reuse-config` utiliza los archivos validados que ya existen en `build/fleet-sitl`, sin reescribir parámetros ni failsafes. Falla si no existen o el binario cambió. Sus hashes se verifican antes y después. El arranque sin esta opción es el preparador inicial del laboratorio, que no se utilizó en la validación final.
@@ -89,12 +89,12 @@ Elegir **una** de las dos formas siguientes en cada ejecución; no conectar la v
 1. **Demostración automática de modelos usados por la UI**, en WSL:
 
    ```bash
-   .venv/bin/python scripts/fleet_sitl_validate.py
+   .venv/bin/python scripts/sitl/fleet_sitl_validate.py
    ```
 
    Comprueba el manifiesto y el kernel/transporte, identidad y procedencia SITL, pre-arm y failsafe; luego ejecuta GUIDED → ARM → TAKEOFF simultáneos (3/4 m), dos rutas de tres puntos, LAND/RTL independientes, desarmado y un segundo vuelo con pérdida individual de enlace. El simulador afectado recupera mediante su failsafe GCS. Resultado en `build/fleet-sitl/validation.json` y logs JSONL separados. No ejecuta AUTO ni importa `.plan`.
 
-2. **Demostración interactiva**: arrancar `python App_flet.py --fleet` o `python scripts/fleet_ui.py --config build/fleet-interactive-config`. Conectar Dron 1 y Dron 2. Esperar a procedencia/pre-arm/failsafe válidos, abrir y confirmar la autorización de cada uno escribiendo su SYSID. TAKEOFF no inicia la ruta automáticamente: asignarla y pulsar `Ejecutar GUIDED` en cada selección. Se supervisan ambas aunque solo una tenga control manual seleccionado. LAND y RTL se aplican al vehículo capturado al pulsar el botón.
+2. **Demostración interactiva**: arrancar `uv run safeflight --fleet` o `python scripts/fleet_ui.py --config build/fleet-interactive-config`. Conectar Dron 1 y Dron 2. Esperar a procedencia/pre-arm/failsafe válidos, abrir y confirmar la autorización de cada uno escribiendo su SYSID. TAKEOFF no inicia la ruta automáticamente: asignarla y pulsar `Ejecutar GUIDED` en cada selección. Se supervisan ambas aunque solo una tenga control manual seleccionado. LAND y RTL se aplican al vehículo capturado al pulsar el botón.
 
    Si se revocó o cerró la vista en vuelo, abrir `Autorizar SITL` ofrece una autorización restringida a recuperación LAND/RTL. No vuelve a autorizar navegación en vuelo automáticamente.
 
@@ -106,7 +106,7 @@ Con los dos SITL anteriores encendidos y ninguna otra ventana de flota abierta, 
 & $python -B (Join-Path $repo 'tests\gui\desktop_fleet_windows_e2e.py')
 ```
 
-Requiere pywinauto, disponible en el entorno comprobado. El runner acredita el aislamiento antes de abrir `App_flet.py --fleet`, crea su configuración propia, pulsa controles nativos y guarda capturas, informe y telemetría por dron en `docs/evaluation/multidrone-windows-e2e/<campaña>`. No deben estar abiertos a la vez el validador por modelos y la ventana sobre los mismos puertos.
+Requiere pywinauto, disponible en el entorno comprobado. El runner acredita el aislamiento antes de abrir `safeflight --fleet`, crea su configuración propia, pulsa controles nativos y guarda capturas, informe y telemetría por dron en `docs/evaluation/multidrone-windows-e2e/<campaña>`. No deben estar abiertos a la vez el validador por modelos y la ventana sobre los mismos puertos.
 
 Para comprobar solo conexión/edición, sin autorización ni vuelo:
 
@@ -121,7 +121,7 @@ La prueba incluye GUIDED, ARM y TAKEOFF como botones separados; dos trayectorias
 Esperar a que ambos simuladores estén desarmados. Cerrar interfaz y emisores sintéticos con sus controles normales/Ctrl+C. Detener solo los recursos etiquetados de esta demostración:
 
 ```bash
-.venv/bin/python scripts/fleet_sitl.py stop
+.venv/bin/python scripts/sitl/fleet_sitl.py stop
 ```
 
 El comando no detiene contenedores ajenos. Los directorios de evidencias se conservan. No hay push ni merge como parte de este procedimiento.

@@ -1218,7 +1218,7 @@ wheels = [
 [[package]]
 name = "safeflight-desktop"
 version = "0.3.0"
-source = { virtual = "." }
+source = { editable = "." }
 default-groups = ["build", "dev"]
 dependencies = [
     { name = "dronekit" },

@@ -22,14 +22,14 @@ para Windows, macOS y Linux. Para cambiar una versión: editar `pyproject.toml`,
 ## Ejecutar desde código
 
 ```bash
-uv run python App_flet.py               # interfaz individual
-uv run python App_flet.py --fleet       # flota SITL, sin conexión/autorización automática
-uv run python App_flet.py --self-check  # verificación sin interfaz (JSON + código de salida)
+uv run safeflight               # interfaz individual
+uv run safeflight --fleet       # flota SITL, sin conexión/autorización automática
+uv run safeflight --self-check  # verificación sin interfaz (JSON + código de salida)
 ```
 
 ## Modo web (Docker)
 
-La misma `App_flet.py` servida al navegador (Flet web), sin vista de flota:
+La misma `src/safeflight/app.py` servida al navegador (Flet web), sin vista de flota:
 
 ```bash
 docker compose up -d --build     # http://localhost:8550
@@ -37,7 +37,7 @@ docker compose up -d --build     # http://localhost:8550
 
 * **Una sola pestaña.** El enlace MAVLink y el vídeo son globales del proceso: la primera
   pestaña ocupa la interfaz y las demás ven «SafeFlight ya está abierto» con *Reintentar*
-  (`models/SingleSession.py`). Cerrar o recargar la pestaña libera la sesión.
+  (`src/safeflight/config/single_session.py`). Cerrar o recargar la pestaña libera la sesión.
 * Puertos: 8550/tcp (web) y 14560/udp (MAVLink); el vídeo se pide por RTSP. `.env` opcional
   con `SIM_conn_str` / `REAL_conn_str`.
 * Los perfiles se guardan dentro del contenedor y se pierden al recrearlo.
@@ -81,13 +81,13 @@ de prueba si no está en marcha y ejecuta la app real, cada escenario en su proc
 |---|---|
 | `single` | Vista principal: vídeo en directo, intercambio mapa/vídeo sin reiniciar el reproductor, fuente rechazada, sin vídeo, caída y vuelta del servidor |
 | `fleet` | Flota: cambios RTSP ↔ simulado en las dos tarjetas (la imagen simulada vuelve a verse tras RTSP) y caída del servidor |
-| `flet_quirks` | Comportamiento de `flet_video` del que depende el diseño de `ui/LiveVideo.py`; solo exige que un reproductor funcione y anota el resto en `result.json`. Pasarlo al subir de versión de Flet |
+| `flet_quirks` | Comportamiento de `flet_video` del que depende el diseño de `src/safeflight/ui/live_video.py`; solo exige que un reproductor funcione y anota el resto en `result.json`. Pasarlo al subir de versión de Flet |
 
 Cada paso espera el estado previsto con un plazo. Las capturas son solo de la ventana de la
 app y se comprueban por color (el magenta del patrón de prueba, el morado del vídeo simulado
 de drone_02). Falla también si el cliente Flet deja un informe de cierre inesperado en
 `~/Library/Logs/DiagnosticReports`. Resultados y capturas en `build/ui-video/<fecha>/`.
-La ventana se mantiene siempre encima: macOS deja de redibujar una ventana tapada y Flutter
+La ventana se mantiene siempre encima y, si alguien la minimiza, la prueba la restaura: macOS deja de redibujar una ventana tapada o minimizada y Flutter
 no pinta el vídeo ni crea reproductores.
 
 ## Validación de la interfaz (Windows)
@@ -107,11 +107,11 @@ y deja `build/gui-evidence/report.json` con capturas. Método: [ADR-0009](../adr
 
 | Herramienta | Uso |
 |---|---|
-| `scripts/mavlink_test_sender.py --target 127.0.0.1:14560` | Telemetría ArduCopter sintética hacia el perfil SITL |
-| `scripts/mavlink_test_sender.py --serve 14551` | Modo servidor para clientes `udp_connect` |
-| `scripts/mavlink_test_sender.py --drop-after 10 --drop-for 8` | Escenario de pérdida de enlace |
+| `scripts/mavlink/mavlink_test_sender.py --target 127.0.0.1:14560` | Telemetría ArduCopter sintética hacia el perfil SITL |
+| `scripts/mavlink/mavlink_test_sender.py --serve 14551` | Modo servidor para clientes `udp_connect` |
+| `scripts/mavlink/mavlink_test_sender.py --drop-after 10 --drop-for 8` | Escenario de pérdida de enlace |
 | `docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d` | Servidor RTSP en `rtsp://127.0.0.1:18554/test` |
-| `scripts/generate_mavlink_vectors.py` | Regenerar los vectores del contrato |
+| `scripts/mavlink/generate_mavlink_vectors.py` | Regenerar los vectores del contrato |
 
 El generador de telemetría nunca ejecuta comandos: descarta lo que recibe y solo
 responde a `PARAM_REQUEST_LIST` con un parámetro sintético, necesario porque DroneKit

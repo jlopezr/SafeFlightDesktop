@@ -1,7 +1,7 @@
 # Fotografías virtuales bajo demanda
 
 Proveedor y panel publicados en `d3d4d9f`, manteniendo sus evidencias experimentales. El proveedor
-`models/VirtualCamera.py` ejecuta el script externo fijado de nadir-cam y entrega
+`src/safeflight/camera/virtual_camera.py` ejecuta el script externo fijado de nadir-cam y entrega
 PNG más JSON. No importa Flet, DroneKit ni pymavlink. La demostración genera dos
 capturas independientes y una galería HTML local; la vista de flota contiene un panel de importación de fotografías, descrito en
 [la guía de paneles y misión](SUPERVISOR_MISSION_CONSUMER.md). No hay streaming, conexión de vehículos,
@@ -38,7 +38,7 @@ git clone --config core.autocrlf=false https://github.com/jlopezr/nadir-cam.git 
 git -C ../nadir-cam-runtime checkout --detach f814059d8dabe4ffa02aedc064b3b6b50d924754
 uv venv --python 3.14 ../camera-runtime-env
 uv pip install --python ../camera-runtime-env --group camera --group dev
-../camera-runtime-env/bin/python scripts/virtual_camera_demo.py \
+../camera-runtime-env/bin/python scripts/camera/virtual_camera_demo.py \
   --engine-script ../nadir-cam-runtime/nadir_cam.py --output ../captures-grid
 ```
 
@@ -62,7 +62,7 @@ Las dos poses también son sintéticas y los sidecars lo indican.
 Con acceso al servicio externo:
 
 ```bash
-../camera-runtime-env/bin/python scripts/virtual_camera_demo.py \
+../camera-runtime-env/bin/python scripts/camera/virtual_camera_demo.py \
   --engine-script ../nadir-cam-runtime/nadir_cam.py --ortho --output ../captures-ign
 ```
 
@@ -141,7 +141,7 @@ No rellena componentes, marcos ni montajes ausentes del registro. Un replay de
 samples sintéticos conserva `recorded_source_kind=SYNTHETIC`.
 
 ```bash
-../camera-runtime-env/bin/python scripts/virtual_camera_demo.py \
+../camera-runtime-env/bin/python scripts/camera/virtual_camera_demo.py \
   --engine-script ../nadir-cam-runtime/nadir_cam.py \
   --replay docs/evaluation/virtual-camera-20261129/grid/input-samples.json \
   --replay-sha256 6c0c9b175933f8fe0b6e00d784105c3c5ce01eb412c2894dec973ae575233d52 \

@@ -7,7 +7,7 @@ de observaciones, mapa y validación nativa macOS. No inicia SITL ni envía MAVL
 
 ## Uso en la aplicación real
 
-Ejecutar `SafeFlightDesktop.exe --fleet` (o `python App_flet.py --fleet`). En
+Ejecutar `SafeFlightDesktop.exe --fleet` (o `uv run safeflight --fleet`). En
 **Misión del Supervisor**, indicar un directorio absoluto ya existente y pulsar
 **Observar current.json**. **Detener observación** conserva la vista. También se
 puede configurar el directorio antes de abrir la aplicación:
@@ -117,7 +117,7 @@ Una captura automatizada de Flet real no se presenta como revisión manual del u
 
 ## Preparación de cámaras con replay SITL
 
-`models/CameraTelemetry.py` lee bytes de dos tlogs históricos sellados; usa el
+`src/safeflight/camera/camera_telemetry.py` lee bytes de dos tlogs históricos sellados; usa el
 decodificador MAVLink con CRC, sin `mavlink_connection`, serial, UDP o TCP. Los
 hashes esperados vienen de la evidencia revisada, no de aprobar automáticamente
 el archivo recibido. El [registro fijado](../tests/contract_fixtures/camera_sitl_replay_v1/SOURCE.json)
@@ -125,7 +125,7 @@ conserva SYSID, COMPID selector explícito, origen de conexión registrado,
 misión/ejecución y hash del plan. No inventa el UUID de una conexión viva.
 
 ```bash
-python scripts/camera_telemetry_replay.py \
+python scripts/camera/camera_telemetry_replay.py \
   --registry tests/contract_fixtures/camera_sitl_replay_v1/registry.json \
   --registry-sha256 94e48bd2f4269e0c836fdb596291cb0895fd7b4e8848f24fb8a1602d960cfc37 \
   --at 2026-11-28T14:44:20Z --output camera-replay.json
@@ -148,7 +148,7 @@ del reloj es una cautela adicional del consumidor de cámara.
 
 Se revisó además el contrato real [live-observation-v1](contracts/live-observation-v1.reference.md)
 de `0df9012fb`, y se incorporaron sus fixtures sin cambiar etiquetas/bytes.
-`models/SupervisorObservation.py` valida `tfg.safeflight-observation/1` y su sello
+`src/safeflight/supervisor/observation.py` valida `tfg.safeflight-observation/1` y su sello
 `tfg.safeflight-observation-exchange/1`, separado del histórico. Su función
 `recorded_observation_inputs` prepara entradas offline para cámara conservando
 clases de campo, las tres referencias de altura, actitud, identidades, eventos y

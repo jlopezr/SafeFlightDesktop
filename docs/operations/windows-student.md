@@ -23,7 +23,7 @@ La revisión integrada conserva el historial público e incorpora la consolidaci
 
 ```powershell
 uv sync                                   # .venv con Python 3.14 (grupos dev y build)
-uv run python App_flet.py --self-check
+uv run safeflight --self-check
 ```
 
 `pyproject.toml` declara las dependencias y `uv.lock` fija todas las versiones,
@@ -36,9 +36,9 @@ empaquetar; el EXE debe generarse en Windows.
 ```powershell
 $env:SAFEFLIGHT_CONFIG_DIR = Join-Path $PWD 'build\student-config'
 $env:SAFEFLIGHT_LOG_DIR = Join-Path $PWD 'build\student-logs'
-& .\.venv\Scripts\python.exe -B .\App_flet.py --fleet
+uv run safeflight --fleet
 # Vista individual:
-& .\.venv\Scripts\python.exe -B .\App_flet.py
+uv run safeflight
 ```
 
 La flota abre en MONITOR y no conecta ni autoriza automáticamente. No operar
@@ -114,4 +114,4 @@ integración permite publicar main mediante fast-forward después de los control
 
 ## Paneles de fotografía y misión (incremento local)
 
-La vista `App_flet.py --fleet` incorpora Fotografías virtuales y Misión del Supervisor. [Uso, contrato y prueba reproducible](../SUPERVISOR_MISSION_CONSUMER.md). Estos incrementos están validados localmente y requieren revisión antes de publicarse: clonar la main de GitHub aún recupera cd82787, no esta entrega local. El nuevo EXE debe identificarse por el commit de su build-report; los paquetes históricos no se sustituyen.
+La vista `safeflight --fleet` incorpora Fotografías virtuales y Misión del Supervisor. [Uso, contrato y prueba reproducible](../SUPERVISOR_MISSION_CONSUMER.md). Estos incrementos están validados localmente y requieren revisión antes de publicarse: clonar la main de GitHub aún recupera cd82787, no esta entrega local. El nuevo EXE debe identificarse por el commit de su build-report; los paquetes históricos no se sustituyen.

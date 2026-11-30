@@ -1,8 +1,8 @@
 """End-to-end check of the Desktop MAVLink path on the local machine.
 
-A synthetic telemetry source (scripts/mavlink_test_sender.py) sends to a
+A synthetic telemetry source (scripts/mavlink/mavlink_test_sender.py) sends to a
 UDP port; DroneManager connects with the connection string produced by a
-connection profile, exactly as App_flet does. No real vehicle is involved
+connection profile, exactly as safeflight.app does. No real vehicle is involved
 and no flight command is issued by the test.
 """
 
@@ -19,11 +19,11 @@ from conftest import ROOT
 if not hasattr(collections, "MutableMapping"):
     collections.MutableMapping = collections.abc.MutableMapping
 
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "mavlink"))
 from mavlink_test_sender import TelemetrySimulator  # noqa: E402
 
-from models.ConnectionProfiles import ConnectionProfile, MavlinkEndpoint, Timeouts  # noqa: E402
-from models.DroneManager import DroneManager  # noqa: E402
+from safeflight.config.connection_profiles import ConnectionProfile, MavlinkEndpoint, Timeouts  # noqa: E402
+from safeflight.link.drone_manager import DroneManager  # noqa: E402
 
 
 def _free_udp_port():

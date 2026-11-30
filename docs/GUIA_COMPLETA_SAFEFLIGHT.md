@@ -12,7 +12,7 @@ La telemetría, la validación de archivos, la autorización y la ejecución son
 
 ```mermaid
 flowchart LR
-  E[App_flet.py] --> S[SafeFlightApp: individual]
+  E[src/safeflight/app.py] --> S[SafeFlightApp: individual]
   E --> F[FleetApp: --fleet]
   S --> D[DroneManager]
   F --> R[Fleet: VehicleSession por vehicle_id]
@@ -32,9 +32,9 @@ Entorno actual: Python 3.14, Flet 1.1.4 (con flet-video), DroneKit 2.9.2, pymavl
 
 ## Modos y estructura
 
-- `python App_flet.py`: vista individual; barra lateral inicialmente oculta. Los tres IconButton intercambian mapa/vídeo y abren/cierran controles y telemetría.
-- `python App_flet.py --fleet`: ventana de flota SITL con selector, tarjetas, mapa y vídeos independientes. Arranca desconectada y en MONITOR.
-- `python App_flet.py --self-check`: diagnóstico de dependencias/recursos sin abrir conexiones ni volar.
+- `uv run safeflight`: vista individual; barra lateral inicialmente oculta. Los tres IconButton intercambian mapa/vídeo y abren/cierran controles y telemetría.
+- `uv run safeflight --fleet`: ventana de flota SITL con selector, tarjetas, mapa y vídeos independientes. Arranca desconectada y en MONITOR.
+- `uv run safeflight --self-check`: diagnóstico de dependencias/recursos sin abrir conexiones ni volar.
 - `scripts/fleet_ui.py`: entrada de laboratorio con flota sintética o web; no sustituye la entrada Windows de producción.
 - `scripts/sitl/console_flight.py`: consola de vuelo solo para SITL (autorización SITL de la app, teclado con pynput); sustituye a los menús de consola antiguos `main.py` y `main_production.py`, que ya no podían volar.
 - `android/`: aplicación Kotlin independiente; no condiciona la consolidación Windows.
@@ -81,7 +81,7 @@ Las conversiones y valores inválidos están en [el contrato MAVLink](../shared/
 
 ## Vídeo y cámaras
 
-Individual: reproductor RTSP nativo (`flet-video`/libmpv, `ui/LiveVideo.py`) con reconexión automática, cambio de perfil/fuente y estado de vídeo por eventos; AR dibujada en un `Canvas` superpuesto. Flota: un reproductor RTSP nativo por tarjeta (`ui/LiveVideo.py`) o, para fuentes `sim:`, imagen SIMULADO de `FleetVideo` con estados de obsolescencia/posible congelación. Dos vídeos sintéticos cambiantes están probados; ello no acredita dos cámaras físicas o dos RTSP reales simultáneos. Una imagen repetida puede ser una escena estática; no demuestra pérdida de red.
+Individual: reproductor RTSP nativo (`flet-video`/libmpv, `src/safeflight/ui/live_video.py`) con reconexión automática, cambio de perfil/fuente y estado de vídeo por eventos; AR dibujada en un `Canvas` superpuesto. Flota: un reproductor RTSP nativo por tarjeta (`src/safeflight/ui/live_video.py`) o, para fuentes `sim:`, imagen SIMULADO de `FleetVideo` con estados de obsolescencia/posible congelación. Dos vídeos sintéticos cambiantes están probados; ello no acredita dos cámaras físicas o dos RTSP reales simultáneos. Una imagen repetida puede ser una escena estática; no demuestra pérdida de red.
 
 La proyección AR de HOME/waypoints es aproximada sin calibración. No convierte el vídeo recibido en fotografía georreferenciada ni ejecuta fotogrametría. El diseño de cámara virtual queda separado en [cámaras y agricultura](CAMARAS_VIRTUALES_Y_AGRICULTURA.md).
 

@@ -8,7 +8,7 @@ clientes presenten los mismos valores ante los mismos mensajes y que ninguno
 muestre como válido un dato desconocido.
 
 La conformidad se comprueba con [`mavlink-test-vectors.json`](mavlink-test-vectors.json),
-generado con pymavlink por [`scripts/generate_mavlink_vectors.py`](../../scripts/generate_mavlink_vectors.py)
+generado con pymavlink por [`scripts/mavlink/generate_mavlink_vectors.py`](../../scripts/mavlink/generate_mavlink_vectors.py)
 y ejecutado por:
 
 * Desktop: [`tests/desktop/test_mavlink_vectors.py`](../../tests/desktop/test_mavlink_vectors.py) (pymavlink).
@@ -52,7 +52,7 @@ Tabla de modos ArduCopter (`custom_mode`): 0 STABILIZE, 1 ACRO, 2 ALT_HOLD, 3 AU
 16 POSHOLD, 17 BRAKE, 18 THROW, 19 AVOID_ADSB, 20 GUIDED_NOGPS, 21 SMART_RTL,
 22 FLOWHOLD, 23 FOLLOW, 24 ZIGZAG, 25 SYSTEMID, 26 AUTOROTATE, 27 AUTO_RTL.
 La prueba `test_mode_table_matches_desktop_dronekit_patch` verifica que la tabla
-usada por el parche de DroneKit en `App_flet.py` coincide con esta.
+usada por el parche de DroneKit en `src/safeflight/app.py` coincide con esta.
 
 Un `COMMAND_ACK` con `MAV_RESULT_ACCEPTED` indica aceptación del comando, **no**
 la finalización de la maniobra.
@@ -78,5 +78,5 @@ la finalización de la maniobra.
 
 SafeFlight Desktop muestra la edad del último heartbeat que proporciona DroneKit
 (`vehicle.last_heartbeat`) con el mismo umbral `telemetry_stale_s`. El monitor propio
-de Desktop que ordena `LAND` tras 15 s sin heartbeat (`models/HeartbeatMonitor.py`)
+de Desktop que ordena `LAND` tras 15 s sin heartbeat (`src/safeflight/link/heartbeat_monitor.py`)
 es comportamiento previo y no se ha modificado.

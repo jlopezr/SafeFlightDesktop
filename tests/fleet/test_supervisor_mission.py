@@ -9,9 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from models.Fleet import Fleet,default_configs
-from models.SupervisorFleetAdapter import SupervisorFleetAdapter,timestamp
-from models.SupervisorMission import SnapshotRejected,read_snapshot_file,validate_mission
+from safeflight.fleet.fleet import Fleet,default_configs
+from safeflight.supervisor.fleet_adapter import SupervisorFleetAdapter,timestamp
+from safeflight.supervisor.mission import SnapshotRejected,read_snapshot_file,validate_mission
 
 FIXTURES=Path(__file__).resolve().parents[1]/'contract_fixtures/safeflight_mission_v1'
 INDEX=json.loads((FIXTURES/'index.json').read_text())
@@ -154,7 +154,7 @@ def test_view_only_snapshot_remains_supported_and_clears_mission_extension(tmp_p
 
 
 def test_flet_file_callback_retains_local_state_and_rejection_message(tmp_path):
-    from ui.FleetApp import FleetApp
+    from safeflight.ui.fleet_app import FleetApp
     a=adapter(tmp_path);ui=object.__new__(FleetApp);ui.adapter=a;ui.fleet=a.fleet
     ui.supervisor_path=SimpleNamespace(value=str(FIXTURES/'planned.json'))
     ui.mission_import_status=SimpleNamespace(value='');ui.page=SimpleNamespace(update=lambda:None)
@@ -174,7 +174,7 @@ def test_flet_file_callback_retains_local_state_and_rejection_message(tmp_path):
 @pytest.mark.parametrize('via_exchange',[False,True],ids=['manual','exchange'])
 def test_actual_flet_controls_stay_disabled_from_local_guard_after_external_state(tmp_path,monkeypatch,name,via_exchange):
     import importlib
-    module=importlib.import_module('ui.FleetApp')
+    module=importlib.import_module('safeflight.ui.fleet_app')
     class Video:
         def __init__(self,*_):pass
         def start(self):return self
@@ -193,8 +193,8 @@ def test_actual_flet_controls_stay_disabled_from_local_guard_after_external_stat
     ui.observation_adapter.clock=lambda:timestamp(d['timestamp'])+.1
     before=local_state(a.fleet)
     if name=='observation':
-        from models.SupervisorExchange import ExchangeReader
-        from models.SupervisorObservation import parse_observation
+        from safeflight.supervisor.exchange import ExchangeReader
+        from safeflight.supervisor.observation import parse_observation
         if via_exchange:
             (tmp_path/'observation.json').write_text(json.dumps(d))
             ui.observation_reader=ExchangeReader(tmp_path,filename='observation.json',document_parser=parse_observation)
@@ -203,7 +203,7 @@ def test_actual_flet_controls_stay_disabled_from_local_guard_after_external_stat
         else:
             ui.observation_adapter.ingest(d)
     elif via_exchange:
-        from models.SupervisorExchange import ExchangeReader
+        from safeflight.supervisor.exchange import ExchangeReader
         from test_supervisor_exchange import sealed
         path=tmp_path/'current.json';path.write_bytes(sealed(d));ui.exchange_reader=ExchangeReader(tmp_path)
         asyncio.run(ui.poll_exchange_once());assert ui.exchange_updates==1

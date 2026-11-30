@@ -113,7 +113,7 @@ def main() -> int:
     px4.write_text(json.dumps(doc, indent=2), encoding="utf-8")
 
     sys.path.insert(0, str(g.ROOT))
-    from models import SitlTrust as trust
+    from safeflight.safety import sitl_trust as trust
     key = os.urandom(32)
     key_file = WORK / "ephemeral-sitl-trust.key"
     key_file.write_text(key.hex(), encoding="ascii")

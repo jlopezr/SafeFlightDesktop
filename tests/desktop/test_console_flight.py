@@ -86,5 +86,5 @@ def test_exit_while_armed_needs_an_explicit_word():
 
 
 def test_checklist_matches_the_app_dialog():
-    source = (ROOT / "App_flet.py").read_text(encoding="utf-8")
+    source = (ROOT / "src/safeflight/app.py").read_text(encoding="utf-8")
     assert all(item in source for item in console.SITL_CHECKLIST)

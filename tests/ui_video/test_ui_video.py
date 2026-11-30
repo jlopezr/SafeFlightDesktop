@@ -21,6 +21,7 @@ def flet_crash_reports() -> set:
     return {p.name for p in CRASH_DIR.glob("Flet-*.ips")} if sys.platform == "darwin" else set()
 
 RUNNER = Path(__file__).with_name("runner.py")
+CRASH_REPORT_WAIT_S = 12
 TIMEOUT_S = 240
 
 pytestmark = pytest.mark.ui_video
@@ -46,8 +47,11 @@ def run_scenario(name, out: Path, env) -> dict:
                 except OSError:
                     pass
             subprocess.run(["docker", "start", "safeflight-rtsp-test"], capture_output=True, timeout=60)
-    time.sleep(3)  # macOS writes a crash report a moment after the process dies
     log_text = log_path.read_text(encoding="utf-8", errors="replace")
+    # macOS writes a crash report some seconds after the client dies (seen > 3 s).
+    deadline = time.monotonic() + CRASH_REPORT_WAIT_S
+    while sys.platform == "darwin" and time.monotonic() < deadline and not (flet_crash_reports() - crashes_before):
+        time.sleep(0.5)
     result_path = out / "result.json"
     assert result_path.exists(), f"{name}: no result.json (exit {proc.returncode})\n{log_text[-3000:]}"
     result = json.loads(result_path.read_text(encoding="utf-8"))

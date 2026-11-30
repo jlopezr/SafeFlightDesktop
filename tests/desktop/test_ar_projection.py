@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from models.ArProjection import (
+from safeflight.video.ar_projection import (
     DEFAULT_CAMERA,
     CameraModel,
     distance_label,

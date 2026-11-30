@@ -5,8 +5,8 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
-from models import CommandGuard as cg
-from ui.FleetApp import FleetApp
+from safeflight.safety import command_guard as cg
+from safeflight.ui.fleet_app import FleetApp
 from test_fleet import pair,authorize,wait
 
 
@@ -116,7 +116,7 @@ def test_airborne_takeoff_request_sends_no_second_takeoff(pair):
 
 def test_wrong_tcp_port_has_bounded_failure_and_does_not_revoke_other(pair):
     from dataclasses import replace
-    from models.IsolatedConnection import Endpoint
+    from safeflight.link.isolated_connection import Endpoint
     from test_fleet import port
     fleet,peers=pair
     authorize(fleet,'drone_02')
@@ -134,7 +134,7 @@ def test_wrong_tcp_port_has_bounded_failure_and_does_not_revoke_other(pair):
 @pytest.mark.parametrize('source,blocked',[(1,False),(2,True)])
 def test_unsupported_message_wire_header_cannot_invent_or_hide_a_sender(pair,source,blocked):
     from pymavlink.dialects.v20 import ardupilotmega as mav
-    from models.IsolatedConnection import packet_source
+    from safeflight.link.isolated_connection import packet_source
     fleet,peers=pair
     a,b=fleet.vehicles.values()
     authorize(fleet,'drone_01');authorize(fleet,'drone_02')

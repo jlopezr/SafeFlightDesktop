@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from models.ConnectionProfiles import (
+from safeflight.config.connection_profiles import (
     ConnectionProfile,
     MavlinkEndpoint,
     ProfileStore,

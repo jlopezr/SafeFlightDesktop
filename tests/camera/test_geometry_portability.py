@@ -7,8 +7,8 @@ from pathlib import Path
 import platform
 import sys
 
-from models.VirtualCamera import EARTH_RADIUS_M, Optics, PoseSample, footprint
-from models.VirtualPhotoAlbum import geometry_matches, read_photo_report
+from safeflight.camera.virtual_camera import EARTH_RADIUS_M, Optics, PoseSample, footprint
+from safeflight.camera.virtual_photo_album import geometry_matches, read_photo_report
 
 ROOT=Path(__file__).resolve().parents[2]
 ALBUM=ROOT/'docs/evaluation/virtual-camera-20261129/orthophoto'

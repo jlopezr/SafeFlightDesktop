@@ -7,16 +7,16 @@ Guía breve para el ejecutor SITL de `Agentic_Drone_Mission_Control`. **El contr
 | Contrato de resultado y recibo | `shared/protocols/sitl-result-contract.md` |
 | Esquema JSON de `result.json` | `shared/schemas/sitl-result.schema.json` |
 | Vector HMAC reproducible | `shared/examples/sitl-receipt.test-vector.json` |
-| Implementación de referencia del recibo | `models/SitlTrust.py` (`make_receipt`); copia mínima en el contrato (`write_receipt`) |
+| Implementación de referencia del recibo | `src/safeflight/safety/sitl_trust.py` (`make_receipt`); copia mínima en el contrato (`write_receipt`) |
 | Contrato de importación de `.plan` | `docs/integration/qgc-plan-compatibility.md` |
-| Comprobador offline (solo biblioteca estándar) | `scripts/check_mission_compat.py` |
+| Comprobador offline (solo biblioteca estándar) | `scripts/mission/check_mission_compat.py` |
 
 Todo se puede usar desde WSL con `python3`, en `/mnt/c/Users/joelm/SafeFlightDesktop-GitHub/`, sin instalar nada.
 
 ## Cómo producir un resultado verificable
 
 1. **Antes de ejecutar**, comprobar el `.plan`:
-   `python3 …/scripts/check_mission_compat.py misión.plan --expect-vehicle ArduRover` (salida `0`).
+   `python3 …/scripts/mission/check_mission_compat.py misión.plan --expect-vehicle ArduRover` (salida `0`).
 2. **Calcular `source_plan_sha256`** sobre los bytes exactos del `.plan` recibido, sin parsearlo ni reformatearlo antes. Si se sube otro contenido, guardarlo en `evidence/executed.plan`, declarar `transformed: true` y su hash en `executed_plan_sha256`. En ese caso Desktop no validará el plan original.
 3. **Ejecutar en SITL** y guardar en `<run_dir>/evidence/` lo que realmente se produjo:
    - la misión leída de vuelta (`mission_readback.json`);
@@ -28,10 +28,10 @@ Todo se puede usar desde WSL con `python3`, en `/mnt/c/Users/joelm/SafeFlightDes
 5. **Escribir `result.json`** con `synthetic: false`, `vehicle.vehicle: "ArduRover"`, `autopilot: "ArduPilot"`, fechas UTC terminadas en `Z` y `run_id` en `[A-Za-z0-9._:-]{1,128}`. Si falla, `verdict: fail` con sus motivos.
 6. **Emitir `result.receipt.json`** con `write_receipt(run_dir, run_id, key)` a partir de los bytes ya escritos de `result.json`. No volver a tocar `result.json`.
 7. **Autocomprobación**, con el mismo `.plan`:
-   `python3 …/scripts/check_mission_compat.py misión.plan --result <run_dir>/result.json --key-file ~/.config/safeflight/sitl-trust.key`
+   `python3 …/scripts/mission/check_mission_compat.py misión.plan --result <run_dir>/result.json --key-file ~/.config/safeflight/sitl-trust.key`
    Debe salir `0` y `[VALIDATED]`. Si sale `2`, el resultado es sintético, no está autenticado o es insuficiente; si sale `1`, algo se ha rechazado. El motivo aparece en pantalla.
 
-Comprobación de compatibilidad HMAC entre plataformas: `python3 …/scripts/check_mission_compat.py --vector` debe dar `OK` en las cinco líneas y el HMAC `d8a301dc…6ad1`, igual que en Windows.
+Comprobación de compatibilidad HMAC entre plataformas: `python3 …/scripts/mission/check_mission_compat.py --vector` debe dar `OK` en las cinco líneas y el HMAC `d8a301dc…6ad1`, igual que en Windows.
 
 ## Rutas de intercambio WSL ↔ Windows
 

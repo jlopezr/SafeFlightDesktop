@@ -1,6 +1,6 @@
 import pytest
 
-from models import VideoStatus as vs
+from safeflight.video import video_status as vs
 
 URL = "rtsp://127.0.0.1:18554/test"
 REFUSED = "tcp: Connection to tcp://127.0.0.1:18555?timeout=0 failed: Connection refused"

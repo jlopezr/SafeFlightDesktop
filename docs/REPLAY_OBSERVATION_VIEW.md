@@ -18,7 +18,7 @@ $exchange = 'C:\Users\joelm\Development\SafeFlightDesktop\exchange\replay-demo'
 New-Item -ItemType Directory -Path $exchange
 icacls $exchange
 $env:TFG_SAFEFLIGHT_EXCHANGE_DIR = $exchange
-& .\.venv\Scripts\python.exe App_flet.py --fleet
+uv run safeflight --fleet
 ```
 
 Se puede usar un EXE de esta revisión con `--fleet` en lugar de Python. Comprobar
@@ -96,7 +96,7 @@ cambiar de sesión; el modelo señala si hubo truncamiento. El rover externo no 
 añade al registro operativo local. Las tarjetas y marcadores mantienen controles
 estables mientras cambian sus valores, para conservar consulta y accesibilidad.
 
-Los dos documentos siguen separados. La [relación de referencia](../models/SupervisorObservation.py)
+Los dos documentos siguen separados. La [relación de referencia](../src/safeflight/supervisor/observation.py)
 enlaza misión, ejecución, vehículo de origen, view_id, SYSID y hash de plan.
 RECORD_ONLY explica una finalización del registro no acreditada por la observación;
 IDENTITY_MISMATCH o CONTRADICTION se muestran sin fusionar ni corregir estados.

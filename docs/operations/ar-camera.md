@@ -1,7 +1,7 @@
 # Realidad aumentada (AR): modelo de cámara y calibración
 
 SafeFlight Desktop dibuja HOME y los puntos de misión sobre el vídeo con un modelo de cámara
-estenopeica (`models/ArProjection.py`):
+estenopeica (`src/safeflight/video/ar_projection.py`):
 
 - desplazamientos este/norte/arriba desde el dron (longitud corregida con cos(latitud));
 - orientación de la cámara = rumbo del vehículo + inclinación del soporte/gimbal;

@@ -16,10 +16,10 @@ Windows, macOS y Linux:
 Set-Location C:\Users\joelm\Development\SafeFlightDesktop\candidate
 git switch main
 uv sync                                  # Python 3.14 + dependencias (grupos dev y build)
-uv run python App_flet.py --self-check
-uv run python App_flet.py
+uv run safeflight --self-check
+uv run safeflight
 # Cerrar la ventana individual antes de abrir flota:
-uv run python App_flet.py --fleet
+uv run safeflight --fleet
 ```
 
 Dependencias en [`pyproject.toml`](pyproject.toml): las de la aplicación y grupos
