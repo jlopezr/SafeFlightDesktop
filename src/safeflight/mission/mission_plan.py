@@ -16,6 +16,7 @@ Pure logic (no Flet), so it can be unit-tested.
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import math
 from dataclasses import dataclass, field
@@ -232,7 +233,7 @@ class MissionPlan:
 
     def length_m(self) -> float:
         pts = self.path() + self.return_leg()[1:]
-        return sum(distance_m(a, b) for a, b in zip(pts, pts[1:]))
+        return sum(distance_m(a, b) for a, b in itertools.pairwise(pts))
 
     def summary(self) -> str:
         vehicle = self.vehicle or "vehículo no soportado"

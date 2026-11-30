@@ -91,6 +91,12 @@ select = [
     "SIM",  # simplifications
     "RUF",  # Ruff-specific
 ]
+# Spanish UI text uses the en dash and the multiplication sign on purpose.
+allowed-confusables = ["–", "×"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests poll with wait(lambda: ...) inside loops; the lambda runs in the same iteration.
+"tests/**" = ["B023"]
 
 [tool.ruff.format]
 quote-style = "double"

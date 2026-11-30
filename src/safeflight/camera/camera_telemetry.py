@@ -243,7 +243,7 @@ def recorded_snapshot(path, expected_sha256, binding, *, at_utc):
         ),
         camera_mount=None,
         capture_ready=False,
-        capture_blockers=problems + ["AGL_NOT_VERIFIED", "CAMERA_MOUNT_NOT_RECORDED"],
+        capture_blockers=[*problems, "AGL_NOT_VERIFIED", "CAMERA_MOUNT_NOT_RECORDED"],
         commands_sent=0,
         execution_authorized=False,
     )

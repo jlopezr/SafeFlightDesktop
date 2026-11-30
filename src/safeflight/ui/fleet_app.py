@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import io
 import os
 from dataclasses import replace
@@ -550,10 +551,9 @@ class FleetApp:
 
     @staticmethod
     def _update_control(control):
-        try:
+        # Not on the page yet: it is sent with the first page update.
+        with contextlib.suppress(Exception):
             control.update()
-        except Exception:  # not on the page yet: it is sent with the first page update
-            pass
 
     def selected(self):
         return self.fleet.vehicles[self.fleet.active_id]
@@ -625,7 +625,7 @@ class FleetApp:
                 lines = photo.label.splitlines()
                 # Identity, data class, observation time and AGL remain visible;
                 # the complete provenance and digest have a separate dialog.
-                self.photo_labels[key].value = "\n".join(lines[:3] + [lines[3].split(" · ")[0]])
+                self.photo_labels[key].value = "\n".join([*lines[:3], lines[3].split(" · ")[0]])
             else:
                 self.photo_labels[
                     key
@@ -826,12 +826,11 @@ class FleetApp:
                         return manager.return_to_launch()
                     if kind == "GUIDED":
                         return manager.set_vehicle_mode("GUIDED")
-                    if kind == "ARM":
-                        if manager.guard.request(cg.ARM):
-                            manager.link.vehicle.armed = True
-                            return manager._wait(
-                                lambda: manager.link.vehicle.armed, 8, s.stop_event.is_set
-                            )
+                    if kind == "ARM" and manager.guard.request(cg.ARM):
+                        manager.link.vehicle.armed = True
+                        return manager._wait(
+                            lambda: manager.link.vehicle.armed, 8, s.stop_event.is_set
+                        )
                     return False
 
             ok = await asyncio.to_thread(execute)

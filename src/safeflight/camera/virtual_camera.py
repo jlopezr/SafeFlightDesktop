@@ -521,16 +521,16 @@ class NadirCamProvider:
                     # No raw service response is copied into public metadata.
                     if re.search(r"\b(?:ReadTimeout|ConnectTimeout|TimeoutError)\b", proc.stderr):
                         raise CaptureTimeout("WMS request exceeded its network timeout")
-                    raise CaptureError("External WMS renderer failed (exit %d)" % proc.returncode)
+                    raise CaptureError(f"External WMS renderer failed (exit {proc.returncode})")
                 corners = re.findall(r"corner_([0-3]): x=([-+\d.eE]+), y=([-+\d.eE]+)", proc.stdout)
                 if len(corners) != 4 or [int(c[0]) for c in corners] != list(range(4)):
                     raise CaptureError(
                         "External renderer did not report four ordered footprint corners"
                     )
-                for (_, x, y), expected in zip(corners, geometry["epsg3857_xy"]):
+                for (_, x, y), expected in zip(corners, geometry["epsg3857_xy"], strict=False):
                     if any(
                         not math.isfinite(float(a)) or abs(float(a) - b) > 0.002
-                        for a, b in zip((x, y), expected)
+                        for a, b in zip((x, y), expected, strict=False)
                     ):
                         raise CaptureError(
                             "External footprint disagrees with independent FRD/NED geometry"

@@ -92,7 +92,7 @@ def test_rover_synthetic_result_is_read():
 
 # -- provenance ----------------------------------------------------------------------------
 def test_flipping_synthetic_to_false_gives_an_untrusted_result(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["synthetic"] = False
     a = sr.load_result(save(), copter)  # Desktop wires no verifier today
     assert a.rejections == [] and not a.provenance_verified
@@ -102,18 +102,18 @@ def test_flipping_synthetic_to_false_gives_an_untrusted_result(case, copter):
 
 
 def test_untrusted_fail_does_not_change_the_mission(case, copter):
-    d, doc, save = case("arducopter_fail")
+    _d, doc, save = case("arducopter_fail")
     doc["synthetic"] = False
     a = sr.load_result(save(), copter)
     assert a.outcome == sr.UNTRUSTED_FAIL and sr.mission_status(copter, a) == mp.PENDING
 
 
 def test_only_trusted_real_results_change_the_mission_status(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["synthetic"] = False
     a = sr.load_result(save(), copter, trusted)
     assert a.outcome == sr.VALIDATED and sr.mission_status(copter, a) == mp.SIM_VALIDATED
-    d, doc, save = case("arducopter_fail")
+    _d, doc, save = case("arducopter_fail")
     doc["synthetic"] = False
     a = sr.load_result(save(), copter, trusted)
     assert a.outcome == sr.FAILED and sr.mission_status(copter, a) == mp.REJECTED
@@ -121,7 +121,11 @@ def test_only_trusted_real_results_change_the_mission_status(case, copter):
 
 def test_verifier_is_not_consulted_for_rejected_or_synthetic_results(case, copter):
     calls = []
-    spy = lambda *args: calls.append(args) or (True, "spy")
+
+    def spy(*args):
+        calls.append(args)
+        return True, "spy"
+
     d, doc, save = case()
     sr.load_result(save(), copter, spy)  # synthetic
     doc["synthetic"] = False
@@ -143,14 +147,14 @@ def test_verifier_is_not_consulted_for_rejected_or_synthetic_results(case, copte
     ],
 )
 def test_only_an_explicit_true_from_the_verifier_counts(case, copter, verifier):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["synthetic"] = False
     a = sr.load_result(save(), copter, verifier)
     assert not a.provenance_verified and a.outcome == sr.UNTRUSTED_PASS
 
 
 def test_verifier_receives_the_exact_result_bytes(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["synthetic"] = False
     path = save()
     seen = {}
@@ -178,7 +182,7 @@ def test_result_of_another_mission_is_rejected():
 
 
 def test_one_byte_change_in_the_plan_breaks_correspondence(case):
-    d, doc, save = case()
+    _d, _doc, save = case()
     edited = COPTER_PLAN.read_bytes().replace(b'"Altitude": 5.0', b'"Altitude": 5.1', 1)
     plan = mp.parse_plan_bytes(edited)
     assert plan.errors == []
@@ -186,20 +190,20 @@ def test_one_byte_change_in_the_plan_breaks_correspondence(case):
 
 
 def test_result_for_another_vehicle_is_rejected(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["vehicle"]["vehicle"] = "ArduRover"
     assert rejected_with(sr.load_result(save(), copter), "es de ArduRover")
 
 
 def test_non_ardupilot_result_is_rejected(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["vehicle"]["autopilot"] = "PX4"
     assert rejected_with(sr.load_result(save(), copter), "Autopiloto")
 
 
 # -- evidence ------------------------------------------------------------------------------
 def test_modified_evidence_is_rejected(case, copter):
-    d, doc, save = case()
+    d, _doc, save = case()
     with open(d / "evidence" / "executor.log", "ab") as f:
         f.write(b"edited\n")
     a = sr.load_result(save(), copter)
@@ -208,7 +212,7 @@ def test_modified_evidence_is_rejected(case, copter):
 
 
 def test_missing_evidence_keeps_the_mission_pending(case, copter):
-    d, doc, save = case()
+    d, _doc, save = case()
     (d / "evidence" / "executor.log").unlink()
     a = sr.load_result(save(), copter)
     assert a.outcome == sr.UNVERIFIED
@@ -216,7 +220,7 @@ def test_missing_evidence_keeps_the_mission_pending(case, copter):
 
 
 def test_result_without_evidence_is_not_verifiable(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["evidence"] = []
     assert sr.load_result(save(), copter).outcome == sr.UNVERIFIED
 
@@ -240,7 +244,7 @@ def test_evidence_without_local_files_is_not_checked(copter):
     ],
 )
 def test_evidence_paths_cannot_leave_the_result_directory(case, copter, path):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["evidence"][0]["path"] = path
     assert sr.load_result(save(), copter).outcome == sr.RESULT_REJECTED
 
@@ -261,7 +265,7 @@ def test_executed_plan_evidence_must_match_declared_hash(case, copter):
 
 # -- transformations ------------------------------------------------------------------------
 def test_transformed_plan_does_not_validate_the_imported_one(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["mission"]["executed_plan_sha256"] = "a" * 64
     doc["mission"]["transformed"] = True
     doc["mission"]["transformations"] = [
@@ -283,7 +287,7 @@ def test_transformed_plan_does_not_validate_the_imported_one(case, copter):
 def test_inconsistent_transformation_declarations_are_rejected(
     case, copter, transformed, executed, transformations
 ):
-    d, doc, save = case()
+    _d, doc, save = case()
     m = doc["mission"]
     m.update(
         transformed=transformed,
@@ -295,31 +299,31 @@ def test_inconsistent_transformation_declarations_are_rejected(
 
 # -- verdict consistency ----------------------------------------------------------------------
 def test_pass_with_failed_criterion_is_rejected(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["criteria"][1]["result"] = "fail"
     assert rejected_with(sr.load_result(save(), copter), "criterios fallidos")
 
 
 def test_pass_on_an_aborted_run_is_rejected(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["execution"].update(status="aborted", failure_reason="Gazebo crashed")
     assert rejected_with(sr.load_result(save(), copter), "contradictorio")
 
 
 def test_fail_without_reason_is_rejected(case, copter):
-    d, doc, save = case("arducopter_fail")
+    _d, doc, save = case("arducopter_fail")
     doc["verdict"]["reasons"] = []
     assert rejected_with(sr.load_result(save(), copter), "motivo")
 
 
 def test_not_completed_run_requires_failure_reason(case, copter):
-    d, doc, save = case("arducopter_fail")
+    _d, doc, save = case("arducopter_fail")
     doc["execution"]["status"] = "timeout"
     assert rejected_with(sr.load_result(save(), copter), "failure_reason")
 
 
 def test_inconclusive_keeps_pending(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["verdict"] = {"result": "inconclusive", "reasons": ["Simulator stalled at WP2"]}
     assert sr.load_result(save(), copter).outcome == sr.UNVERIFIED
 
@@ -328,7 +332,7 @@ def test_inconclusive_keeps_pending(case, copter):
     "criterion", ["mission_readback_match", "all_waypoints_reached", "mission_end_reached"]
 )
 def test_required_criteria_must_pass(case, copter, criterion):
-    d, doc, save = case()
+    _d, doc, save = case()
     doc["synthetic"] = False
     doc["criteria"] = [c for c in doc["criteria"] if c["id"] != criterion]
     a = sr.load_result(save(), copter, trusted)
@@ -337,7 +341,7 @@ def test_required_criteria_must_pass(case, copter, criterion):
 
 
 def test_pass_without_checked_criteria_is_not_enough(case, copter):
-    d, doc, save = case()
+    _d, doc, save = case()
     for c in doc["criteria"]:
         c["result"] = "not_evaluated"
     assert sr.load_result(save(), copter).outcome == sr.UNVERIFIED
@@ -358,7 +362,7 @@ def test_pass_without_checked_criteria_is_not_enough(case, copter):
     ],
 )
 def test_malformed_results_are_rejected(case, copter, mutate):
-    d, doc, save = case()
+    _d, doc, save = case()
     mutate(doc)
     assert sr.load_result(save(), copter).outcome == sr.RESULT_REJECTED
 

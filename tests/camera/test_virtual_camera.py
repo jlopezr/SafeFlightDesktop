@@ -4,6 +4,7 @@ FixtureRunner is only a subprocess test double; it does not validate projection.
 The external tests independently check geographic colour axes in rendered pixels.
 """
 
+import contextlib
 import json
 import math
 import os
@@ -20,7 +21,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from safeflight.camera.virtual_camera import (
+
+from safeflight.camera.virtual_camera import (  # noqa: E402
     CameraBinding,
     CaptureError,
     MapSource,
@@ -85,7 +87,7 @@ class FixtureRunner:
             return SimpleNamespace(
                 returncode=1, stdout="", stderr="requests.exceptions.ReadTimeout"
             )
-        opts = dict(zip(args[2::2], args[3::2]))
+        opts = dict(zip(args[2::2], args[3::2], strict=False))
         width, height = int(opts["--width"]), int(opts["--height"])
         latitude, longitude = float(opts["--lat"]), float(opts["--lon"])
         pose = sample(
@@ -253,7 +255,7 @@ def test_two_concurrent_vehicles_keep_their_own_sidecars_and_hashes(setup_provid
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(provider.capture, (a, b)))
     assert len(runner.calls) == 2 and all(r.state == "OK" for r in results)
-    for pose, result in zip((a, b), results):
+    for pose, result in zip((a, b), results, strict=False):
         d = json.loads(Path(result.metadata_path).read_text())
         assert d["sample"] == asdict(pose)
         assert d["capture_id"] == result.capture_id and d["image_sha256"] == sha256(
@@ -271,7 +273,7 @@ def test_frame_conversion_and_process_are_bounded_without_shell(setup_provider):
     make, runner, _, _ = setup_provider
     assert make().capture(sample(roll_rad=0.1, pitch_rad=-0.2, yaw_rad=math.pi / 2)).state == "OK"
     args, kwargs = runner.calls[0]
-    opts = dict(zip(args[2::2], args[3::2]))
+    opts = dict(zip(args[2::2], args[3::2], strict=False))
     assert float(opts["--roll"]) == pytest.approx(math.degrees(0.1))
     assert float(opts["--pitch"]) == pytest.approx(math.degrees(-0.2))
     assert float(opts["--yaw"]) == pytest.approx(90)
@@ -517,12 +519,10 @@ def test_actual_external_wms_error_and_deadline(external_engine, tmp_path, slow)
             self.send_response(200)
             self.send_header("Content-Type", "application/xml")
             self.end_headers()
-            try:
+            with contextlib.suppress(BrokenPipeError, ConnectionResetError):
                 self.wfile.write(
                     b"<ServiceExceptionReport>Test WMS failure</ServiceExceptionReport>"
                 )
-            except BrokenPipeError, ConnectionResetError:
-                pass
 
         def log_message(self, *_):
             pass

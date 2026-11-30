@@ -25,7 +25,7 @@ class SyntheticPeer(TelemetrySimulator):
     def _drain_incoming(self):
         while True:
             try:
-                data, addr = self.sock.recvfrom(65535)
+                data, _addr = self.sock.recvfrom(65535)
             except BlockingIOError, OSError:
                 return
             messages = self._parser.parse_buffer(data) or []

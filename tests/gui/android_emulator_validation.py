@@ -15,6 +15,7 @@ Results: build/android-evidence/report.json and numbered screenshots.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -26,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "mavlink"))
+
 from mavlink_test_sender import TelemetrySimulator  # noqa: E402
 
 PACKAGE = "org.safeflight.android.debug"
@@ -107,7 +109,7 @@ class Device:
         self.shell("input", "tap", str(x), str(y))
         time.sleep(settle)
 
-    SCREEN_MARKERS = {"Vuelo": "VUELO", "Conexión": "PERFIL ACTIVO", "Misiones": "PENDING"}
+    SCREEN_MARKERS = {"Vuelo": "VUELO", "Conexión": "PERFIL ACTIVO", "Misiones": "PENDING"}  # noqa: RUF012
 
     def go(self, screen, attempts=5):
         """Taps a navigation item until the destination screen is visible."""
@@ -138,7 +140,7 @@ class Device:
     def edit_field(self, label):
         """EditText whose descendant label text equals ``label``."""
         for n in self.nodes():
-            if n.get("class") == "android.widget.EditText":
+            if n.get("class") == "android.widget.EditText":  # noqa: SIM102
                 if any(c.get("text") == label for c in n.iter("node")):
                     return n
         return None
@@ -513,10 +515,8 @@ def main() -> int:
     except Exception as exc:
         results[-1].update(result="FAIL", detail=f"{type(exc).__name__}: {exc}")
         print(f"  FAIL {type(exc).__name__}: {exc}")
-        try:
+        with contextlib.suppress(Exception):
             dev.screenshot(f"{results[-1]['id']}-error.png")
-        except Exception:
-            pass
     finally:
         sim.stop()
     report = {

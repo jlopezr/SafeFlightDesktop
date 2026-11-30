@@ -206,7 +206,7 @@ def test_takeoff_preconditions(env):
 
 
 def test_stale_heartbeat_suspends_and_only_emergency_is_allowed(env):
-    guard, clock, snap, _ = env
+    guard, _clock, snap, _ = env
     authorize(guard)
     snap.armed = True
     snap.heartbeat_age_s = 3.0

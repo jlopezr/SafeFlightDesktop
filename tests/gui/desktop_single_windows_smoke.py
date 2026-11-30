@@ -2,6 +2,7 @@
 """Open/close a built single-vehicle Windows UI without connecting or flying."""
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -71,10 +72,8 @@ def run(executable, output):
         finally:
             if process and process.poll() is None:
                 if window:
-                    try:
+                    with contextlib.suppress(Exception):
                         window.close()
-                    except Exception:
-                        pass
                 process.terminate()
                 process.wait(10)
             (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")

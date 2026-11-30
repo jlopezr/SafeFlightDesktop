@@ -21,6 +21,7 @@ necesita permiso de Accesibilidad (Ajustes > Privacidad y seguridad).
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import sys
 import threading
@@ -31,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
 
 from safeflight.link.drone_manager import DroneManager  # noqa: E402
 from safeflight.safety import command_guard as cg  # noqa: E402
@@ -74,10 +76,8 @@ def status_line(manager: DroneManager) -> str:
     snap = manager.snapshot()
     vehicle = manager.link.vehicle if manager.link else None
     alt = None
-    try:
+    with contextlib.suppress(Exception):
         alt = vehicle.location.global_relative_frame.alt if vehicle else None
-    except Exception:
-        pass
     age = f"{snap.heartbeat_age_s:.1f} s" if snap.heartbeat_age_s is not None else "—"
     alt_text = f"{alt:.1f} m" if alt is not None else "—"
     armed = "ARMADO" if snap.armed else "desarmado" if snap.armed is False else "armado desconocido"
@@ -271,9 +271,8 @@ def menu(
             manager.stop_active_controller()
             manager.guard.revoke("Revocada por el operador")
             say("Sesión revocada: solo monitorización.")
-        elif choice == "0":
-            if exit_allowed(manager, ask, say):
-                return
+        elif choice == "0" and exit_allowed(manager, ask, say):
+            return
 
 
 def exit_allowed(
@@ -292,7 +291,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     )
     parser.add_argument(
         "--connect",
-        default=os.getenv("SIM_conn_str") or "udpin:0.0.0.0:14560",
+        default=os.getenv("SIM_conn_str") or "udpin:0.0.0.0:14560",  # noqa: SIM112
         help="cadena MAVLink del SITL (por defecto SIM_conn_str o udpin:0.0.0.0:14560)",
     )
     args = parser.parse_args(list(argv) if argv is not None else None)

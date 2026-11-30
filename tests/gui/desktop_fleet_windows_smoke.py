@@ -6,6 +6,7 @@ fresh configuration and observes native controls, screenshots and station logs.
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -98,7 +99,7 @@ def run(executable, output, source=None):
             # resources must come from the distribution, configuration from env.
             command = [str(executable)] if executable else [sys.executable, "-B", str(source)]
             process = subprocess.Popen(
-                command + ["--fleet"], cwd=output, env=env, stdout=console, stderr=console
+                [*command, "--fleet"], cwd=output, env=env, stdout=console, stderr=console
             )
 
             def rendered():
@@ -126,10 +127,8 @@ def run(executable, output, source=None):
                 if win32gui.IsIconic(hwnd):
                     win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
                 win32gui.ShowWindow(hwnd, win32con.SW_MAXIMIZE)
-                try:
+                with contextlib.suppress(Exception):
                     win32gui.SetForegroundWindow(hwnd)
-                except Exception:
-                    pass
                 window.set_focus()
                 if win32gui.GetForegroundWindow() != hwnd:
                     Desktop(backend="win32").window(handle=hwnd).set_focus()
@@ -138,10 +137,8 @@ def run(executable, output, source=None):
             report["window_before_restore"] = native_state()
             win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
             win32gui.ShowWindow(hwnd, win32con.SW_MAXIMIZE)
-            try:
+            with contextlib.suppress(Exception):
                 win32gui.SetForegroundWindow(hwnd)
-            except Exception:
-                pass
             time.sleep(1)
             report["window_after_restore"] = native_state()
             restore()

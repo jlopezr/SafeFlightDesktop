@@ -106,7 +106,7 @@ def geometry_matches(actual, expected):
         return (
             isinstance(actual, (list, tuple))
             and len(actual) == len(expected)
-            and all(geometry_matches(a, b) for a, b in zip(actual, expected))
+            and all(geometry_matches(a, b) for a, b in zip(actual, expected, strict=False))
         )
     return type(actual) is type(expected) and actual == expected
 
@@ -142,7 +142,7 @@ def read_photo_report(
         raise ValueError("Lista de fotografías/muestras inválida")
     prepared, capture_ids, systems = {}, set(), set()
     now = now or datetime.now(UTC)
-    for row, raw_sample in zip(rows, samples):
+    for row, raw_sample in zip(rows, samples, strict=False):
         sample = PoseSample(**raw_sample)
         key, system, capture = row["vehicle_id"], sample.system_id, row["capture_id"]
         if (

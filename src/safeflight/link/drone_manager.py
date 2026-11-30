@@ -83,9 +83,9 @@ class DroneManager:
         if connection_string:
             conn_str = connection_string
         elif mode == "SIM":
-            conn_str = os.getenv("SIM_conn_str") or "udpin:0.0.0.0:14560"
+            conn_str = os.getenv("SIM_conn_str") or "udpin:0.0.0.0:14560"  # noqa: SIM112
         elif mode == "REAL":
-            conn_str = os.getenv("REAL_conn_str") or "udpin:0.0.0.0:14560"
+            conn_str = os.getenv("REAL_conn_str") or "udpin:0.0.0.0:14560"  # noqa: SIM112
         else:
             print(f"ERROR: Modo desconocido '{mode}'. Usa 'SIM' o 'REAL'.")
             return False
@@ -154,7 +154,7 @@ class DroneManager:
         senders = list(getattr(master, "addresses", None) or ()) + list(
             getattr(master, "clients", None) or ()
         )
-        for address in senders + [getattr(master, "last_address", None)]:
+        for address in [*senders, getattr(master, "last_address", None)]:
             if isinstance(address, tuple) and address:
                 self.sim_evidence.source_hosts.add(str(address[0]))
         if (
@@ -584,7 +584,7 @@ class DroneManager:
         if self.current_mode == self.MODE_MANUAL_KEYBOARD:
             if self.kb_controller and self.kb_controller.is_active:
                 self.kb_controller.update()
-        elif self.current_mode == self.MODE_FOLLOW_TRAJECTORY:
+        elif self.current_mode == self.MODE_FOLLOW_TRAJECTORY:  # noqa: SIM102
             if self.trajectory_controller and self.trajectory_controller.is_active:
                 self.trajectory_controller.update()
                 if getattr(self.trajectory_controller, "finished", False):
@@ -608,6 +608,6 @@ class DroneManager:
             self.kb_controller.speed = speed
         if self.trajectory_controller:
             self.trajectory_controller.set_speed(speed)
-            if self.trajectory_controller.is_active and self._applied_speed_mps != float(speed):
+            if self.trajectory_controller.is_active and self._applied_speed_mps != float(speed):  # noqa: SIM102
                 if not self.apply_navigation_speed(speed):
                     self.trajectory_controller.stop()

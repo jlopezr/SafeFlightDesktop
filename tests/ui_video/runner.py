@@ -291,7 +291,9 @@ def run_fleet(run: Run) -> None:
         keep_visible(page, 1100, 1000)  # tall enough for drone_02's card
 
         def video_line(key):
-            return next((l for l in ui.labels[key].value.split("\n") if l.startswith("Vídeo")), "")
+            return next(
+                (line for line in ui.labels[key].value.split("\n") if line.startswith("Vídeo")), ""
+            )
 
         def live_state(key):
             live = ui.live.get(key)

@@ -313,6 +313,7 @@ def validate_mission(snapshot, now):
                 next(w for w in snapshot["vehicles"] if w["vehicle_id"] == v["vehicle_id"])
                 for v in m["vehicles"]
             ],
+            strict=False,
         ):
             key = vehicle["vehicle_id"]
             _need(

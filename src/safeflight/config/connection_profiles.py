@@ -294,7 +294,7 @@ def validate_profile(profile: ConnectionProfile) -> None:
             errors.append("mavlink.serial_device is required for serial transport")
         if m.baud_rate not in (9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600, 1500000):
             errors.append("mavlink.baud_rate is not a standard rate")
-    elif m.transport == "custom":
+    elif m.transport == "custom":  # noqa: SIM102
         if not m.connection_string or any(c in m.connection_string for c in _CONTROL_CHARS):
             errors.append("mavlink.connection_string is required for custom transport")
 

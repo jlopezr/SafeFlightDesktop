@@ -18,7 +18,10 @@ from safeflight.ui.fleet_app import FleetApp
 @pytest.mark.parametrize("second_sysid", [1, 2])
 def test_actual_dronekit_multi_sender_never_fans_out_flight_commands(second_sysid):
     encoder = mav.MAVLink(None, srcSystem=1, srcComponent=1)
-    frame = lambda message: message.pack(encoder)
+
+    def frame(message):
+        return message.pack(encoder)
+
     heartbeat = frame(encoder.heartbeat_encode(2, 3, 1, 4, 3, 3))
     master = mavudpin_multi(f"127.0.0.1:{port()}")
     guard = cg.CommandGuard(log=lambda *_: None)

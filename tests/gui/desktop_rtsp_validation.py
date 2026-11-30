@@ -45,7 +45,7 @@ RTSP_URL = "rtsp://127.0.0.1:18554/test"
 LIVE_LABELS = ("● EN DIRECTO", "● CAMERA LIVE")
 LOST_LABELS = ("● SIN SEÑAL", "● SIGNAL LOST")
 # With the server stopped the current build reports the refused connection as a reception error.
-OUTAGE_LABELS = LOST_LABELS + ("● ERROR DE RECEPCIÓN",)
+OUTAGE_LABELS = (*LOST_LABELS, "● ERROR DE RECEPCIÓN")
 # MAV_CMD 511/512/519/520 are read-only requests (message interval / capabilities) that
 # CommandGuard allows; DroneKit repeats 520 while the synthetic sender does not answer it.
 READ_ONLY_COMMANDS = {
@@ -106,7 +106,7 @@ def launch_app():
         "SAFEFLIGHT_LOG_DIR": str(g.LOG_DIR),
         "PYTHONIOENCODING": "utf-8",
     }
-    console = open(g.WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")
+    console = open(g.WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")  # noqa: SIM115
     proc = subprocess.Popen(
         [sys.executable, str(g.EXE)],
         cwd=g.EXE.parent,

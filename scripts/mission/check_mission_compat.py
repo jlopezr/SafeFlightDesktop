@@ -20,12 +20,14 @@ rejected or the vector does not reproduce.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+
 
 from safeflight.mission import mission_plan as mp  # noqa: E402
 from safeflight.mission import sitl_result as sr  # noqa: E402
@@ -100,10 +102,8 @@ def check_vector():
 def main(argv=None) -> int:
     # Messages contain non-ASCII text ("→", accents): never crash on a legacy console code page.
     for stream in (sys.stdout, sys.stderr):
-        try:
+        with contextlib.suppress(AttributeError, ValueError):
             stream.reconfigure(errors="replace")
-        except AttributeError, ValueError:
-            pass
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

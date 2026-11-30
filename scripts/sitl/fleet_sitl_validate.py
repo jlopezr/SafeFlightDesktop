@@ -14,8 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from safeflight.fleet.fleet import Fleet, default_configs
-from safeflight.safety import command_guard as cg
+from safeflight.fleet.fleet import Fleet, default_configs  # noqa: E402
+from safeflight.safety import command_guard as cg  # noqa: E402
 
 OUT = ROOT / "build" / "fleet-sitl" / "validation.json"
 results = []

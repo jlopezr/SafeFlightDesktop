@@ -28,6 +28,7 @@ Examples::
 from __future__ import annotations
 
 import argparse
+import contextlib
 import math
 import socket
 import sys
@@ -43,10 +44,8 @@ class _UdpWriter:
         self.target = target
 
     def write(self, data: bytes) -> None:
-        try:
+        with contextlib.suppress(OSError):
             self.sock.sendto(data, self.target)
-        except OSError:
-            pass
 
 
 class TelemetrySimulator:
@@ -57,11 +56,11 @@ class TelemetrySimulator:
         host: str,
         port: int,
         rate_hz: float = 4.0,
-        drop_after: float = None,
+        drop_after: float | None = None,
         drop_for: float = 0.0,
         armed: bool = False,
         custom_mode: int = 0,
-        serve_port: int = None,
+        serve_port: int | None = None,
     ):
         # In serve mode the target is unknown until a GCS sends a datagram.
         self.target = (host, port) if serve_port is None else None

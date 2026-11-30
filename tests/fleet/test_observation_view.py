@@ -217,7 +217,7 @@ def test_marker_coordinates_match_document_not_operational_vehicle(tmp_path):
     d = document()
     ui.observation_adapter.ingest(d)
     ui.render_observations()
-    for marker, item in zip(ui.observation_markers.markers, d["vehicles"]):
+    for marker, item in zip(ui.observation_markers.markers, d["vehicles"], strict=False):
         assert (
             marker.coordinates.latitude == item["position"]["lat"]
             and marker.coordinates.longitude == item["position"]["lon"]
@@ -240,8 +240,8 @@ def test_age_refresh_reuses_cards_and_marker_controls(tmp_path):
     markers = list(ui.observation_markers.markers)
     clock[0] += 6
     ui.render_observations()
-    assert all(a is b for a, b in zip(cards, ui.observation_cards.controls))
-    assert all(a is b for a, b in zip(markers, ui.observation_markers.markers))
+    assert all(a is b for a, b in zip(cards, ui.observation_cards.controls, strict=False))
+    assert all(a is b for a, b in zip(markers, ui.observation_markers.markers, strict=False))
     assert all(m.content.bgcolor == "#64748b" for m in markers)
 
 

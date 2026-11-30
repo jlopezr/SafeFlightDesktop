@@ -76,7 +76,7 @@ def test_historical_real_sitl_sources_are_pinned_and_remain_replay(monkeypatch):
     )
     rows = replay_registry(FIXTURE / "registry.json", REGISTRY_SHA, at_utc="2026-11-28T14:44:20Z")
     expected = [(-35.3633485, 149.1650911), (-35.3632603, 149.1654011)]
-    for i, (r, coords) in enumerate(zip(rows, expected), 1):
+    for i, (r, coords) in enumerate(zip(rows, expected, strict=False), 1):
         assert r["system_id"] == i and r["vehicle_id"] == f"drone_0{i}"
         p = r["position"]["value"]
         assert (p["latitude_deg"], p["longitude_deg"]) == coords
@@ -163,7 +163,7 @@ def test_stale_at_replay_cut_does_not_reuse_last_known_values(tmp_path):
 
 def test_digest_mismatch_and_bad_crc_and_truncation_rejected(tmp_path):
     p = tmp_path / "pose.tlog"
-    digest = fixture(p)
+    fixture(p)
     with pytest.raises(CaptureError, match="pinned"):
         snapshot(p, "0" * 64)
     raw = bytearray(p.read_bytes())

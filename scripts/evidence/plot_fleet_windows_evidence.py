@@ -29,7 +29,7 @@ def main():
         ]
         origin = telemetry[0]["detail"]["position"]
 
-        def xy(lat, lon):
+        def xy(lat, lon, origin=origin):
             return (
                 (lon - origin["lon"]) * 111319.5 * math.cos(math.radians(origin["lat"])),
                 (lat - origin["lat"]) * 111319.5,
@@ -41,13 +41,17 @@ def main():
             if e["event"] == "TRAJECTORY" and len(e["detail"]["points"]) == 3
         )
         planned = [(0, 0)] + [xy(p["x"], p["y"]) for p in points]
-        axes[row, 0].plot(*zip(*planned), "k--o", label="Ruta asignada en GUI", linewidth=1)
+        axes[row, 0].plot(
+            *zip(*planned, strict=False), "k--o", label="Ruta asignada en GUI", linewidth=1
+        )
         for n, p in enumerate(planned[1:], 1):
             axes[row, 0].annotate(str(n), p, xytext=(4, 5), textcoords="offset points")
         coordinates = [
             xy(e["detail"]["position"]["lat"], e["detail"]["position"]["lon"]) for e in telemetry
         ]
-        axes[row, 0].plot(*zip(*coordinates), label="Posición MAVLink observada", color="#0369a1")
+        axes[row, 0].plot(
+            *zip(*coordinates, strict=False), label="Posición MAVLink observada", color="#0369a1"
+        )
         axes[row, 0].set(
             title=f"{key} · trayectoria",
             xlabel="Este relativo (m)",
@@ -60,12 +64,14 @@ def main():
         axes[row, 1].plot(elapsed, altitude, color="#7e22ce", label="Altitud relativa observada")
         rtl = [
             (t, a)
-            for t, a, e in zip(elapsed, altitude, telemetry)
+            for t, a, e in zip(elapsed, altitude, telemetry, strict=False)
             if e["detail"]["snapshot"]["mode"] == "RTL"
         ]
         if rtl:
             axes[row, 1].plot(
-                *zip(*rtl), color="#c2410c", label="RTL: parámetros previos del autopiloto"
+                *zip(*rtl, strict=False),
+                color="#c2410c",
+                label="RTL: parámetros previos del autopiloto",
             )
         axes[row, 1].set(
             title=f"{key} · altitud",

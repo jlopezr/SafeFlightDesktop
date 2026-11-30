@@ -175,8 +175,8 @@ def project(
         return None
     reason = accuracy(camera, attitude)
     return Projection(
-        x=int(round(x)),
-        y=int(round(y)),
+        x=round(x),
+        y=round(y),
         distance_m=math.sqrt(ground**2 + up**2),
         ground_m=ground,
         depression_deg=math.degrees(math.atan2(-up, ground)),

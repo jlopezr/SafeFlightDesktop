@@ -6,6 +6,7 @@ Screenshots require ownership of the foreground before and after capture.
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -165,10 +166,8 @@ def run(
     def foreground():
         hwnd = window.handle
         win32gui.ShowWindow(hwnd, win32con.SW_MAXIMIZE)
-        try:
+        with contextlib.suppress(Exception):
             win32gui.SetForegroundWindow(hwnd)
-        except Exception:
-            pass
         window.set_focus()
         wait(lambda: win32gui.GetForegroundWindow() == hwnd, 5)
 
@@ -224,7 +223,7 @@ def run(
                 else [sys.executable, "-B", str(source.resolve())]
             )
             process = subprocess.Popen(
-                command + ["--fleet"], cwd=output, env=env, stdout=log, stderr=log
+                [*command, "--fleet"], cwd=output, env=env, stdout=log, stderr=log
             )
             (output / "application-process.json").write_text(
                 json.dumps(dict(pid=process.pid, command=command, started_at=time.time())),
@@ -325,10 +324,8 @@ def run(
                     outer = window.rectangle()
                     for c in window.descendants():
                         values = [c.window_text()]
-                        try:
+                        with contextlib.suppress(Exception):
                             values.append(c.iface_value.CurrentValue)
-                        except Exception:
-                            pass
                         if not any(
                             isinstance(v, str)
                             and v.startswith(
@@ -567,10 +564,8 @@ def run(
                     outer = window.rectangle()
                     for control in window.descendants():
                         values = [control.window_text()]
-                        try:
+                        with contextlib.suppress(Exception):
                             values.append(control.iface_value.CurrentValue)
-                        except Exception:
-                            pass
                         if any(isinstance(t, str) and "RUN_END" in t for t in values):
                             bounds = control.rectangle()
                             if bounds.top >= outer.top + 200 and bounds.bottom <= outer.bottom - 25:
@@ -669,16 +664,12 @@ def run(
         except Exception as exc:
             report["error"] = type(exc).__name__ + ": " + str(exc)
             if window:
-                try:
+                with contextlib.suppress(Exception):
                     (output / "controls.json").write_text(
                         json.dumps(texts(), ensure_ascii=False, indent=2), encoding="utf-8"
                     )
-                except Exception:
-                    pass
-                try:
+                with contextlib.suppress(Exception):
                     shot("failure-state")
-                except Exception:
-                    pass
             raise
         finally:
             if process and process.poll() is None:

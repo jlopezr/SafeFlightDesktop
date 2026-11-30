@@ -7,6 +7,7 @@ Stops only the owned demo containers on exit. This is not a hardware test.
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -153,10 +154,8 @@ def experiment(case, work):
             def samples():
                 rows = []
                 for line in (work / "observer.jsonl").read_text().splitlines():
-                    try:
+                    with contextlib.suppress(ValueError):
                         rows.append(json.loads(line))
-                    except ValueError:
-                        pass
                 return rows
 
             def outcome():

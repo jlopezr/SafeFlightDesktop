@@ -23,7 +23,7 @@ from urllib.parse import parse_qs, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from safeflight.camera.virtual_camera import (
+from safeflight.camera.virtual_camera import (  # noqa: E402
     EARTH_RADIUS_M,
     CameraBinding,
     MapSource,
@@ -174,7 +174,7 @@ def main():
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     cards = []
-    for sample, result in zip(used_samples, results):
+    for sample, result in zip(used_samples, results, strict=False):
         title = html.escape(
             f"{sample['vehicle_id']} · SYSID {sample['system_id']} · {sample['source_kind']} · {result['state']}"
         )

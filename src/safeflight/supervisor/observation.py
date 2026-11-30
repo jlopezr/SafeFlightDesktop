@@ -77,7 +77,7 @@ def check_replay_clock(doc):
             raise ValueError("vehicle set differs")
         if not isinstance(c["meaning"], str) or len(c["meaning"]) > 1000:
             raise ValueError("meaning")
-        for item, vid in zip(doc["vehicles"], ids):
+        for item, vid in zip(doc["vehicles"], ids, strict=False):
             ev = c["vehicles_event_utc"][vid]
             t = timestamp(ev)
             if t > event + 1e-6 or t < eo - 3:
@@ -179,7 +179,7 @@ def validate_observation_view(doc):
         )
         ids = set()
         systems = set()
-        for item, e in zip(doc["vehicles"], ext["vehicles"]):
+        for item, e in zip(doc["vehicles"], ext["vehicles"], strict=False):
             need(item["vehicle_id"] == e["view_id"], "VEHICLE_ORDER")
             need(
                 item["state"] in ("NOT_STARTED", "RUNNING", "COMPLETED", "UNKNOWN")
@@ -254,7 +254,7 @@ def recorded_observation_inputs(path, trusted_sha256, *, now_utc):
     if ext["source_class"] == "LIVE":
         raise CaptureError("A pinned file cannot accredit LIVE reception")
     result = []
-    for item, e in zip(doc["vehicles"], ext["vehicles"]):
+    for item, e in zip(doc["vehicles"], ext["vehicles"], strict=False):
         age = timestamp(now_utc) - timestamp(item["timestamp"])
         classes = e["field_classes"]
         if age < -30:
@@ -343,7 +343,8 @@ def document_relation(current: dict, observation: dict) -> dict:
         out["reason"] = "different mission or execution: show them apart, never joined"
         return out
     observed = {
-        e["vehicle_id"]: (e, item) for e, item in zip(ext["vehicles"], observation["vehicles"])
+        e["vehicle_id"]: (e, item)
+        for e, item in zip(ext["vehicles"], observation["vehicles"], strict=False)
     }
     problems = []
     for rv in m["vehicles"]:

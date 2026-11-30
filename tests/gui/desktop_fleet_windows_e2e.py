@@ -8,7 +8,9 @@ Telemetry/logs are read-only evidence. --prepare-only never authorises or flies.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -370,7 +372,7 @@ class Run:
                 )
                 return len(actual) == 3 and all(
                     abs(a["x"] - b["x"]) < 1e-7 and abs(a["y"] - b["y"]) < 1e-7 and a["z"] == b["z"]
-                    for a, b in zip(actual, points)
+                    for a, b in zip(actual, points, strict=False)
                 )
 
             self.wait(saved, 8)
@@ -561,7 +563,7 @@ class Run:
             metrics = dict(
                 telemetry_samples=len(telemetry),
                 max_altitude_m=max((p["alt"] for p in points if p["alt"] is not None), default=0),
-                approximate_distance_m=sum(distance(a, b) for a, b in zip(points, points[1:])),
+                approximate_distance_m=sum(distance(a, b) for a, b in itertools.pairwise(points)),
                 armed_first_seen=armed[0]["time"] if armed else None,
                 armed_last_seen=armed[-1]["time"] if armed else None,
                 connection_ids=sorted({e["connection_id"] for e in telemetry}),
@@ -655,10 +657,8 @@ class Run:
             self.report["completed"] = False
             self.flush()
             if self.win:
-                try:
+                with contextlib.suppress(Exception):
                     self.capture("failure")
-                except Exception:
-                    pass
             # Never terminate an armed host or silently report flight success.
             # Preserve the UI/links for explicit operator recovery if needed.
             if (

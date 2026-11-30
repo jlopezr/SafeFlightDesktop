@@ -18,10 +18,10 @@ ALBUM = ROOT / "docs/evaluation/virtual-camera-20261129/orthophoto"
 def numeric_leaves(value, path=()):
     if isinstance(value, dict):
         for key, item in value.items():
-            yield from numeric_leaves(item, path + (key,))
+            yield from numeric_leaves(item, (*path, key))
     elif isinstance(value, (list, tuple)):
         for key, item in enumerate(value):
-            yield from numeric_leaves(item, path + (key,))
+            yield from numeric_leaves(item, (*path, key))
     elif type(value) in (int, float):
         yield path, value
 

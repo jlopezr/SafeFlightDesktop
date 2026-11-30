@@ -20,11 +20,11 @@ args = parser.parse_args()
 if args.config:
     os.environ["SAFEFLIGHT_CONFIG_DIR"] = str(args.config.resolve())
     os.environ["SAFEFLIGHT_LOG_DIR"] = str(args.config.resolve() / "logs")
-import flet as ft
+import flet as ft  # noqa: E402
 
-from safeflight.fleet.fleet import Fleet, VehicleConfig
-from safeflight.link.isolated_connection import Endpoint
-from safeflight.ui.fleet_app import FleetApp
+from safeflight.fleet.fleet import Fleet, VehicleConfig  # noqa: E402
+from safeflight.link.isolated_connection import Endpoint  # noqa: E402
+from safeflight.ui.fleet_app import FleetApp  # noqa: E402
 
 fleet = None
 if args.synthetic:

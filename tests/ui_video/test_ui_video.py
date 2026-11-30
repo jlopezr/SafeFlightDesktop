@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import signal
@@ -47,10 +48,8 @@ def run_scenario(name, out: Path, env) -> dict:
             proc.wait()
         finally:
             for pid in flet_client_pids() - before:  # a client left behind by this run
-                try:
+                with contextlib.suppress(OSError):
                     os.kill(pid, signal.SIGTERM)
-                except OSError:
-                    pass
             subprocess.run(
                 ["docker", "start", "safeflight-rtsp-test"], capture_output=True, timeout=60
             )

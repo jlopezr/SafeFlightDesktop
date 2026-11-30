@@ -1,6 +1,7 @@
 """Native Windows regression for the three single-view icon controls; never connects MAVLink."""
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -84,10 +85,8 @@ def run(executable, output, source=None):
         if win32gui.IsIconic(hwnd):
             win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
         win32gui.ShowWindow(hwnd, win32con.SW_MAXIMIZE)
-        try:
+        with contextlib.suppress(Exception):
             win32gui.SetForegroundWindow(hwnd)
-        except Exception:
-            pass
         window.set_focus()
         if win32gui.GetForegroundWindow() != hwnd:
             Desktop(backend="win32").window(handle=hwnd).set_focus()
@@ -256,10 +255,8 @@ def run(executable, output, source=None):
                     if c.window_text()
                 ]
             if window:
-                try:
+                with contextlib.suppress(Exception):
                     shot("failure")
-                except Exception:
-                    pass
             raise
         finally:
             if process and process.poll() is None and window:

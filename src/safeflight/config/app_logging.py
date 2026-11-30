@@ -9,6 +9,7 @@ Windows console build keeps its current behaviour.
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import threading
 import time
@@ -28,10 +29,8 @@ class _TeeStream:
 
     def write(self, text: str) -> int:
         if self._original is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._original.write(text)
-            except Exception:
-                pass
         with self._lock:
             try:
                 self._log_file.write(text)
@@ -43,15 +42,10 @@ class _TeeStream:
 
     def flush(self) -> None:
         if self._original is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._original.flush()
-            except Exception:
-                pass
-        with self._lock:
-            try:
-                self._log_file.flush()
-            except Exception:
-                pass
+        with self._lock, contextlib.suppress(Exception):
+            self._log_file.flush()
 
     def isatty(self) -> bool:
         return bool(
@@ -76,7 +70,7 @@ def start_session_log(log_dir: Path | None = None) -> Path | None:
         directory.mkdir(parents=True, exist_ok=True)
         _prune_old_logs(directory)
         path = directory / f"safeflight-{time.strftime('%Y%m%d-%H%M%S')}.log"
-        log_file = open(path, "a", encoding="utf-8", buffering=1)
+        log_file = open(path, "a", encoding="utf-8", buffering=1)  # noqa: SIM115
     except OSError:
         return None
     lock = threading.Lock()
@@ -94,7 +88,5 @@ def active_log_path() -> Path | None:
 def _prune_old_logs(directory: Path) -> None:
     logs = sorted(directory.glob("safeflight-*.log"))
     for old in logs[: max(0, len(logs) - (MAX_SESSION_LOGS - 1))]:
-        try:
+        with contextlib.suppress(OSError):
             old.unlink()
-        except OSError:
-            pass

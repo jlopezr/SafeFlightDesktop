@@ -41,7 +41,7 @@ def authorize(fleet, key):
 
 
 def test_two_telemetry_and_selection_and_individual_disconnect(pair):
-    fleet, peers = pair
+    fleet, _peers = pair
     a, b = fleet.vehicles.values()
     assert a.manager.snapshot().system_id == 1
     assert b.manager.snapshot().system_id == 2
@@ -61,7 +61,7 @@ def test_two_telemetry_and_selection_and_individual_disconnect(pair):
 
 def test_wire_isolation_wrong_target_broadcast_and_delayed_permit(pair):
     fleet, peers = pair
-    a, b = fleet.vehicles.values()
+    a, _b = fleet.vehicles.values()
     authorize(fleet, "drone_01")
     factory = a.manager.link.vehicle.message_factory
 

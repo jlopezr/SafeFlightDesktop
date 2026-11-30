@@ -416,7 +416,7 @@ def _candidate_jdks() -> list[Path]:
     plat = host_platform()
     if plat == "windows":
         for base in (
-            os.environ.get("ProgramFiles", r"C:\Program Files"),
+            os.environ.get("ProgramFiles", r"C:\Program Files"),  # noqa: SIM112
             os.environ.get("LOCALAPPDATA", ""),
         ):
             if base:

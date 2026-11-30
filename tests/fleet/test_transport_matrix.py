@@ -111,7 +111,7 @@ def test_selector_change_after_dispatch_cannot_retarget_or_change_altitude(pair,
 
 def test_one_telemetry_loss_stops_its_path_and_other_keeps_sending_positions(pair):
     fleet, peers = pair
-    for key, s in fleet.vehicles.items():
+    for key in fleet.vehicles:
         authorize(fleet, key)
         peers[int(key[-1]) - 1].armed = True
     assert wait(lambda: all(s.manager.snapshot().armed for s in fleet.vehicles.values()))
@@ -172,7 +172,7 @@ def test_wrong_tcp_port_has_bounded_failure_and_does_not_revoke_other(pair):
 
     from safeflight.link.isolated_connection import Endpoint
 
-    fleet, peers = pair
+    fleet, _peers = pair
     authorize(fleet, "drone_02")
     a, b = fleet.vehicles.values()
     token = b.connection_id

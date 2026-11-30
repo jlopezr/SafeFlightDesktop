@@ -67,7 +67,7 @@ def write_receipt(d, receipt):
 
 # 1. authentic result, correct key --------------------------------------------------------
 def test_authentic_result_with_correct_key_validates(run, copter, key):
-    d, sign, doc = run
+    d, _sign, _doc = run
     a = check(d / "result.json", copter, key)
     assert a.provenance_verified and "recibo HMAC válido" in a.provenance_note
     assert a.outcome == sr.VALIDATED
@@ -88,14 +88,14 @@ def test_authentic_failing_result_rejects_the_mission(tmp_path, copter, key):
 
 # 2. wrong key ---------------------------------------------------------------------------------
 def test_wrong_key_is_not_verified(run, copter):
-    d, sign, doc = run
+    d, _sign, _doc = run
     a = check(d / "result.json", copter, os.urandom(32))
     assert not a.provenance_verified and "otra clave" in a.provenance_note
     assert a.outcome == sr.UNTRUSTED_PASS and sr.mission_status(copter, a) == mp.PENDING
 
 
 def test_forged_key_id_with_wrong_key_still_fails_hmac(run, copter, key):
-    d, sign, doc = run
+    d, _sign, doc = run
     other = os.urandom(32)
     r = st.make_receipt(other, doc["run_id"], (d / "result.json").read_bytes())
     r["key_id"] = st.key_id(key)  # pretend it was made with the trusted key
@@ -114,7 +114,7 @@ def test_forged_key_id_with_wrong_key_still_fails_hmac(run, copter, key):
     ],
 )
 def test_modified_result_is_not_verified(run, copter, key, edit):
-    d, sign, doc = run
+    d, _sign, _doc = run
     (d / "result.json").write_bytes(edit((d / "result.json").read_bytes()))
     a = check(d / "result.json", copter, key)
     assert not a.provenance_verified
@@ -123,7 +123,7 @@ def test_modified_result_is_not_verified(run, copter, key, edit):
 
 def test_resigning_requires_the_key(run, copter, key):
     """Editing the result and recomputing result_sha256 without the key does not help."""
-    d, sign, doc = run
+    d, _sign, _doc = run
     data = (d / "result.json").read_bytes().replace(b"run-0001", b"run-0001", 1) + b"\n"
     (d / "result.json").write_bytes(data)
     r = receipt_of(d)
@@ -148,7 +148,7 @@ def test_resigning_requires_the_key(run, copter, key):
     ],
 )
 def test_tampered_receipt_is_not_verified(run, copter, key, tamper, reason):
-    d, sign, doc = run
+    d, _sign, _doc = run
     r = receipt_of(d)
     tamper(r)
     write_receipt(d, r)
@@ -158,7 +158,7 @@ def test_tampered_receipt_is_not_verified(run, copter, key, tamper, reason):
 
 @pytest.mark.parametrize("data", [b"", b"not json", b"[]", b"\xff\xfe"])
 def test_unreadable_receipt_is_not_verified(run, copter, key, data):
-    d, sign, doc = run
+    d, _sign, _doc = run
     (d / st.RECEIPT_FILE).write_bytes(data)
     assert not check(d / "result.json", copter, key).provenance_verified
 
@@ -181,7 +181,7 @@ def test_run_id_with_newline_cannot_be_receipted():
 
 # 6. modified evidence --------------------------------------------------------------------------------------
 def test_modified_evidence_rejects_even_with_valid_receipt(run, copter, key):
-    d, sign, doc = run
+    d, _sign, _doc = run
     with open(d / "evidence" / "executor.log", "ab") as f:
         f.write(b"edited\n")
     a = check(d / "result.json", copter, key)
@@ -207,14 +207,14 @@ def test_synthetic_result_with_valid_receipt_never_validates(copter):
 
 # 8. no key / no receipt -------------------------------------------------------------------------------------------
 def test_without_key_the_result_stays_unverified(run, copter):
-    d, sign, doc = run
+    d, _sign, _doc = run
     a = check(d / "result.json", copter, None)
     assert not a.provenance_verified and "sin clave" in a.provenance_note
     assert a.outcome == sr.UNTRUSTED_PASS and sr.mission_status(copter, a) == mp.PENDING
 
 
 def test_without_receipt_the_result_stays_unverified(run, copter, key):
-    d, sign, doc = run
+    d, _sign, _doc = run
     (d / st.RECEIPT_FILE).unlink()
     a = check(d / "result.json", copter, key)
     assert not a.provenance_verified and "sin recibo" in a.provenance_note
@@ -222,7 +222,7 @@ def test_without_receipt_the_result_stays_unverified(run, copter, key):
 
 
 def test_web_mode_cannot_verify(run, copter, key):
-    d, sign, doc = run
+    d, _sign, _doc = run
     a = sr.assess(
         (d / "result.json").read_bytes(), copter, None, "result.json", st.make_verifier(key)
     )
@@ -262,7 +262,7 @@ def test_public_test_vector_key_cannot_be_configured(tmp_path):
 
 
 def test_key_material_never_appears_in_notes(run, copter, key, tmp_path):
-    d, sign, doc = run
+    d, _sign, _doc = run
     notes = [
         check(d / "result.json", copter, k).provenance_note for k in (key, os.urandom(32), None)
     ]

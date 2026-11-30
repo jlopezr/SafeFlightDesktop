@@ -44,7 +44,7 @@ def launch(exe):
         "PYTHONIOENCODING": "utf-8",
     }
     cmd = [str(exe)] if exe else [sys.executable, "-m", "safeflight"]
-    console = open(WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")
+    console = open(WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")  # noqa: SIM115
     proc = subprocess.Popen(
         cmd,
         cwd=Path(exe).parent if exe else g.ROOT,

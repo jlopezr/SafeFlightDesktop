@@ -3,6 +3,7 @@
 fleet UI, close it. No authorisation or flight command. Requires pywinauto.
 """
 
+import contextlib
 import json
 import subprocess
 import sys
@@ -95,10 +96,8 @@ def main():
             )
         finally:
             if win:
-                try:
+                with contextlib.suppress(Exception):
                     win.close()
-                except Exception:
-                    pass
             if proc.poll() is None:
                 proc.terminate()
                 proc.wait(timeout=10)

@@ -21,6 +21,7 @@ pywinauto, a packaged build. The script briefly takes keyboard focus.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -35,7 +36,8 @@ from pywinauto import Desktop, keyboard
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from safeflight.config.connection_profiles import (
+
+from safeflight.config.connection_profiles import (  # noqa: E402
     ConnectionProfile,
     MavlinkEndpoint,
     ProfileStore,
@@ -93,10 +95,8 @@ class App:
     def texts(self):
         out = []
         for e in self.els():
-            try:
+            with contextlib.suppress(Exception):
                 out.append(e.window_text())
-            except Exception:
-                pass
         return out
 
     def find(self, name, ct=None, prefix=False, timeout=10):
@@ -133,15 +133,11 @@ class App:
         time.sleep(0.6)
 
     def shot(self, name, entry):
-        try:
+        with contextlib.suppress(Exception):
             self.win.set_focus()
-        except Exception:
-            pass
         time.sleep(0.8)
-        try:
+        with contextlib.suppress(Exception):
             self.win.restore()
-        except Exception:
-            pass
         r = self.win.rectangle()
         if r.width() <= 0 or r.height() <= 0:
             entry["evidence"].append(f"{name} (captura no disponible: ventana sin área visible)")
@@ -213,7 +209,7 @@ def main() -> int:
         status = app.wait_text(lambda t: t.startswith("SOLO MONITORIZACIÓN"), 10)
         mode_before = app.wait_text(lambda t: t.startswith("MODE: ") and "ARMED" in t, 5)
         for name in ("TAKEOFF", "LAND", "RTL"):
-            try:
+            try:  # noqa: SIM105
                 app.find(name, "Button").invoke()  # disabled in the UI; tried anyway
             except Exception:
                 pass
@@ -276,7 +272,7 @@ def main() -> int:
         e = step("F-06", "Revocar: vuelta a solo monitorización")
         app.invoke("Revocar")
         status = app.wait_text(lambda t: t.startswith("SOLO MONITORIZACIÓN"), 10)
-        try:
+        try:  # noqa: SIM105
             app.find("TAKEOFF", "Button").invoke()  # disabled in the UI; tried anyway
         except Exception:
             pass
@@ -285,11 +281,11 @@ def main() -> int:
         done(e, bool(status) and is_armed is False, f"'{status}'; tras pulsar TAKEOFF: {after!r}")
 
         e = step("F-07", "Cerrar la ventana")
-        [
+        next(
             b
             for b in app.els("Button")
             if b.window_text() == "Cerrar" and b.rectangle().top < app.win.rectangle().top + 60
-        ][0].invoke()
+        ).invoke()
         try:
             app.proc.wait(timeout=30)
             done(e, True, f"código de salida {app.proc.returncode}")
@@ -303,10 +299,10 @@ def main() -> int:
             subprocess.run(["taskkill", "/PID", str(app.proc.pid), "/T", "/F"], capture_output=True)
     logs = sorted((WORK / "logs").glob("*.log"))
     audit = [
-        l
+        line
         for p in logs
-        for l in p.read_text(encoding="utf-8", errors="replace").splitlines()
-        if "[CMD]" in l
+        for line in p.read_text(encoding="utf-8", errors="replace").splitlines()
+        if "[CMD]" in line
     ]
     (OUT / "report.json").write_text(
         json.dumps(

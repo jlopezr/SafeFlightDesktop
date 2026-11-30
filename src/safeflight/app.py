@@ -5,6 +5,7 @@ import safeflight  # noqa: F401
 # isort: split
 import argparse
 import asyncio
+import contextlib
 import json
 import math
 import os
@@ -2056,7 +2057,7 @@ class SafeFlightApp:
                             task = self.drone_manager.start_selected_controller(
                                 self.current_trajectory
                             )
-                            if task == False:
+                            if task is False:
                                 self._show_message(
                                     "No se pudo activar el modo de control seleccionado.",
                                     error=True,
@@ -2432,7 +2433,7 @@ class SafeFlightApp:
     # ========================================================
     # MISIÓN .plan (solo visualización, sin transferencia)
     # ========================================================
-    MISSION_STATUS_COLORS = {
+    MISSION_STATUS_COLORS = {  # noqa: RUF012
         mplan.PENDING: "#facc15",
         mplan.SIM_VALIDATED: "#22c55e",
         mplan.REJECTED: "#ef4444",
@@ -2654,7 +2655,10 @@ class SafeFlightApp:
         line_color = {mplan.REJECTED: "#f97316", mplan.SIM_VALIDATED: "#22c55e"}.get(
             status, "#06b6d4"
         )
-        latlon = lambda p: fmap.MapLatitudeLongitude(p[0], p[1])
+
+        def latlon(p):
+            return fmap.MapLatitudeLongitude(p[0], p[1])
+
         polylines = []
         if len(plan.path()) > 1:
             polylines.append(
@@ -2856,10 +2860,8 @@ class SafeFlightApp:
             print("Error limpiando link:", sys.exc_info())
             pass
 
-        try:
+        with contextlib.suppress(Exception):
             dm.link = None
-        except Exception:
-            pass
 
         try:
             dm.homelocation = None

@@ -22,6 +22,7 @@ Results: build/gui-evidence/report.json and numbered screenshots.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -36,6 +37,7 @@ from pywinauto import Desktop, keyboard
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "mavlink"))
+
 from mavlink_test_sender import TelemetrySimulator  # noqa: E402
 
 EXE_DIR = ROOT / "dist" / "desktop" / "windows-x64" / "SafeFlightDesktop"
@@ -57,7 +59,7 @@ LOST_LABELS = ("● SIN SEÑAL", "● SIGNAL LOST")
 
 
 class Step:
-    results: list = []
+    results: list = []  # noqa: RUF012
 
     def __init__(self, sid: str, description: str):
         self.entry = {
@@ -112,10 +114,8 @@ class Gui:
     def texts(self):
         out = []
         for e in self.elements():
-            try:
+            with contextlib.suppress(Exception):
                 out.append(e.window_text())
-            except Exception:
-                pass
         return out
 
     def find(self, name, control_type=None, prefix=False, timeout=10):
@@ -144,7 +144,7 @@ class Gui:
         field = self.find(label, "Edit")
         field.set_focus()
         time.sleep(0.4)
-        escaped = "".join("{%s}" % c if c in "+^%~(){}[]" else c for c in text)
+        escaped = "".join(f"{{{c}}}" if c in "+^%~(){}[]" else c for c in text)
         keyboard.send_keys("^a" + escaped, pause=0.03, with_spaces=True)
         time.sleep(0.6)
         value = self.edit_value(label)
@@ -183,10 +183,8 @@ class Gui:
         return None
 
     def shot(self, name, step: Step):
-        try:
+        with contextlib.suppress(Exception):
             self.win.set_focus()
-        except Exception:
-            pass
         time.sleep(0.8)
         r = self.win.rectangle()
         path = OUT / name
@@ -204,11 +202,11 @@ class Gui:
             time.sleep(1.5)
 
     def close(self):
-        [
+        next(
             e
             for e in self.elements("Button")
             if e.window_text() == "Cerrar" and e.rectangle().top < self.win.rectangle().top + 60
-        ][0].invoke()
+        ).invoke()
 
 
 def app_processes():
@@ -229,7 +227,7 @@ def launch():
         "SAFEFLIGHT_CONFIG_DIR": str(CONFIG_DIR),
         "SAFEFLIGHT_LOG_DIR": str(LOG_DIR),
     }
-    console = open(WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")
+    console = open(WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")  # noqa: SIM115
     proc = subprocess.Popen(
         [str(EXE)],
         cwd=EXE_DIR,
