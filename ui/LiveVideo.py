@@ -3,20 +3,22 @@
 Frames never pass through Python: libmpv decodes (hardware decoding where the
 platform offers it) and Flutter paints. Python only watches the player.
 
-Rules learnt the hard way with Flet 0.82 / flet-video 0.82 (desktop client):
+Rules learnt the hard way with flet-video (desktop client), first with 0.82
+and checked again with 1.1.4:
 
 * **One player per slot, for the whole life of the client.** Disposing a
   ``Video`` (removing or replacing the control) leaves the client's player
-  engine broken: every later player hangs or the Flutter client closes the
-  session, even in a new session. So the player is created once, the first
+  engine unreliable: later players may never answer (1.1.4) or the Flutter
+  client closes the session (0.82). So the player is created once, the first
   time a playable source is set, and is never removed:
   - a source change updates the playlist of the same player and reloads it
     (``stop`` + ``play``);
   - "no video" pauses it and covers it with an opaque layer;
   - a reconnection reloads the same player (``stop`` + ``play``).
-* The ``Video`` control must never move to another parent (the client closes
-  the session) nor be reordered in its parent (playback restarts): callers
-  keep :attr:`control` in a fixed place and only change its geometry.
+* The ``Video`` control is kept in a fixed place and callers only change its
+  geometry. With 0.82, moving it to another parent broke the session and
+  reordering it restarted playback; 1.1.4 survives a move, but a fixed place
+  costs nothing and keeps playback uninterrupted.
 * The player is created only once :attr:`control` is on the page.
 * libmpv options are applied when the player is created, so a change of RTSP
   transport (tcp/udp) takes effect the next time the application starts.
@@ -135,7 +137,7 @@ class LiveVideo:
             playlist=[fv.VideoMedia(self._url)],
             autoplay=True,
             muted=True,
-            show_controls=False,
+            controls=None,
             wakelock=False,
             fit=self._fit,
             expand=True,

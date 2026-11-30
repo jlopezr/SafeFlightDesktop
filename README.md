@@ -6,7 +6,7 @@ La fuente Windows de referencia está en `C:\Users\joelm\Development\SafeFlightD
 
 ## Inicio Windows
 
-CPython 3.12 x64 y Git; entorno comprobado 3.12.1/Flet 0.82.0:
+CPython 3.12 x64 y Git; entorno comprobado 3.12.1/Flet 0.82.0 (`requirements.txt` fija ya Flet 1.1.4, aún sin comprobar en Windows):
 
 ```powershell
 Set-Location C:\Users\joelm\Development\SafeFlightDesktop\candidate

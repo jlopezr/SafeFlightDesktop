@@ -34,6 +34,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
@@ -160,16 +161,41 @@ def check_desktop_environment(skip_tests: bool) -> None:
             "missing Python packages: " + ", ".join(missing)
             + "\n  install with: python -m pip install -r requirements.txt -r requirements-build.txt"
         )
-    import flet_desktop  # noqa: WPS433
-    bin_dir = Path(flet_desktop.__file__).parent / "app"
-    patterns = {"windows": "flet/flet.exe", "macos": "flet-macos.tar.gz", "linux": "flet-linux-*.tar.gz"}
-    matches = sorted(bin_dir.glob(patterns[host_platform()]))
-    client = matches[0] if matches else bin_dir / patterns[host_platform()]
-    if not matches:
-        found = sorted(p.name for p in bin_dir.glob("*")) if bin_dir.exists() else []
-        raise BuildError(f"Flet desktop client not found at {client} (present: {found})")
+    client = flet_client_archive()
     log(f"Python {platform.python_version()} on {host_platform()}-{host_arch()}")
-    log(f"Flet client: {client.name}")
+    log(f"Flet client: {client}")
+
+
+def flet_client_archive() -> Path:
+    """Flet desktop client archive to bundle (it also carries libmpv/FFmpeg for flet_video).
+
+    Since Flet 1.0 the flet-desktop wheel no longer ships the client: a running
+    app downloads it on first use. A packaged app must work offline, so the
+    archive of the official release is downloaded once into build/flet-client/
+    and bundled where flet_desktop looks for it (flet_desktop/app/).
+    """
+    import flet_desktop  # noqa: WPS433
+    from flet_desktop.version import version as flet_version  # noqa: WPS433
+
+    artifact = flet_desktop.get_artifact_filename()
+    bundled = Path(flet_desktop.get_package_bin_dir()) / artifact
+    if bundled.exists():  # wheels that still ship it
+        return bundled
+    cached = BUILD_DIR / "flet-client" / flet_version / artifact
+    if cached.exists():
+        return cached
+    url = f"https://github.com/flet-dev/flet/releases/download/v{flet_version}/{artifact}"
+    log(f"downloading the Flet client: {url}")
+    cached.parent.mkdir(parents=True, exist_ok=True)
+    partial = cached.with_name(cached.name + ".part")
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response, open(partial, "wb") as out:
+            shutil.copyfileobj(response, out)
+    except OSError as exc:
+        partial.unlink(missing_ok=True)
+        raise BuildError(f"could not download the Flet client from {url}: {exc}") from exc
+    partial.replace(cached)
+    return cached
 
 
 def junit_summary(paths: List[Path]) -> Dict[str, int]:
@@ -206,7 +232,7 @@ def package_desktop(plat: str, arch: str) -> Path:
     dist = DIST_DIR / "desktop" / f"{plat}-{arch}"
     for path in (work, dist):
         safe_rmtree(path)
-    env = {**os.environ, "SAFEFLIGHT_VERSION": VERSION}
+    env = {**os.environ, "SAFEFLIGHT_VERSION": VERSION, "SAFEFLIGHT_FLET_CLIENT": str(flet_client_archive())}
     run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
          "--workpath", work, "--distpath", dist, SPEC_FILE], env=env, timeout=3600)
     app = dist / (f"{APP_NAME}.app" if plat == "macos" else APP_NAME)

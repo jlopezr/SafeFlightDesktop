@@ -87,8 +87,8 @@ Comprobaciones realizadas **sin** ejecutar GitHub Actions:
 | Comprobación | Método | Resultado |
 |---|---|---|
 | Dependencias instalables por plataforma | `uv pip compile --only-binary :all:` para Windows x64, Linux x64 (glibc 2.39), macOS 15 arm64 y x64 | Todas resuelven con *wheels* |
-| Requisito de macOS | Etiquetas de los *wheels* | macOS ≥ 14 (`av` arm64); `LSMinimumSystemVersion` = 14.0 |
-| Cliente Flet por plataforma | Ficheros publicados de `flet-desktop 0.82.0` | *Wheels* para Windows, macOS arm64/x64 y Linux x64/arm64 |
+| Requisito de macOS | Etiquetas de los *wheels* | macOS ≥ 14 (`numpy` arm64, vía matplotlib; el cliente Flet 1.1 pide 12); `LSMinimumSystemVersion` = 14.0 |
+| Cliente Flet por plataforma | Desde Flet 1.0 el *wheel* `flet-desktop` no lo incluye: `build.py` descarga el del *release* oficial (`build/flet-client/<versión>/`) y el paquete lo lleva en `flet_desktop/app/` | Publicado para Windows, macOS y Linux x64/arm64 |
 | Compilación Linux | `python build.py` en un contenedor `ubuntu:24.04` | Ver [test-log.md](../evaluation/test-log.md) T-17 |
 | Sintaxis de *workflows* | Análisis YAML | Correcta |
 

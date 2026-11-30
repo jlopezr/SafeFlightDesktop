@@ -1151,8 +1151,9 @@ class SafeFlightApp:
             self.mini_preview_container.visible = True
         else:
             print("VISTA PRINCIPAL: MAPA | VIDEO EN PREVIEW")
-            # Never None: Flet 0.82 records a self-referencing previous content when a
-            # container goes None -> control, and the next diff recurses forever.
+            # Never None: Flet 0.82 recorded a self-referencing previous content when a
+            # container went None -> control, and the next diff recursed forever (fixed
+            # in 1.x; the placeholder is kept, it costs nothing).
             self.mini_preview_container.content = self._mini_preview_placeholder
             self.mini_preview_container.visible = False
             self.map_container_big.expand = True

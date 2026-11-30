@@ -18,11 +18,11 @@ cycler==0.12.1
 dronekit==2.9.2
 fastapi==0.135.1
 fastcrc==0.5.0
-flet==0.82.0
-flet-charts==0.82.0
-flet-desktop==0.82.0
-flet-map==0.82.0
-flet-video==0.82.0
+flet==1.1.4
+flet-charts==1.1.4
+flet-desktop==1.1.4
+flet-map==1.1.4
+flet-video==1.1.4
 fonttools==4.69.1
 future==1.0.0
 h11==0.16.0

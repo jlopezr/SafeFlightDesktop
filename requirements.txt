@@ -1,10 +1,10 @@
 # UI
-flet==0.82.0
-flet-charts==0.82.0
-flet-map==0.82.0
-flet-desktop==0.82.0
+flet==1.1.4
+flet-charts==1.1.4
+flet-map==1.1.4
+flet-desktop==1.1.4
 # Native RTSP player (libmpv inside the Flet client)
-flet-video==0.82.0
+flet-video==1.1.4
 
 # API
 fastapi==0.135.1

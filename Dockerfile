@@ -7,7 +7,7 @@ WORKDIR /app
 # Wheels bundle their native libraries (Pillow, numpy): no apt packages.
 # flet-web is the browser client; fastapi/uvicorn from requirements.txt serve it.
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt flet-web==0.82.0
+RUN pip install --no-cache-dir -r requirements.txt flet-web==1.1.4
 
 COPY . .
 

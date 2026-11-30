@@ -63,7 +63,7 @@ PYTHONPATH=. .venv/bin/python -m pytest tests/fleet tests/desktop -q
 La prueba web real de controles/capturas necesita dependencias de desarrollo y ambos servicios de prueba encendidos:
 
 ```bash
-.venv/bin/python -m pip install flet-web==0.82.0 fastapi==0.135.1 playwright
+.venv/bin/python -m pip install flet-web==1.1.4 fastapi==0.135.1 playwright
 .venv/bin/python -m playwright install chromium
 .venv/bin/python scripts/fleet_ui.py --web --synthetic --config build/fleet-ui-config
 # En otro terminal:

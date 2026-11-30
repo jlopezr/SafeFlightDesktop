@@ -22,13 +22,19 @@ datas = [
 binaries = []
 hiddenimports = []
 
-# flet_desktop ships the Flutter client (flet.exe, flet-macos.tar.gz or
-# flet-linux-<arch>.tar.gz), which also carries libmpv/FFmpeg for flet_video.
+# The Flutter client (flet-windows.zip, flet-macos.tar.gz or flet-linux-*.tar.gz)
+# also carries libmpv/FFmpeg for flet_video. Wheels up to 0.8x shipped it inside
+# flet_desktop; collect_all picks it up there when present.
 for package in ("flet_desktop",):
     pkg_datas, pkg_binaries, pkg_hidden = collect_all(package)
     datas += pkg_datas
     binaries += pkg_binaries
     hiddenimports += pkg_hidden
+# Since Flet 1.0 the client archive is not in the flet_desktop wheel; build.py
+# fetches the release archive and the app finds it in flet_desktop/app/.
+flet_client = os.environ.get("SAFEFLIGHT_FLET_CLIENT")
+if flet_client and not any(dest.replace(os.sep, "/").startswith("flet_desktop/app") for _, dest in datas):
+    datas.append((flet_client, "flet_desktop/app"))
 datas += collect_data_files("flet")
 hiddenimports += ["flet_map", "flet_charts", "flet_video", "ui.ConnectionProfilesPanel", "ui.FleetApp", "ui.LiveVideo"]
 # pymavlink imports its dialect modules dynamically and switches to the
@@ -102,9 +108,9 @@ if IS_MAC:
             "CFBundleShortVersionString": VERSION,
             "CFBundleVersion": VERSION,
             "NSHighResolutionCapable": True,
-            "LSMinimumSystemVersion": "14.0",  # av arm64 wheel requires macOS 14+
+            "LSMinimumSystemVersion": "14.0",  # numpy arm64 wheel (via matplotlib) needs macOS 14+; the Flet 1.1 client, 12+
             # macOS 15+ asks before an app talks to the local network
-            # (MAVLink/RTP from the Raspberry Pi on the LAN or SIYI link).
+            # (MAVLink/RTSP from the Raspberry Pi on the LAN or SIYI link).
             "NSLocalNetworkUsageDescription":
                 "SafeFlight recibe telemetría MAVLink y vídeo del dron a través de la red local.",
         },
