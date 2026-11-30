@@ -1,6 +1,6 @@
 # Independent RTSP test source for SafeFlight and Android.
 #
-#   docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d
+#   docker compose -f docker/rtsp-test-server/compose.yaml up -d
 #
 # Publishes a synthetic 1280x720 H.264 test pattern (frame counter overlay),
 # identified in the stream metadata as "SafeFlight-test-pattern",

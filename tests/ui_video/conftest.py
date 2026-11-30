@@ -5,7 +5,7 @@ Not part of the default ``pytest`` run (see pytest.ini testpaths); run them with
     .venv/bin/python -m pytest tests/ui_video
 
 They need a desktop session (the Flet window opens on screen), Docker for the
-RTSP test server (scripts/rtsp-test-server) and, for the picture checks, macOS
+RTSP test server (docker/rtsp-test-server) and, for the picture checks, macOS
 (window captures). Results and captures go to build/ui-video/<timestamp>/.
 """
 
@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPOSE = ROOT / "scripts" / "rtsp-test-server" / "docker-compose.yml"
+COMPOSE = ROOT / "docker" / "rtsp-test-server" / "compose.yaml"
 CONTAINER = "safeflight-rtsp-test"
 RTSP_PORT = 18554
 

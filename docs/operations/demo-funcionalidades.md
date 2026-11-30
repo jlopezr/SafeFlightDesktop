@@ -4,14 +4,14 @@ Lista de funcionalidades con una demostración para cada una. Requisitos de cada
 
 - 🟢 solo la app;
 - 🔵 generador de telemetría sintética o servidor RTSP de prueba (Docker), sin hardware;
-- 🟠 laboratorio SITL de ArduPilot (imagen Docker `tfg/safeflight-sitl-base`);
+- 🟠 SITL de ArduPilot: `docker compose -f docker/sitl/compose.yaml up -d` y perfil «SITL / SIMULACIÓN» (la flota con `fleet_sitl.py` aún usa la imagen local `tfg/safeflight-sitl-base`);
 - 🔴 hardware real.
 
 ## Preparación
 
 ```bash
 uv sync
-docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d   # vídeo de prueba en rtsp://127.0.0.1:18554/test
+docker compose -f docker/rtsp-test-server/compose.yaml up -d   # vídeo de prueba en rtsp://127.0.0.1:18554/test
 ```
 
 ## 1. Vista individual (`uv run safeflight`)

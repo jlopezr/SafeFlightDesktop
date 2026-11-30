@@ -90,7 +90,7 @@ La tabla identifica función, entradas/salidas, dependencias directas relevantes
 | shared/protocols/ / shared/examples/ | Unidades, valores desconocidos, vectores y ejemplos de contrato, no órdenes operativas |
 | .gitattributes | Preserva bytes/hashes de fixtures/evidencias, especialmente entre Windows/WSL |
 | .github/workflows/desktop.yml / android.yml / release.yml | Automatización existente; no se ejecuta ni publica una Release aquí |
-| Dockerfile / docker-compose.yml | Modo web de src/safeflight/app.py en contenedor, una sola pestaña activa (src/safeflight/config/single_session.py); no genera el EXE Windows |
+| docker/safeflight-web/ (Dockerfile, compose.yaml; `compose.yaml` en la raíz lo incluye) | Modo web de src/safeflight/app.py en contenedor, una sola pestaña activa (src/safeflight/config/single_session.py); no genera el EXE Windows |
 | build/ / dist/ (ignorados) | Intermedios y artefactos generados, no ramas ni desarrollos independientes |
 
 ## Android incluido, sin modificación funcional

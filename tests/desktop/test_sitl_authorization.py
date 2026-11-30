@@ -2,6 +2,7 @@
 
 import collections
 import collections.abc
+import socket
 from types import SimpleNamespace
 
 import pytest
@@ -238,6 +239,64 @@ def test_a_second_udp_client_on_the_port_ends_simulation_provenance():
     clients.add(("172.16.15.85", 14560))
     dm._on_any_message(vehicle, "HEARTBEAT", hb)
     assert dm.provenance()[0].status == sp.NOT_SIMULATION
+
+
+class _PeerSocket(socket.socket):
+    """A TCP socket that reports a chosen peer (a real remote peer cannot be made in a test)."""
+
+    def __init__(self, peer):
+        super().__init__(socket.AF_INET, socket.SOCK_STREAM)
+        self.peer = peer
+
+    def getpeername(self):
+        if self.peer is None:
+            raise OSError("not connected")
+        return self.peer
+
+
+@pytest.mark.parametrize(
+    ("peer", "expected"),
+    [
+        (("127.0.0.1", 5762), sp.VERIFIED),  # tcp:127.0.0.1:5762, docker/sitl
+        (("172.16.15.85", 5760), sp.NOT_SIMULATION),  # a TCP link through the network
+        (None, sp.INCOMPLETE),  # not connected: no origin known
+    ],
+)
+def test_a_tcp_link_counts_its_peer_as_the_packet_source(peer, expected):
+    from safeflight.link.drone_manager import DroneManager
+
+    dm = DroneManager()
+    with _PeerSocket(peer) as port:
+        vehicle = SimpleNamespace(_master=SimpleNamespace(port=port, last_address=None))
+        hb = SimpleNamespace(
+            autopilot=3,
+            type=2,
+            get_type=lambda: "HEARTBEAT",
+            get_srcSystem=lambda: 1,
+            get_srcComponent=lambda: 1,
+        )
+        dm._on_any_message(vehicle, "HEARTBEAT", hb)
+    dm._on_autopilot_version(vehicle, "AUTOPILOT_VERSION", SimpleNamespace(**SITL_VERSION))
+    dm._on_param_value(
+        vehicle, "PARAM_VALUE", SimpleNamespace(param_id="SIM_SPEEDUP", param_value=1.0)
+    )
+    assert dm.provenance()[0].status == expected
+
+
+def test_a_real_loopback_tcp_link_is_local():
+    from safeflight.link.drone_manager import DroneManager
+
+    dm = DroneManager()
+    with (
+        socket.create_server(("127.0.0.1", 0)) as server,
+        socket.create_connection(server.getsockname()) as port,
+    ):
+        vehicle = SimpleNamespace(_master=SimpleNamespace(port=port, last_address=None))
+        hb = SimpleNamespace(
+            autopilot=8, get_type=lambda: "HEARTBEAT", get_srcComponent=lambda: 190
+        )
+        dm._on_any_message(vehicle, "HEARTBEAT", hb)
+    assert dm.sim_evidence.source_hosts == {"127.0.0.1"}
 
 
 # ------------------------------------------- UI page close during a flight

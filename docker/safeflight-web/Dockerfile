@@ -1,5 +1,5 @@
 # SafeFlight served to a web browser (the same safeflight package, Flet web mode).
-# Single session: only one browser tab can own the UI at a time (models/SingleSession.py).
+# Single session: only one browser tab can own the UI at a time (src/safeflight/config/single_session.py).
 FROM python:3.14-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/uv

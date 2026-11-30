@@ -1,0 +1,4 @@
+# `docker compose up` at the repository root starts SafeFlight in web mode.
+# Every container lives in docker/<image>/ (web, rtsp-test-server, sitl).
+include:
+  - docker/safeflight-web/compose.yaml

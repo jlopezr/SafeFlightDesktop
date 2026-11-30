@@ -1,0 +1,6 @@
+# Parameters on top of ArduPilot's copter.parm for SafeFlight tests (same as the TFG lab).
+# Ground station failsafe on: RTL if the link to SafeFlight is lost (SafeFlight's SITL
+# authorisation requires it).
+FS_GCS_ENABLE 1
+# Horizontal waypoint speed 3 m/s.
+WPNAV_SPEED 300
