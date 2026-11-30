@@ -4,7 +4,7 @@ Lista de funcionalidades con una demostración para cada una. Requisitos de cada
 
 - 🟢 solo la app;
 - 🔵 generador de telemetría sintética o servidor RTSP de prueba (Docker), sin hardware;
-- 🟠 laboratorio SITL de ArduPilot (imagen Docker `tfg/safeflight-sitl-base`);
+- 🟠 SITL de ArduPilot: `docker compose -f docker/sitl/compose.yaml up -d` y perfil «SITL / SIMULACIÓN» (la flota con `fleet_sitl.py` aún usa la imagen local `tfg/safeflight-sitl-base`);
 - 🔴 hardware real.
 
 ## Preparación
