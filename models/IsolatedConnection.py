@@ -151,7 +151,11 @@ class IsolatedConnection:
             # thread closures on a temporary *unstarted* loopback UDP transport,
             # then replace that transport before Vehicle.initialize starts threads.
             # No monkey patches of global factories or other live sessions.
-            handler = MAVConnection("udpout:127.0.0.1:9")
+            # Destination port 0: the bootstrap never sends. pymavlink >= 2.4.50
+            # binds udpout sockets on Windows to 0.0.0.0:<destination port>, so a
+            # fixed port made the second of two concurrent connects fail with
+            # WinError 10048; port 0 gets an ephemeral port each time.
+            handler = MAVConnection("udpout:127.0.0.1:0")
             bootstrap = handler.master
             master.mav = bootstrap.mav
             bootstrap.close()
