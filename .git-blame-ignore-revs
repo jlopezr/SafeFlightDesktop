@@ -1,0 +1,2 @@
+# Mass reformat with Ruff; skip with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+a644992e3122406b01adf18f5b6e9cbad3a1f8ca
