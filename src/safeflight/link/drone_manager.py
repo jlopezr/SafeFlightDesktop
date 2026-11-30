@@ -1,5 +1,7 @@
+import contextlib
 import math
 import os
+import socket
 import threading
 import time
 
@@ -159,6 +161,12 @@ class DroneManager:
         senders = list(getattr(master, "addresses", None) or ()) + list(
             getattr(master, "clients", None) or ()
         )
+        # tcp:/tcpin: have a single peer, the far end of the connected socket (re-read on
+        # every message, since tcp: reconnects). Serial links have no address: provenance stays incomplete.
+        port = getattr(master, "port", None)
+        if isinstance(port, socket.socket) and port.type == socket.SOCK_STREAM:
+            with contextlib.suppress(OSError):  # not connected (yet, or any more)
+                senders.append(port.getpeername())
         for address in [*senders, getattr(master, "last_address", None)]:
             if isinstance(address, tuple) and address:
                 self.sim_evidence.source_hosts.add(str(address[0]))
