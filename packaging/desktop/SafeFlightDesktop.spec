@@ -103,7 +103,7 @@ if IS_MAC:
             "CFBundleShortVersionString": VERSION,
             "CFBundleVersion": VERSION,
             "NSHighResolutionCapable": True,
-            "LSMinimumSystemVersion": "14.0",  # av (arm64) and opencv-python (x64) wheels require macOS 14+
+            "LSMinimumSystemVersion": "14.0",  # av arm64 wheel requires macOS 14+
             # macOS 15+ asks before an app talks to the local network
             # (MAVLink/RTP from the Raspberry Pi on the LAN or SIYI link).
             "NSLocalNetworkUsageDescription":

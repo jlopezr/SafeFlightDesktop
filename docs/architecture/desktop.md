@@ -111,7 +111,7 @@ configuran por separado ([ADR-0006](../adr/ADR-0006-video-telemetry-separation.m
 | `cwd/build/<so>` | Flet busca allí un cliente propio antes que el empaquetado | Salidas de `build.py` en `build/pyinstaller/` y `dist/` |
 | Red local en macOS 15 | Requiere declarar el acceso a la red local | `NSLocalNetworkUsageDescription` en `Info.plist` |
 | `keyboard` | Requiere privilegios en macOS/Linux | No lo importa `App_flet.py`; solo los scripts CLI heredados |
-| Arquitecturas | Wheels nativos (numpy, av, cv2) por arquitectura | Paquetes macOS separados arm64 y x64; sin *universal2* |
+| Arquitecturas | Wheels nativos (numpy, av, Pillow) por arquitectura | Paquetes macOS separados arm64 y x64; sin *universal2* |
 
 ## 7. Gestión de errores y diagnóstico
 

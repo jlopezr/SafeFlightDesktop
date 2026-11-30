@@ -5,9 +5,7 @@ import json
 import math
 import time
 import base64
-import cv2
 import av
-import numpy as np
 import asyncio
 import threading
 import traceback
@@ -18,20 +16,13 @@ from io import BytesIO
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
-os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = (
-    "protocol_whitelist;file,crypto,data,udp,rtp,tcp"
-)
-print(f"DEBUG ENV VAR: {os.environ.get('OPENCV_FFMPEG_CAPTURE_OPTIONS')}")
-
 if not hasattr(collections, "MutableMapping"):
     collections.MutableMapping = collections.abc.MutableMapping
 
-import cv2
-import numpy as np
 import flet as ft
 import flet_map as fmap
 import flet_charts as fch
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from dronekit import VehicleMode
 
@@ -145,7 +136,7 @@ def _global_video_worker():
                         print("[GLOBAL VIDEO] Fuente cambiada; reabriendo.", flush=True)
                         break
 
-                    frame = decoded_frame.to_ndarray(format="bgr24")
+                    frame = decoded_frame.to_ndarray(format="rgb24")
                     received_at = time.monotonic()
 
                     with _g_frame_lock:
@@ -247,6 +238,21 @@ def patch_dronekit_modes():
 patch_dronekit_modes()
 
 
+_overlay_fonts = {}
+
+
+def _overlay_font(size: int):
+    """Pillow's bundled scalable font, cached per pixel size (video overlay text)."""
+    font = _overlay_fonts.get(size)
+    if font is None:
+        font = _overlay_fonts[size] = ImageFont.load_default(size=size)
+    return font
+
+
+def _ellipse_box(x, y, rx, ry):
+    return (x - rx, y - ry, x + rx, y + ry)
+
+
 @dataclass
 class SimplePoint:
     x: float
@@ -275,7 +281,6 @@ class SafeFlightApp:
 
         self.video_task = None
         self.ui_task = None
-        self.video_cap = None
         self.session_id = f"{id(self)}"
         self.selected_control_mode = DroneManager.CONTROL_TRAJECTORY
         
@@ -364,8 +369,6 @@ class SafeFlightApp:
         self.connection_stop_event = threading.Event()
 
         # vídeo
-        self.frame_lock = threading.Lock()
-        self.latest_frame = None
         self.video_thread_running = False  # No arranca hasta _start_background_services
         self.video_thread = None
         self.video_display_size = (1280, 720)
@@ -1394,20 +1397,23 @@ class SafeFlightApp:
             return None
         return math.degrees(att.pitch), math.degrees(att.roll)
 
-    def _draw_ar_banner(self, frame, has_pose, attitude=None):
+    def _draw_ar_banner(self, draw, width, has_pose, attitude=None):
+        """Top-right AR status label. ``draw`` is an ImageDraw over an RGB frame."""
         reason = arp.accuracy(self.ar_camera, attitude)
         if not has_pose:
-            label, color = "AR: SIN POSICION GPS VALIDA", (0, 0, 255)
+            label, color = "AR: SIN POSICION GPS VALIDA", (255, 0, 0)
         elif reason == "cámara sin calibrar":
-            label, color = "AR APROXIMADA: CAMARA SIN CALIBRAR", (0, 200, 255)
+            label, color = "AR APROXIMADA: CAMARA SIN CALIBRAR", (255, 200, 0)
         elif reason:
-            label, color = "AR APROXIMADA: ORIENTACION DE CAMARA NO FIABLE", (0, 200, 255)
+            label, color = "AR APROXIMADA: ORIENTACION DE CAMARA NO FIABLE", (255, 200, 0)
         else:
             label, color = "AR", (0, 255, 0)
-        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
-        x0 = frame.shape[1] - tw - 16
-        cv2.rectangle(frame, (x0 - 6, 8), (x0 + tw + 6, 8 + th + 12), (0, 0, 0), -1)
-        cv2.putText(frame, label, (x0, 8 + th + 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
+        font = _overlay_font(14)
+        left, top, right, bottom = draw.textbbox((0, 0), label, font=font, anchor="ls")
+        tw, th = right - left, bottom - top
+        x0 = width - tw - 16
+        draw.rectangle((x0 - 6, 8, x0 + tw + 6, 8 + th + 12), fill=(0, 0, 0))
+        draw.text((x0, 8 + th + 5), label, fill=color, font=font, anchor="ls")
 
     # ========================================================
     # CONNECTION PROFILES / VIDEO SOURCE
@@ -1508,50 +1514,6 @@ class SafeFlightApp:
     # ========================================================
     # VIDEO
     # ========================================================
-    def _video_worker(self):
-        """Hilo que lee OpenCV sin bloquear la app."""
-        with self.frame_lock:
-            self.latest_frame = None
-        while self.video_thread_running and not self.closing:
-            cap = None
-            try:
-                cap = cv2.VideoCapture(self.stream_sdp, cv2.CAP_FFMPEG)
-
-                if not cap.isOpened():
-                    print("[VIDEO] Esperando stream... (reintentando en 2s)")
-                    time.sleep(2)
-                    continue
-
-                print("[VIDEO] Conexión establecida.")
-
-                while self.video_thread_running and not self.closing and cap.isOpened():
-                    ret, frame = cap.read()
-                    if ret:
-                        with self.frame_lock:
-                            self.latest_frame = frame
-                    else:
-                        print("[VIDEO] Stream perdido.")
-                        break
-
-            except Exception as e:
-                print(f"VIDEO: Error en captura: {e}")
-            finally:
-                try:
-                    if cap is not None:
-                        cap.release()
-                        print("VIDEO: cap.release() ejecutado")
-                except Exception as e:
-                    print(f"VIDEO: error en cap.release(): {e}")
-
-                if self.video_cap is cap:
-                    self.video_cap = None
-
-                if self.video_thread_running and not self.closing:
-                    time.sleep(1)
-
-        print("VIDEO: thread finalizado limpiamente")
-            
-
     def _refresh_video_status(self, force=False):
         """Overlay and VÍDEO panel from what the receiver observed (max. 2 updates/s)."""
         now = time.monotonic()
@@ -1632,9 +1594,8 @@ class SafeFlightApp:
 
                 if frame is not None:
                     target_w, target_h = self.video_display_size
-                #if frame is not None:
-                #    target_w, target_h = self.video_display_size
-                    frame = cv2.resize(frame, (target_w, target_h))
+                    pil_img = Image.fromarray(frame).resize((target_w, target_h), Image.BILINEAR)
+                    draw = ImageDraw.Draw(pil_img)
 
                     try:
                         if self.drone_manager.link and self.drone_manager.link.vehicle:
@@ -1644,7 +1605,7 @@ class SafeFlightApp:
                             ar_pose = self._ar_pose(vehicle) if self.vr_enabled else None
                             ar_att = self._ar_attitude(vehicle) if self.vr_enabled else None
                             if self.vr_enabled:
-                                self._draw_ar_banner(frame, ar_pose is not None, ar_att)
+                                self._draw_ar_banner(draw, target_w, ar_pose is not None, ar_att)
                             home = self.drone_manager.home_location
                             # Relative frame: HOME is altitude 0 (same reference as the vehicle and waypoints).
                             home_data = (
@@ -1656,47 +1617,27 @@ class SafeFlightApp:
                                 x, y = home_data.x, home_data.y
                                 radius_x, radius_y = arp.marker_radii(home_data, 700, 15, 200, 3)
 
-                                cv2.ellipse(
-                                    frame,
-                                    (x, y),
-                                    (radius_x, radius_y),
-                                    0,
-                                    0,
-                                    360,
-                                    (220, 220, 220),
-                                    -1,
-                                    lineType=cv2.LINE_AA,
+                                draw.ellipse(
+                                    _ellipse_box(x, y, radius_x, radius_y),
+                                    fill=(220, 220, 220),
+                                    outline=(0, 0, 0),
+                                    width=1,
                                 )
-                                cv2.ellipse(
-                                    frame,
-                                    (x, y),
-                                    (radius_x, radius_y),
-                                    0,
-                                    0,
-                                    360,
-                                    (0, 0, 0),
-                                    1,
-                                    lineType=cv2.LINE_AA,
-                                )
-
-                                text_offset_y = y - radius_y - 12
-                                cv2.putText(
-                                    frame,
+                                draw.text(
+                                    (x - 7, y - radius_y - 12),
                                     "H",
-                                    (x - 7, text_offset_y),
-                                    cv2.FONT_HERSHEY_SIMPLEX,
-                                    0.5,
-                                    (0, 0, 0),
-                                    2,
+                                    fill=(0, 0, 0),
+                                    font=_overlay_font(14),
+                                    anchor="ls",
+                                    stroke_width=1,
+                                    stroke_fill=(0, 0, 0),
                                 )
-                                cv2.putText(
-                                    frame,
-                                    arp.distance_label(home_data),
+                                draw.text(
                                     (x - 10, y + 30),
-                                    cv2.FONT_HERSHEY_SIMPLEX,
-                                    0.5,
-                                    (255, 255, 255),
-                                    1,
+                                    arp.distance_label(home_data),
+                                    fill=(255, 255, 255),
+                                    font=_overlay_font(14),
+                                    anchor="ls",
                                 )
 
                             # WAYPOINTS VR
@@ -1716,78 +1657,38 @@ class SafeFlightApp:
                                     x, y = pixdata.x, pixdata.y
                                     radius_x, radius_y = arp.marker_radii(pixdata, 900, 20, 250, 5)
 
-                                    cv2.ellipse(
-                                        frame,
-                                        (x, y),
-                                        (radius_x, radius_y),
-                                        0,
-                                        0,
-                                        360,
-                                        (0, 200, 0),
-                                        -1,
-                                        lineType=cv2.LINE_AA,
+                                    draw.ellipse(
+                                        _ellipse_box(x, y, radius_x, radius_y),
+                                        fill=(0, 200, 0),
+                                        outline=(0, 255, 0),
+                                        width=3,
                                     )
-                                    cv2.ellipse(
-                                        frame,
-                                        (x, y),
-                                        (radius_x, radius_y),
-                                        0,
-                                        0,
-                                        360,
-                                        (0, 255, 0),
-                                        3,
-                                        lineType=cv2.LINE_AA,
-                                    )
-                                    cv2.ellipse(
-                                        frame,
-                                        (x, y),
-                                        (radius_x + 2, radius_y + 2),
-                                        0,
-                                        0,
-                                        360,
-                                        (255, 255, 0),
-                                        2,
-                                        lineType=cv2.LINE_AA,
+                                    draw.ellipse(
+                                        _ellipse_box(x, y, radius_x + 2, radius_y + 2),
+                                        outline=(0, 255, 255),
+                                        width=2,
                                     )
 
-                                    text_offset_y = y - radius_y - 15
                                     text = getattr(wp, "name", None) or f"P{idx}"
-
-                                    cv2.putText(
-                                        frame,
+                                    draw.text(
+                                        (x - 20, y - radius_y - 15),
                                         text,
-                                        (x - 20, text_offset_y),
-                                        cv2.FONT_HERSHEY_SIMPLEX,
-                                        0.6,
-                                        (0, 0, 0),
-                                        2,
+                                        fill=(255, 255, 255),
+                                        font=_overlay_font(17),
+                                        anchor="ls",
+                                        stroke_width=1,
+                                        stroke_fill=(0, 0, 0),
                                     )
-                                    cv2.putText(
-                                        frame,
-                                        text,
-                                        (x - 20, text_offset_y),
-                                        cv2.FONT_HERSHEY_SIMPLEX,
-                                        0.6,
-                                        (255, 255, 255),
-                                        1,
-                                    )
-                                    cv2.putText(
-                                        frame,
-                                        arp.distance_label(pixdata),
+                                    draw.text(
                                         (x - 15, y + radius_y + 15),
-                                        cv2.FONT_HERSHEY_SIMPLEX,
-                                        0.5,
-                                        (200, 255, 200),
-                                        1,
+                                        arp.distance_label(pixdata),
+                                        fill=(200, 255, 200),
+                                        font=_overlay_font(14),
+                                        anchor="ls",
                                     )
-                    
+
                     except Exception as vr_err:
                         print(f"Error overlay VR: {vr_err}")
-
-
-                    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                    pil_img = Image.fromarray(rgb)
-
 
                     buffer = BytesIO()
                     pil_img.save(buffer, format="JPEG", quality=82)
@@ -1800,30 +1701,18 @@ class SafeFlightApp:
                         break
 
                     await asyncio.sleep(0.05)
-                    #try:
-                    #    self._safe_control_update(self.video_view , "video_view.update")   
-                    #except Exception:
-                        # WebSocketDisconnect u otro error de sesión cerrada → salir
-                    #    self.closing = True
-                    #    break
-                    #await asyncio.sleep(0.066)
                 else:
                     target_w, target_h = self.video_display_size
-                    black = np.zeros((target_h, target_w, 3), dtype=np.uint8)
-
-                    cv2.putText(
-                        black,
+                    pil_img = Image.new("RGB", (target_w, target_h), (0, 0, 0))
+                    ImageDraw.Draw(pil_img).text(
+                        (target_w // 2, target_h // 2),
                         "VIDEO SIGNAL LOST",
-                        (max(10, target_w // 2 - 200), target_h // 2),
-                        cv2.FONT_HERSHEY_SIMPLEX,
-                        1.0,
-                        (0, 0, 255),
-                        2,
-                        cv2.LINE_AA,
+                        fill=(255, 0, 0),
+                        font=_overlay_font(28),
+                        anchor="ms",
+                        stroke_width=1,
+                        stroke_fill=(255, 0, 0),
                     )
-
-                    rgb = cv2.cvtColor(black, cv2.COLOR_BGR2RGB)
-                    pil_img = Image.fromarray(rgb)
 
                     buffer = BytesIO()
                     pil_img.save(buffer, format="JPEG", quality=80)
@@ -3257,7 +3146,13 @@ def run_self_check() -> int:
             importlib.import_module(name)
         return "MAVLink 1 and MAVLink 2 ardupilotmega dialects available"
 
-    check("opencv", lambda: cv2.__version__)
+    def overlay_font():
+        font = _overlay_font(14)
+        if not isinstance(font, ImageFont.FreeTypeFont):
+            raise RuntimeError("Pillow without FreeType: video overlay text cannot be scaled")
+        return "Pillow FreeType font for video overlay"
+
+    check("overlay_font", overlay_font)
     check("mavlink_dialects", mavlink_dialects)
     check("flet", lambda: ft.__version__ if hasattr(ft, "__version__") else "imported")
 

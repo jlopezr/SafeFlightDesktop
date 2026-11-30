@@ -42,7 +42,6 @@ monotonic==1.6
 msgpack==1.2.4
 numpy==2.4.2
 oauthlib==4.0.1
-opencv-python==4.13.0.92
 packaging==26.4
 pefile==2024.8.26
 pillow==13.0.0

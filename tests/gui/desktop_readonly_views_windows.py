@@ -220,18 +220,20 @@ def run(source, output, album, mission_directory=None, executable=None, exchange
                 sample('both-drones-running');shot('04-replay-three-vehicles-map')
                 # Optional short recording of this actual owned Flet window.
                 try:
-                    import cv2
-                    import numpy as np
-                    writer=cv2.VideoWriter(str(output/'replay-window.mp4'),cv2.VideoWriter_fourcc(*'mp4v'),3,(1280,720))
-                    assert writer.isOpened(),'Video encoder unavailable'
+                    import av
+                    container=av.open(str(output/'replay-window.mp4'),'w')
                     try:
+                        stream=container.add_stream('mpeg4',rate=3)
+                        stream.width,stream.height,stream.pix_fmt=1280,720,'yuv420p'
                         for _ in range(45):
                             assert win32gui.GetForegroundWindow()==window.handle,'Foreground lost; capture stopped'
                             frame=ImageGrab.grab(bbox=win32gui.GetWindowRect(window.handle),all_screens=True)
                             assert win32gui.GetForegroundWindow()==window.handle,'Foreground changed during capture'
-                            writer.write(cv2.resize(cv2.cvtColor(np.array(frame),cv2.COLOR_RGB2BGR),(1280,720)))
+                            image=frame.convert('RGB').resize((1280,720))
+                            container.mux(stream.encode(av.VideoFrame.from_image(image)))
                             time.sleep(1/3)
-                    finally:writer.release()
+                        container.mux(stream.encode())
+                    finally:container.close()
                     report['video_complete']=True
                 except Exception as exc:report['video_complete']=False;report['video_limitation']=str(exc)
                 replay_scroll(80)

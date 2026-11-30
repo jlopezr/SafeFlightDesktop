@@ -54,7 +54,7 @@ ARTIFACTS_DIR = DIST_DIR / "artifacts"
 CLEANABLE = [BUILD_DIR / "pyinstaller", DIST_DIR / "desktop",
              BUILD_DIR / "test-config", BUILD_DIR / "test-logs", BUILD_DIR / "test-results"]
 
-DESKTOP_REQUIRED_MODULES = ["flet", "flet_desktop", "flet_map", "flet_charts", "av", "cv2",
+DESKTOP_REQUIRED_MODULES = ["flet", "flet_desktop", "flet_map", "flet_charts", "av",
                             "numpy", "PIL", "dronekit", "pymavlink", "dotenv", "PyInstaller"]
 
 

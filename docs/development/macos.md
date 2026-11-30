@@ -7,8 +7,8 @@ Procedimiento para descargar, abrir y validar SafeFlight Desktop en un Mac
 > notarizado** y **no se ha validado todavía en un Mac real**: esta guía es esa validación.
 > Una compilación correcta en CI no garantiza que la interfaz y las conexiones funcionen.
 
-**Requisito: macOS 14 (Sonoma) o posterior.** Las dependencias nativas (`av` en Apple
-Silicon, `opencv-python` en Intel) solo publican binarios para macOS 14+.
+**Requisito: macOS 14 (Sonoma) o posterior.** El binario de `av` para Apple Silicon
+solo se publica para macOS 14+; el paquete declara ese mínimo en ambas arquitecturas.
 
 ## 1. Identificar el procesador del Mac
 
