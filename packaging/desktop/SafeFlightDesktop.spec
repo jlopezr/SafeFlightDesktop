@@ -46,8 +46,8 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    # Legacy Tkinter UI and web server stacks are not part of the desktop app.
-    excludes=["customtkinter", "tkintermapview", "matplotlib.tests", "numpy.tests"],
+    # Test suites bundled inside dependencies are not part of the desktop app.
+    excludes=["matplotlib.tests", "numpy.tests"],
     noarchive=False,
     optimize=0,
 )

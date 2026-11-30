@@ -36,7 +36,7 @@ Windows comprobado: CPython 3.12.1, Flet/flet-map/flet-charts/flet-desktop 0.82.
 - `python App_flet.py --fleet`: ventana de flota SITL con selector, tarjetas, mapa y vídeos independientes. Arranca desconectada y en MONITOR.
 - `python App_flet.py --self-check`: diagnóstico de dependencias/recursos sin abrir conexiones ni volar.
 - `scripts/fleet_ui.py`: entrada de laboratorio con flota sintética o web; no sustituye la entrada Windows de producción.
-- `App_tkinter.py`, `main.py` y `main_production.py`: interfaces heredadas, fuera del empaquetado Flet actual.
+- `main.py` y `main_production.py`: interfaces heredadas, fuera del empaquetado Flet actual.
 - `android/`: aplicación Kotlin independiente; no condiciona la consolidación Windows.
 
 El [inventario](INVENTARIO_TECNICO.md) describe cada módulo propio relevante, sus entradas, salidas y relaciones.

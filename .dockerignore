@@ -6,7 +6,6 @@ __pycache__/
 .env
 main_production.py
 main.py
-App_tkinter.py
 
 
 # Not part of the web image

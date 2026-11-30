@@ -3,8 +3,6 @@ flet==0.82.0
 flet-charts==0.82.0
 flet-map==0.82.0
 flet-desktop==0.82.0
-customtkinter==5.2.2
-tkintermapview==1.29
 
 # API
 fastapi==0.135.1
@@ -26,7 +24,6 @@ pymavlink==2.4.49
 # Utilities
 requests==2.32.5
 python-dotenv==1.2.1
-geocoder==1.38.1
 qrcode==8.2
 keyboard==0.13.5
 rich==14.3.3

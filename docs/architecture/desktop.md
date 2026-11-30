@@ -11,7 +11,7 @@
 | Vídeo | PyAV 19 (FFmpeg incluido): RTP/UDP con SDP local o RTSP |
 | Configuración | Perfiles JSON en el directorio de usuario del SO |
 | Empaquetado | PyInstaller 6.22, modo *one-folder* (`.app` en macOS) |
-| Interfaces heredadas | `App_tkinter.py`, `main.py`, `main_production.py` (no empaquetadas, sin cambios) |
+| Interfaces heredadas | `main.py`, `main_production.py` (no empaquetadas, sin cambios) |
 
 ## 2. Componentes
 
