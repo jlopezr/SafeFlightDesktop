@@ -132,10 +132,10 @@ class SafeFlightApp:
         self.page.theme_mode = ft.ThemeMode.DARK
         self.page.padding = 0
         self.page.spacing = 0
-        self.page.window_width = 1366
-        self.page.window_height = 768
-        self.page.window_min_width = 1100
-        self.page.window_min_height = 650
+        self.page.window.width = 1366
+        self.page.window.height = 768
+        self.page.window.min_width = 1100
+        self.page.window.min_height = 650
         self.page.bgcolor = "#111111"
         self.page.on_close = self._on_page_close
         self.page.on_disconnect = self._on_page_disconnect
