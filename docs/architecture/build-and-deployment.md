@@ -78,7 +78,7 @@ flowchart TB
 | Android | `ubuntu-24.04` | Temurin JDK 17, SDK 36, build-tools 35.0.0 | `SafeFlight-Android-<v>-debug.apk` |
 
 Acciones en sus versiones mayores vigentes (todas con runtime Node 24): `checkout@v7`,
-`astral-sh/setup-uv@v10`, `upload-artifact@v7`, `download-artifact@v8`, `setup-java@v6`,
+`astral-sh/setup-uv@v10.4.0` (no publica etiqueta `v10`), `upload-artifact@v7`, `download-artifact@v8`, `setup-java@v6`,
 `android-actions/setup-android@v4`, `gradle/actions/setup-gradle@v6`,
 `softprops/action-gh-release@v3`.
 

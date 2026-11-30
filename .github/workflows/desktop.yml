@@ -71,7 +71,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # Python 3.14 (.python-version) and the locked dependencies (uv.lock).
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
 
