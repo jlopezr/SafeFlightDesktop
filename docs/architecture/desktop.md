@@ -1,4 +1,4 @@
-# Arquitectura de SafeFlight Desktop
+# Arquitectura de SafeFlight
 
 ## 1. Resumen
 
@@ -60,8 +60,8 @@ flowchart TB
 ## 3. Flujo de datos
 
 1. Al arrancar, `ProfileStore.load()` lee `connection_profiles.json`; si no existe,
-   crea los perfiles de fábrica migrando `video_settings.json` y las variables
-   `SIM_CONN_STR`/`REAL_CONN_STR` del `.env` (comportamiento anterior conservado).
+   crea los perfiles de fábrica, con las variables `SIM_CONN_STR`/`REAL_CONN_STR`
+   del `.env` si existen.
 2. La fuente de vídeo del perfil activo se publica con `_set_global_video_source()`.
    El receptor detecta el cambio de «generación» y reabre la fuente sin reiniciar
    la aplicación.
@@ -75,9 +75,9 @@ flowchart TB
 
 | Sistema | Configuración | Logs |
 |---|---|---|
-| Windows | `%APPDATA%\SafeFlightDesktop\` (misma ruta que v0.2) | `%LOCALAPPDATA%\SafeFlightDesktop\logs\` |
-| macOS | `~/Library/Application Support/SafeFlightDesktop/` | `~/Library/Logs/SafeFlightDesktop/` |
-| Linux | `$XDG_CONFIG_HOME/SafeFlightDesktop/` (`~/.config`) | `$XDG_STATE_HOME/SafeFlightDesktop/logs/` |
+| Windows | `%APPDATA%\SafeFlight\` | `%LOCALAPPDATA%\SafeFlight\logs\` |
+| macOS | `~/Library/Application Support/SafeFlight/` | `~/Library/Logs/SafeFlight/` |
+| Linux | `$XDG_CONFIG_HOME/SafeFlight/` (`~/.config`) | `$XDG_STATE_HOME/SafeFlight/logs/` |
 
 * Escritura atómica (`.tmp` + `fsync` + `os.replace`).
 * Fichero corrupto o de versión futura: se conserva como `*.corrupt-<fecha>` y se
@@ -127,8 +127,8 @@ lo permite) y Flutter pinta. Python solo vigila el reproductor:
 
 | Aspecto | Hallazgo | Tratamiento |
 |---|---|---|
-| Directorio de configuración | Usaba `%APPDATA%` y, fuera de Windows, `~/SafeFlightDesktop` | `AppPaths` por SO; la ruta antigua se lee para migrar |
-| Especificación PyInstaller | Ruta absoluta de Windows en `version=` | Nueva especificación `packaging/desktop/SafeFlightDesktop.spec` |
+| Directorio de configuración | Usaba `%APPDATA%` y, fuera de Windows, `~/SafeFlightDesktop` | `AppPaths` por SO (carpeta `SafeFlight`); sin migración de las rutas antiguas |
+| Especificación PyInstaller | Ruta absoluta de Windows en `version=` | Nueva especificación `packaging/desktop/SafeFlight.spec` |
 | Dependencia `av` | Usada pero ausente de `requirements.txt` | Añadida y fijada |
 | Consola | Windows mostraba consola de diagnóstico | Se mantiene en Windows; en macOS `.app` sin consola, con log a fichero |
 | Cliente Flet | `flet_desktop` contiene el cliente nativo por SO | Incluido con `collect_all("flet_desktop")` |

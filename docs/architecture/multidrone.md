@@ -1,4 +1,4 @@
-# SafeFlight Desktop: flota local de simuladores
+# SafeFlight: flota local de simuladores
 
 La vista `safeflight --fleet` mantiene N sesiones independientes y demuestra dos ArduCopter SITL. El arranque sin argumento conserva la interfaz individual y su checklist físico. La flota de esta iteración rechaza endpoints distintos de `127.0.0.1` y autorizaciones físicas: no ofrece control multidrón de hardware.
 

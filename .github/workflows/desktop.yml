@@ -1,6 +1,6 @@
 name: Desktop build
 
-# Builds SafeFlight Desktop natively on each operating system (PyInstaller
+# Builds SafeFlight natively on each operating system (PyInstaller
 # cannot cross-compile) by running the same entry point used locally:
 # `python build.py`, which runs the tests, packages the app, smoke-tests the
 # packaged executable and writes a build report.
@@ -97,7 +97,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: SafeFlightDesktop-${{ matrix.name }}
+          name: SafeFlight-${{ matrix.name }}
           path: dist/artifacts/*
           if-no-files-found: warn
           retention-days: 30

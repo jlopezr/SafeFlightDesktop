@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Single version source shared with SafeFlight Desktop: [project] version in ../pyproject.toml.
+// Single version source shared with SafeFlight: [project] version in ../pyproject.toml.
 val safeflightVersion: String = run {
     val project = rootProject.file("../pyproject.toml").readText()
         .substringAfter("[project]").substringBefore("\n[")

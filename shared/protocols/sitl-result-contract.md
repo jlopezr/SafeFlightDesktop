@@ -1,6 +1,6 @@
 # Contrato de resultados SITL (`safeflight.sitl-result` v1)
 
-Interfaz entre el **ejecutor SITL** (Agentic_Drone_Mission_Control: ArduPilot SITL + Gazebo) y **SafeFlight Desktop**.
+Interfaz entre el **ejecutor SITL** (Agentic_Drone_Mission_Control: ArduPilot SITL + Gazebo) y **SafeFlight**.
 
 - Esquema: [`../schemas/sitl-result.schema.json`](../schemas/sitl-result.schema.json) (JSON Schema 2020-12).
 - Lector: `src/safeflight/mission/sitl_result.py`. Pruebas: `tests/desktop/test_sitl_result.py`.
@@ -183,7 +183,7 @@ hmac_sha256 = hex_minúsculas( HMAC-SHA256(clave, mensaje) )
   install -d -m 700 ~/.config/safeflight
   ( umask 077; python3 -c "import secrets; print(secrets.token_hex(32))" > ~/.config/safeflight/sitl-trust.key )
   ```
-- **En Desktop**, se copia el archivo a `%APPDATA%\SafeFlightDesktop\sitl-trust.key` (Windows; en Linux `~/.config/SafeFlightDesktop/`, o el directorio indicado por `SAFEFLIGHT_CONFIG_DIR`) o se indica su ruta con `SAFEFLIGHT_SITL_KEY_FILE`. La clave se lee en cada importación y no se guarda en ningún otro sitio.
+- **En Desktop**, se copia el archivo a `%APPDATA%\SafeFlight\sitl-trust.key` (Windows; en Linux `~/.config/SafeFlight/`, o el directorio indicado por `SAFEFLIGHT_CONFIG_DIR`) o se indica su ruta con `SAFEFLIGHT_SITL_KEY_FILE`. La clave se lee en cada importación y no se guarda en ningún otro sitio.
 - **Nunca** dentro de un repositorio (`*.key` está en `.gitignore`), en evidencias, en logs ni en compilaciones. Desktop solo registra el `key_id`.
 - **Rotación:** generar una clave nueva y sustituir el archivo en ambos lados. Los recibos antiguos dejan de verificarse.
 - La clave del vector de prueba (`00 01 … 1f`) es pública. Desktop la rechaza como clave configurada.

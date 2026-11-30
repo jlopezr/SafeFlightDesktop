@@ -2,10 +2,10 @@
 """Generate the shared MAVLink interoperability vectors.
 
 The vectors are real MAVLink frames encoded with pymavlink (the library used
-by SafeFlight Desktop) together with the values every SafeFlight client must
+by SafeFlight) together with the values every SafeFlight client must
 derive from them, as defined in ``shared/protocols/mavlink-telemetry-contract.md``.
 
-SafeFlight Desktop and SafeFlight Android both run their unit tests against
+SafeFlight and SafeFlight Android both run their unit tests against
 ``shared/protocols/mavlink-test-vectors.json``. Regenerate it with::
 
     python scripts/mavlink/generate_mavlink_vectors.py

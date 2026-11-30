@@ -48,7 +48,7 @@ class FleetApp:
         self.videos, self.images, self.labels = {}, {}, {}
         # RTSP sources use the native player; its slot in each card never moves (ui/LiveVideo.py).
         self.live, self.media_slots, self.image_layers = {}, {}, {}
-        page.title = "SafeFlight Desktop · Flota SITL"
+        page.title = "SafeFlight · Flota SITL"
         page.theme_mode = ft.ThemeMode.DARK
         page.bgcolor = "#09111f"
         page.padding = 18

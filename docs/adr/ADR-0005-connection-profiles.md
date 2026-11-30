@@ -28,8 +28,9 @@ para Desktop y Android.
 * Un cambio de red con el mismo protocolo se resuelve seleccionando o editando un perfil.
 * Los perfiles de fábrica pueden restaurarse sin afectar a otros perfiles.
 * Validación estricta antes de usar los datos; fichero corrupto → copia y valores de fábrica.
-* Migración: `video_settings.json` y `SIM_CONN_STR`/`REAL_CONN_STR` se incorporan a
-  los perfiles en el primer arranque; `ENV_MODE=prod` selecciona el perfil 5G.
+* Migración: `SIM_CONN_STR`/`REAL_CONN_STR` se incorporan a los perfiles en el primer
+  arranque; `ENV_MODE=prod` selecciona el perfil 5G. (La migración de `video_settings.json`
+  se retiró al renombrar la app a SafeFlight.)
 * El descubrimiento automático se descarta: añade dependencias y superficie de fallo sin
   resolver la necesidad real (valores conocidos que cambian poco).
 

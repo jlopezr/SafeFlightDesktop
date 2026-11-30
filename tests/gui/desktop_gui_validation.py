@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end validation of the SafeFlight Desktop user interface (Windows).
+"""End-to-end validation of the SafeFlight user interface (Windows).
 
 Drives the *packaged* executable through Windows UI Automation (the Flutter
 client exposes its accessibility tree) and real keyboard input, using only
@@ -42,13 +42,13 @@ sys.path.insert(0, str(ROOT / "scripts" / "mavlink"))
 
 from mavlink_test_sender import TelemetrySimulator  # noqa: E402
 
-EXE_DIR = ROOT / "dist" / "desktop" / "windows-x64" / "SafeFlightDesktop"
-EXE = EXE_DIR / "SafeFlightDesktop.exe"
+EXE_DIR = ROOT / "dist" / "desktop" / "windows-x64" / "SafeFlight"
+EXE = EXE_DIR / "SafeFlight.exe"
 OUT = ROOT / "build" / "gui-evidence"
 WORK = ROOT / "build" / "gui-test"
 CONFIG_DIR = WORK / "config"
 LOG_DIR = WORK / "logs"
-TITLE = "SafeFlight Desktop"
+TITLE = "SafeFlight"
 
 PROFILE_NAME = "Banco de pruebas"
 MAVLINK_PORT = 14571
@@ -270,7 +270,7 @@ def main() -> int:
         print(f"packaged executable not found: {EXE}")
         return 2
     if app_processes():
-        print("SafeFlight Desktop from dist/ is already running; close it first.")
+        print("SafeFlight from dist/ is already running; close it first.")
         return 2
     shutil.rmtree(WORK, ignore_errors=True)
     shutil.rmtree(OUT, ignore_errors=True)

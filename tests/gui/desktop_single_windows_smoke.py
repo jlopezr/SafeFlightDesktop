@@ -15,7 +15,7 @@ from pywinauto import Desktop
 
 def run(executable, output):
     executable, output = executable.resolve(), output.resolve()
-    assert not Desktop(backend="uia").windows(title="SafeFlight Desktop")
+    assert not Desktop(backend="uia").windows(title="SafeFlight")
     output.mkdir(parents=True, exist_ok=False)
     config = output / "config"
     config.mkdir()
@@ -29,7 +29,7 @@ def run(executable, output):
         env.pop(name, None)
     report = dict(
         native_windows=True,
-        entrypoint="SafeFlightDesktop.exe",
+        entrypoint="SafeFlight.exe",
         flight_requested=False,
         executable_sha256=hashlib.sha256(executable.read_bytes()).hexdigest(),
         completed=False,
@@ -42,7 +42,7 @@ def run(executable, output):
             deadline = time.monotonic() + 60
             ready = False
             while time.monotonic() < deadline:
-                windows = Desktop(backend="uia").windows(title="SafeFlight Desktop")
+                windows = Desktop(backend="uia").windows(title="SafeFlight")
                 if windows:
                     candidate = windows[0]
                     window = candidate

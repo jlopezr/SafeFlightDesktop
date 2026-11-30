@@ -1,6 +1,6 @@
 package org.safeflight.android.mavlink
 
-/** ArduCopter custom_mode table (same table as SafeFlight Desktop). */
+/** ArduCopter custom_mode table (same table as SafeFlight). */
 object ArduCopterModes {
     private val NAMES = mapOf(
         0L to "STABILIZE", 1L to "ACRO", 2L to "ALT_HOLD", 3L to "AUTO", 4L to "GUIDED",

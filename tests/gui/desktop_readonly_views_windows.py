@@ -23,7 +23,7 @@ import win32gui
 from PIL import ImageGrab
 from pywinauto import Desktop, mouse
 
-TITLE = "SafeFlight Desktop · Flota SITL"
+TITLE = "SafeFlight · Flota SITL"
 ROOT = Path(__file__).resolve().parents[2]
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline compatibility check of .plan files and SITL results against SafeFlight Desktop.
+"""Offline compatibility check of .plan files and SITL results against SafeFlight.
 
 Uses the same reader as the application (models/MissionPlan, SitlResult,
 SitlTrust); standard library only, so it runs with plain ``python3`` on Linux

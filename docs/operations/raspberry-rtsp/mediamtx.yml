@@ -5,7 +5,7 @@
 # protocol, the API and metrics are disabled.
 #
 # Publish:  rpicam-vid ... | ffmpeg ... -f rtsp rtsp://127.0.0.1:8554/cam
-# Play:     rtsp://<RASPBERRY_IP>:8554/cam   (SafeFlight Desktop and Android)
+# Play:     rtsp://<RASPBERRY_IP>:8554/cam   (SafeFlight and Android)
 
 logLevel: info
 

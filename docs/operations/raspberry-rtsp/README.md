@@ -2,7 +2,7 @@
 
 SafeFlight Android solo reproduce **RTSP** (Media3 no admite RTP/SDP crudo). Para ver la cámara
 de la Raspberry en la MK32 se publica el H.264 de `rpicam-vid` en un servidor RTSP temporal.
-SafeFlight Desktop usa la misma URL RTSP (el modo RTP/UDP se eliminó).
+SafeFlight usa la misma URL RTSP (el modo RTP/UDP se eliminó).
 
 Reglas: arranque **manual** en un terminal, **sin servicio** systemd, sin tocar la configuración
 de red, solo en la LAN del laboratorio (no se abre nada a Internet). Se detiene con `Ctrl+C`.
@@ -33,7 +33,7 @@ rpicam-vid -t 0 -n --width 1280 --height 720 --framerate 30 --codec h264 --inlin
       -metadata title="rpicam-vid IMX708" -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/cam
 ```
 
-`-metadata title=...` declara el origen del flujo. El reproductor nativo de SafeFlight Desktop no
+`-metadata title=...` declara el origen del flujo. El reproductor nativo de SafeFlight no
 muestra ese título (las versiones con PyAV indicaban «Origen declarado: … · no verificado»); se
 mantiene para `ffprobe` y otros clientes. Es una declaración del emisor, no una prueba del origen.
 
@@ -45,7 +45,7 @@ MSI (`pgrep -af rpicam-vid`).
 | Cliente | Configuración |
 |---|---|
 | SafeFlight Android | Perfil **RASPBERRY / CUBE (LAB)** → vídeo RTSP `rtsp://172.16.15.85:8554/cam`, TCP |
-| SafeFlight Desktop | Perfil **RASPBERRY / CUBE (LAB)** → modo de vídeo RTSP (la URL ya está en el perfil) |
+| SafeFlight | Perfil **RASPBERRY / CUBE (LAB)** → modo de vídeo RTSP (la URL ya está en el perfil) |
 | Comprobación rápida | `ffprobe -rtsp_transport tcp rtsp://172.16.15.85:8554/cam` |
 
 Si la IP de la Raspberry cambia, editar la URL en el perfil (no en el código).
@@ -57,7 +57,7 @@ Si la IP de la Raspberry cambia, editar la URL en el perfil (no en el código).
 ## Validación previa (sin Raspberry)
 
 - Misma versión de MediaMTX y la misma configuración en Docker (`bluenviron/mediamtx:1.21.4-ffmpeg`)
-  con la tubería de publicación anterior: SafeFlight Desktop (PyAV) recibe 1280×720.
+  con la tubería de publicación anterior: SafeFlight (PyAV) recibe 1280×720.
 - SafeFlight Android en emulador API 28 (Android 9, como la MK32) y API 36: «VÍDEO EN DIRECTO»
   1280×720 desde un servidor RTSP local; recuperación automática tras caída del servidor (API 36).
 - **Pendiente**: prueba con la cámara real y la MK32 en la red del laboratorio.

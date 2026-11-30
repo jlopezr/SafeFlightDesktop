@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RTSP validation of a packaged SafeFlight Desktop build with the RASPBERRY / CUBE (LAB) profile.
+"""RTSP validation of a packaged SafeFlight build with the RASPBERRY / CUBE (LAB) profile.
 
 Uses only local sources: the RTSP test server (Docker, port 18554) and
 synthetic telemetry. No Raspberry Pi or autopilot is
@@ -15,7 +15,7 @@ Automation "Invoke", so it can run while the desktop is in use.
   R-04 MAVLink and CommandGuard unaffected (no command sent by the GCS)
   R-05 close the window: exit code 0
 
-    python tests/gui/desktop_rtsp_validation.py --exe <SafeFlightDesktop.exe | src/safeflight/app.py>
+    python tests/gui/desktop_rtsp_validation.py --exe <SafeFlight.exe | src/safeflight/app.py>
 """
 
 from __future__ import annotations

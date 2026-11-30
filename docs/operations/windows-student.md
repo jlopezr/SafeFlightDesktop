@@ -74,13 +74,13 @@ entre fechas, rutas o máquinas distintas.
 ## Ejecutable y comprobación GUI sin MAVLink
 
 ```powershell
-$exe = Join-Path $PWD 'dist\desktop\windows-x64\SafeFlightDesktop\SafeFlightDesktop.exe'
+$exe = Join-Path $PWD 'dist\desktop\windows-x64\SafeFlight\SafeFlight.exe'
 & $exe --self-check
 & $exe
 & $exe --fleet
 ```
 
-Conservar toda la carpeta `SafeFlightDesktop`, incluido `_internal`. No mover solo
+Conservar toda la carpeta `SafeFlight`, incluido `_internal`. No mover solo
 el EXE. Recursos y bibliotecas están dentro de esa distribución, y la configuración
 queda fuera. Cerrar cada ventana antes de abrir la siguiente.
 

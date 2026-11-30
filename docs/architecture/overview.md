@@ -5,7 +5,7 @@ control del TFG, y sirve de índice para el resto de documentos de arquitectura.
 
 | Documento | Contenido |
 |---|---|
-| [desktop.md](desktop.md) | Arquitectura de SafeFlight Desktop |
+| [desktop.md](desktop.md) | Arquitectura de SafeFlight |
 | [android.md](android.md) | Arquitectura de SafeFlight Android (GCS para SIYI MK32) |
 | [communications.md](communications.md) | Enlaces físicos y lógicos: actuales y objetivo |
 | [build-and-deployment.md](build-and-deployment.md) | Compilación, CI y despliegue |
@@ -41,7 +41,7 @@ flowchart LR
     end
 
     subgraph SafeFlight["SafeFlight (este repositorio)"]
-        DESK[SafeFlight Desktop<br/>Windows · macOS · Linux]
+        DESK[SafeFlight<br/>Windows · macOS · Linux]
         AND[SafeFlight Android<br/>SIYI MK32]
     end
 
@@ -87,7 +87,7 @@ radiocontrol, fuera del alcance de SafeFlight.*
 
 ```text
 SafeFlightDesktop/
-├── src/safeflight/                      SafeFlight Desktop (paquete Python, comando `safeflight`; ADR-0010)
+├── src/safeflight/                      SafeFlight (paquete Python, comando `safeflight`; ADR-0010)
 │   ├── app.py                           entrada y vista individual
 │   ├── link/                            enlace MAVLink, DroneManager, conexiones de flota
 │   ├── safety/                          CommandGuard, procedencia SITL, confianza SITL

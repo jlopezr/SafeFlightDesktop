@@ -1,6 +1,6 @@
 """Central authorisation of every command sent to the vehicle.
 
-SafeFlight Desktop starts in MONITOR mode: only telemetry-related messages
+SafeFlight starts in MONITOR mode: only telemetry-related messages
 (heartbeats, parameter and stream requests) can leave the application. Any
 message that can change the vehicle state (arming, mode changes, take-off,
 position or velocity targets, parameter writes, missions...) is dropped at the

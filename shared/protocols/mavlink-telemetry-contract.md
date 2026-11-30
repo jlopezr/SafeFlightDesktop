@@ -2,7 +2,7 @@
 
 **Estado:** IMPLEMENTADO y VERIFICADO con vectores de prueba en ambos clientes.
 
-Este documento fija cómo SafeFlight Desktop y SafeFlight Android interpretan el
+Este documento fija cómo SafeFlight y SafeFlight Android interpretan el
 subconjunto de MAVLink que muestran al operador. Su objetivo es que ambos
 clientes presenten los mismos valores ante los mismos mensajes y que ninguno
 muestre como válido un dato desconocido.
@@ -76,7 +76,7 @@ la finalización de la maniobra.
 | `LOST` | edad > 3 × `telemetry_stale_s` |
 | `ERROR` | error de socket; reintento cada 2 s |
 
-SafeFlight Desktop muestra la edad del último heartbeat que proporciona DroneKit
+SafeFlight muestra la edad del último heartbeat que proporciona DroneKit
 (`vehicle.last_heartbeat`) con el mismo umbral `telemetry_stale_s`. El monitor propio
 de Desktop que ordena `LAND` tras 15 s sin heartbeat (`src/safeflight/link/heartbeat_monitor.py`)
 es comportamiento previo y no se ha modificado.

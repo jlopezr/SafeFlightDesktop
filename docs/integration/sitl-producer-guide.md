@@ -1,4 +1,4 @@
-# Integración SITL → SafeFlight Desktop: guía del productor
+# Integración SITL → SafeFlight: guía del productor
 
 Guía breve para el ejecutor SITL de `Agentic_Drone_Mission_Control`. **El contrato normativo es único** y esta guía no lo sustituye:
 
@@ -39,7 +39,7 @@ Comprobación de compatibilidad HMAC entre plataformas: `python3 …/scripts/mis
 |---|---|---|
 | Resultados (`<run_dir>`) | WSL, bajo `$HOME`, p. ej. `~/TFG/sitl_runs/<run_id>/` | **No usar `/tmp`**: WSL lo vacía al reiniciar la distribución (comprobado). Desktop los abre directamente como `\\wsl$\Ubuntu\home\joelm\TFG\sitl_runs\<run_id>\result.json`; las rutas relativas de las evidencias funcionan igual |
 | `.plan` ejecutado | El mismo archivo que leyó el ejecutor, abierto en Desktop vía `\\wsl$\…` | **No volver a exportarlo ni copiarlo con conversión de fines de línea.** Si cambia un byte, Desktop lo trata como otra misión |
-| Clave HMAC | `~/.config/safeflight/sitl-trust.key` (WSL, modo 600) | Desktop puede leerla sin copiarla: `SAFEFLIGHT_SITL_KEY_FILE=\\wsl$\Ubuntu\home\joelm\.config\safeflight\sitl-trust.key`. Alternativa: copiarla a `%APPDATA%\SafeFlightDesktop\sitl-trust.key` (perfil de usuario). **Nunca** en `/mnt/c/...` compartido con repos, en un repo, en evidencias ni en logs |
+| Clave HMAC | `~/.config/safeflight/sitl-trust.key` (WSL, modo 600) | Desktop puede leerla sin copiarla: `SAFEFLIGHT_SITL_KEY_FILE=\\wsl$\Ubuntu\home\joelm\.config\safeflight\sitl-trust.key`. Alternativa: copiarla a `%APPDATA%\SafeFlight\sitl-trust.key` (perfil de usuario). **Nunca** en `/mnt/c/...` compartido con repos, en un repo, en evidencias ni en logs |
 
 Comprobado offline el 22/11/2026: un productor Linux que solo usa `write_receipt()` copiado del contrato genera un resultado que Desktop (Windows) valida leyendo por `\\wsl$`. Al modificar `result.json`, cambiar `synthetic`, alterar una evidencia, usar otra clave o importar otro plan, el resultado deja de validar.
 

@@ -1,6 +1,6 @@
 """Session log files for diagnostics on every platform.
 
-SafeFlight Desktop reports its activity through ``print``. A packaged
+SafeFlight reports its activity through ``print``. A packaged
 macOS ``.app`` or a Linux desktop launcher has no visible console, so this
 module duplicates standard output and standard error into a per-session log
 file in the user log directory. The original streams are preserved, so the

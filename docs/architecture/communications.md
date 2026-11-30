@@ -25,7 +25,7 @@ flowchart LR
         MOD[Quectel RM520N-GL<br/>5G]
     end
     VPN((VPN))
-    DESK[SafeFlight Desktop]
+    DESK[SafeFlight]
     MK32[SIYI MK32]
     AIR[Unidad aérea SIYI]
 
@@ -63,7 +63,7 @@ flowchart LR
         GND[Unidad de tierra]
         APP[SafeFlight Android]
     end
-    DESK[SafeFlight Desktop]
+    DESK[SafeFlight]
 
     CUBE <-->|USB MAVLink| MR
     MR -.->|UDP 14550| AIR

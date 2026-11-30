@@ -1,7 +1,7 @@
-# Prueba de vuelo supervisada desde SafeFlight Desktop — lista de comprobación
+# Prueba de vuelo supervisada desde SafeFlight — lista de comprobación
 
 Objetivo: despegue, estacionario y aterrizaje breves del dron (Cube Orange, ArduCopter 4.6.3)
-ordenados desde SafeFlight Desktop, con piloto y mando RC de respaldo. **Si cualquier punto
+ordenados desde SafeFlight, con piloto y mando RC de respaldo. **Si cualquier punto
 crítico (★) falla, no se despega.** La aplicación no omite ninguna comprobación del autopiloto.
 
 Software validado antes del ensayo solo en simulación (ArduCopter 4.6.3 SITL): bloqueo de
@@ -40,7 +40,7 @@ SafeFlight Android y cualquier otra GCS permanecen **solo en monitorización**.
    ```
    Para que la tableta MK32 también vea la telemetría (solo monitorización), añadir una segunda
    salida `--out=udpout:<IP_ANDROID>:14550` en la **misma** instancia (nunca un segundo MAVProxy).
-4. En SafeFlight Desktop: perfil **RASPBERRY / CUBE (LAB)** (`udpin:0.0.0.0:14560`) →
+4. En SafeFlight: perfil **RASPBERRY / CUBE (LAB)** (`udpin:0.0.0.0:14560`) →
    **CONNECT** → «MAVLink: OK · último heartbeat < 1 s». Orden validado: abrir SafeFlight y pulsar
    CONNECT, y después lanzar MAVProxy (paso 3). Con un Cube real la descarga inicial de parámetros
    puede tardar; si no conecta en 90 s, cerrar SafeFlight, comprobar IP/puerto y repetir.
@@ -117,5 +117,5 @@ Solo la última fila de éxito («confirmado») indica que la orden se ejecutó.
 
 ## 7. Después
 
-- Guardar el log de sesión (`%LOCALAPPDATA%\SafeFlightDesktop\logs\`) y el `.tlog` de MAVProxy.
+- Guardar el log de sesión (`%LOCALAPPDATA%\SafeFlight\logs\`) y el `.tlog` de MAVProxy.
 - Anotar resultado y observaciones en el registro de pruebas.

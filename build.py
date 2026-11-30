@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Single build entry point for SafeFlight.
 
-    uv run python build.py                    # SafeFlight Desktop for this OS
+    uv run python build.py                    # SafeFlight for this OS
     uv run python build.py --target desktop   # same, explicit
     uv run python build.py --target android   # SafeFlight Android debug APK (Gradle)
     uv run python build.py --target all       # every target buildable on this host
@@ -46,8 +46,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 # Single version source: [project] version in pyproject.toml (bump with `uv version`).
 VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-APP_NAME = "SafeFlightDesktop"
-SPEC_FILE = ROOT / "packaging" / "desktop" / "SafeFlightDesktop.spec"
+APP_NAME = "SafeFlight"
+SPEC_FILE = ROOT / "packaging" / "desktop" / "SafeFlight.spec"
 ANDROID_DIR = ROOT / "android"
 
 BUILD_DIR = ROOT / "build"
@@ -326,7 +326,7 @@ def smoke_test_package(plat: str, app: Path) -> dict[str, object]:
 def archive_desktop(plat: str, arch: str, app: Path) -> Path:
     step("Desktop: archive")
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
-    base = f"SafeFlightDesktop-{VERSION}-{plat}-{arch}"
+    base = f"SafeFlight-{VERSION}-{plat}-{arch}"
     if plat == "macos":
         target = ARTIFACTS_DIR / f"{base}.zip"
         if target.exists():
@@ -343,7 +343,7 @@ def archive_desktop(plat: str, arch: str, app: Path) -> Path:
                         "hdiutil",
                         "create",
                         "-volname",
-                        "SafeFlight Desktop",
+                        "SafeFlight",
                         "-srcfolder",
                         app,
                         "-ov",
@@ -403,7 +403,7 @@ def build_desktop(skip_tests: bool) -> dict[str, object]:
         report["status"] = "failed"
         report["error"] = str(exc)
     report["duration_s"] = round(time.time() - started, 1)
-    report_path = write_report(f"SafeFlightDesktop-{VERSION}-{plat}-{arch}", report)
+    report_path = write_report(f"SafeFlight-{VERSION}-{plat}-{arch}", report)
     report["report"] = str(report_path.relative_to(ROOT))
     return report
 
@@ -593,7 +593,7 @@ def summarise(reports: list[dict[str, object]]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Build SafeFlight Desktop (host OS) and SafeFlight Android.",
+        description="Build SafeFlight (host OS) and SafeFlight Android.",
         epilog="Desktop packages can only be built for the operating system running this script.",
     )
     parser.add_argument("--target", choices=["desktop", "android", "all"], default="desktop")

@@ -3,7 +3,7 @@
 **Estado:** Aceptada · **Fecha:** 2026-11-19
 
 ## Contexto
-SafeFlight Desktop existe como aplicación Python en la raíz del repositorio
+SafeFlight existe como aplicación Python en la raíz del repositorio
 `SafeFlightDesktop`. Se añade una GCS nativa para el SIYI MK32 y ambas deben
 evolucionar juntas (mismos perfiles, mismo protocolo, misma versión).
 

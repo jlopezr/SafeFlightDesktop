@@ -4,7 +4,7 @@ Referencia de consolidación: 29/11/2026. Fuente principal: `candidate`, rama lo
 
 ## Objetivo y capacidades
 
-SafeFlight Desktop supervisa vehículos ArduPilot mediante una interfaz nativa Flet. La vista individual conserva conexiones, vídeo, mapa, telemetría, importación de planes y controles protegidos. La vista de flota mantiene dos conexiones y estados independientes y permite ejecutar recorridos GUIDED en SITL local con autorización explícita. No es un planificador agéntico, un autopiloto ni un sistema de evitación de colisiones.
+SafeFlight supervisa vehículos ArduPilot mediante una interfaz nativa Flet. La vista individual conserva conexiones, vídeo, mapa, telemetría, importación de planes y controles protegidos. La vista de flota mantiene dos conexiones y estados independientes y permite ejecutar recorridos GUIDED en SITL local con autorización explícita. No es un planificador agéntico, un autopiloto ni un sistema de evitación de colisiones.
 
 La telemetría, la validación de archivos, la autorización y la ejecución son etapas distintas. Un ACK MAVLink no confirma finalización; un archivo `.plan` aceptado no prueba un vuelo; un estado externo COMPLETED no autoriza comandos.
 

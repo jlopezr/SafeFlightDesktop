@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Map view validation of SafeFlight Desktop (no mouse or keyboard input).
+"""Map view validation of SafeFlight (no mouse or keyboard input).
 
 Runs the application from source (or a packaged --exe) with an isolated
 configuration and synthetic telemetry; buttons are pressed with UI
@@ -11,7 +11,7 @@ Automation "Invoke".
   M-04 relaunch without vehicle: the saved view is used
   M-05 "Olvidar vista guardada": back to the world view
 
-    python tests/gui/desktop_map_validation.py [--exe SafeFlightDesktop.exe]
+    python tests/gui/desktop_map_validation.py [--exe SafeFlight.exe]
 """
 
 from __future__ import annotations

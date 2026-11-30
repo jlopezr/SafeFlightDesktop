@@ -37,7 +37,7 @@ def main():
         try:
             deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
-                windows = Desktop(backend="uia").windows(title="SafeFlight Desktop · Flota SITL")
+                windows = Desktop(backend="uia").windows(title="SafeFlight · Flota SITL")
                 if windows:
                     win = windows[0]
                     if len(win.descendants()) > 15:

@@ -1241,7 +1241,7 @@ wheels = [
 ]
 
 [[package]]
-name = "safeflight-desktop"
+name = "safeflight"
 version = "0.3.0"
 source = { editable = "." }
 default-groups = ["build", "dev"]

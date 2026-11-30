@@ -75,7 +75,7 @@ def run(executable, output, source=None):
             other = Desktop(backend="uia").window(handle=foreground)
             try:
                 names = [c.window_text() for c in other.descendants()]
-                if "safeflightdesktop.exe" in [n.lower() for n in names]:
+                if "safeflight.exe" in [n.lower() for n in names]:
                     cancel = [c for c in other.descendants() if c.window_text() == "Cancelar"]
                     if len(cancel) == 1:
                         cancel[0].invoke()
@@ -143,12 +143,12 @@ def run(executable, output, source=None):
 
     with (output / "console.txt").open("w", encoding="utf-8") as log:
         try:
-            assert not Desktop(backend="uia").windows(title="SafeFlight Desktop")
+            assert not Desktop(backend="uia").windows(title="SafeFlight")
             process = subprocess.Popen(command, cwd=output, env=env, stdout=log, stderr=log)
 
             def ready():
                 nonlocal window
-                windows = Desktop(backend="uia").windows(title="SafeFlight Desktop")
+                windows = Desktop(backend="uia").windows(title="SafeFlight")
                 if windows:
                     window = windows[0]
                     restore()

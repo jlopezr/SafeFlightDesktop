@@ -33,6 +33,6 @@ comprobación de estado, ACK con tiempo de espera, prevención de duplicados, pr
 SITL y autorización. La aceptación (`COMMAND_ACK`) no se interpretará como finalización.
 
 ## Limitaciones
-No afecta a SafeFlight Desktop, cuyas funciones previas de despegue/aterrizaje se
+No afecta a SafeFlight, cuyas funciones previas de despegue/aterrizaje se
 conservan sin cambios y siguen sin validación en vuelo físico. El RC del mando no
 depende de SafeFlight.

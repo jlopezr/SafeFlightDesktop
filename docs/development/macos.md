@@ -1,6 +1,6 @@
-# SafeFlight Desktop en macOS — guía de prueba
+# SafeFlight en macOS — guía de prueba
 
-Procedimiento para descargar, abrir y validar SafeFlight Desktop en un Mac
+Procedimiento para descargar, abrir y validar SafeFlight en un Mac
 (Apple Silicon o Intel) y para comunicar los resultados.
 
 > **Estado:** el paquete macOS se compila en GitHub Actions. **No está firmado ni
@@ -26,16 +26,16 @@ sw_vers -productVersion
 2. Abrir *Actions* → **Desktop build** → la ejecución más reciente en verde de la rama
    `feature/multiplatform-android`.
 3. En *Artifacts*, descargar:
-   * Apple Silicon: `SafeFlightDesktop-macos-arm64`
-   * Intel: `SafeFlightDesktop-macos-x64`
+   * Apple Silicon: `SafeFlight-macos-arm64`
+   * Intel: `SafeFlight-macos-x64`
 4. Descomprimir la descarga. Contiene:
-   * `SafeFlightDesktop-<versión>-macos-<arch>.zip` (la aplicación),
-   * `SafeFlightDesktop-<versión>-macos-<arch>.dmg` (si se generó),
+   * `SafeFlight-<versión>-macos-<arch>.zip` (la aplicación),
+   * `SafeFlight-<versión>-macos-<arch>.dmg` (si se generó),
    * `…build-report.json` (pruebas y SHA-256 de la compilación).
 5. Descomprimir el `.zip` interior con doble clic (o abrir el `.dmg`) y arrastrar
-   `SafeFlightDesktop.app` a **Aplicaciones**.
+   `SafeFlight.app` a **Aplicaciones**.
 
-Opcional, comprobar integridad: `shasum -a 256 SafeFlightDesktop-*.zip` debe coincidir con
+Opcional, comprobar integridad: `shasum -a 256 SafeFlight-*.zip` debe coincidir con
 `sha256` del informe JSON.
 
 ## 3. Primer arranque de una app no firmada (sin desactivar protecciones)
@@ -44,12 +44,12 @@ macOS bloqueará la app porque no está firmada con un certificado de Apple Deve
 Autorizar **solo esta aplicación**:
 
 * **macOS 15 o posterior:** abrir la app (aparecerá un aviso) → *Ajustes del Sistema →
-  Privacidad y seguridad* → al final, «Se ha bloqueado SafeFlightDesktop» → **Abrir igualmente**
+  Privacidad y seguridad* → al final, «Se ha bloqueado SafeFlight» → **Abrir igualmente**
   → confirmar con la contraseña. En macOS 15 el *Ctrl‑clic → Abrir* ya no basta.
 * **macOS 14:** *Ctrl‑clic* sobre la app → *Abrir* → *Abrir*.
 * Si macOS indica «está dañada y no se puede abrir» (atributo de cuarentena de la descarga),
   quitar la cuarentena **solo de esta app**:
-  `xattr -dr com.apple.quarantine /Applications/SafeFlightDesktop.app`
+  `xattr -dr com.apple.quarantine /Applications/SafeFlight.app`
 
 **No** usar `sudo spctl --master-disable` ni desactivar Gatekeeper globalmente.
 
@@ -61,7 +61,7 @@ Al primer arranque, macOS puede pedir:
 ## 4. Comprobación rápida de arranque
 
 ```bash
-/Applications/SafeFlightDesktop.app/Contents/MacOS/SafeFlightDesktop --self-check
+/Applications/SafeFlight.app/Contents/MacOS/SafeFlight --self-check
 ```
 
 Debe terminar con `"ok": true` (recursos, decodificador H.264, dialectos MAVLink, Flet,
@@ -99,7 +99,7 @@ Marcar cada punto y anotar resultado, versión de macOS y chip:
 - [ ] **V-6** Con el generador en el puerto del perfil (`--target 127.0.0.1:14571`), pulsar **CONNECT**: «MAVLink: OK», HUD con `MODE: LOITER` y `SAT: 12`.
 - [ ] **V-7** Detener el generador (Ctrl+C) unos 5 s: «TELEMETRÍA OBSOLETA»; relanzarlo: vuelve «MAVLink: OK».
 - [ ] **V-9** Vídeo RTSP: en el editor, *Fuente de vídeo* → RTSP, URL de la sección 5 → *Guardar*: «EN DIRECTO» sin reiniciar la app.
-- [ ] **V-10** Cerrar la ventana: la app termina (sin icono en el Dock ni proceso `SafeFlightDesktop` en *Monitor de Actividad*).
+- [ ] **V-10** Cerrar la ventana: la app termina (sin icono en el Dock ni proceso `SafeFlight` en *Monitor de Actividad*).
 
 No conectar con el dron real durante esta prueba.
 
@@ -107,15 +107,15 @@ No conectar con el dron real durante esta prueba.
 
 | Elemento | Ruta |
 |---|---|
-| Logs de sesión | `~/Library/Logs/SafeFlightDesktop/safeflight-*.log` |
-| Perfiles | `~/Library/Application Support/SafeFlightDesktop/connection_profiles.json` |
-| Informes de fallo de macOS | `~/Library/Logs/DiagnosticReports/` (ficheros `SafeFlightDesktop*` o `flet*`) |
+| Logs de sesión | `~/Library/Logs/SafeFlight/safeflight-*.log` |
+| Perfiles | `~/Library/Application Support/SafeFlight/connection_profiles.json` |
+| Informes de fallo de macOS | `~/Library/Logs/DiagnosticReports/` (ficheros `SafeFlight*` o `flet*`) |
 
 ```bash
 cd ~/Desktop && mkdir -p safeflight-mac-report
-cp ~/Library/Logs/SafeFlightDesktop/*.log safeflight-mac-report/ 2>/dev/null
+cp ~/Library/Logs/SafeFlight/*.log safeflight-mac-report/ 2>/dev/null
 cp ~/Library/Logs/DiagnosticReports/*{SafeFlight,flet}* safeflight-mac-report/ 2>/dev/null
-/Applications/SafeFlightDesktop.app/Contents/MacOS/SafeFlightDesktop --self-check > safeflight-mac-report/self-check.json
+/Applications/SafeFlight.app/Contents/MacOS/SafeFlight --self-check > safeflight-mac-report/self-check.json
 sw_vers > safeflight-mac-report/macos.txt; uname -m >> safeflight-mac-report/macos.txt
 zip -r safeflight-mac-report.zip safeflight-mac-report
 ```
@@ -128,7 +128,7 @@ direcciones o datos que no deban compartirse.
 
 ```bash
 uv sync                    # Python 3.14 y dependencias de uv.lock
-uv run python build.py     # dist/artifacts/SafeFlightDesktop-<versión>-macos-<arch>.zip
+uv run python build.py     # dist/artifacts/SafeFlight-<versión>-macos-<arch>.zip
 ```
 
 ## 9. Problemas conocidos

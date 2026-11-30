@@ -54,7 +54,7 @@ $env:SAFEFLIGHT_LOG_DIR = Join-Path $PWD 'build\manual-logs'
 
 Abrir la UI no autoriza ni conecta automáticamente. Individual: icono «Mostrar u ocultar controles» para mostrar CONNECT; otros iconos abren telemetría e intercambian mapa/vídeo. Flota: «Vehículo bajo control manual», tarjetas, mapa y editor por selección. Las dos vistas se lanzan con argumentos distintos; no se acredita un cambio dinámico individual/flota dentro de la misma sesión.
 
-Por defecto la configuración vive en `%APPDATA%\SafeFlightDesktop` y los logs en `%LOCALAPPDATA%\SafeFlightDesktop\logs`. Los overrides anteriores aíslan el ensayo. `connection_profiles.json` pertenece a la vista individual; la flota persiste su configuración/rutas mediante `Fleet.save`. No guardar credenciales en el repositorio; las URLs se redactan para la UI/logs.
+Por defecto la configuración vive en `%APPDATA%\SafeFlight` y los logs en `%LOCALAPPDATA%\SafeFlight\logs`. Los overrides anteriores aíslan el ensayo. `connection_profiles.json` pertenece a la vista individual; la flota persiste su configuración/rutas mediante `Fleet.save`. No guardar credenciales en el repositorio; las URLs se redactan para la UI/logs.
 
 ## TCP y UDP
 
@@ -79,11 +79,11 @@ Primero comprobar que el checkout está limpio; no sobrescribir builds históric
 
 ```powershell
 & $python -B .\build.py --target desktop
-$exe = Join-Path $PWD 'dist\desktop\windows-x64\SafeFlightDesktop\SafeFlightDesktop.exe'
+$exe = Join-Path $PWD 'dist\desktop\windows-x64\SafeFlight\SafeFlight.exe'
 & $exe --self-check
 & $python tests\gui\desktop_single_visuals_windows.py --executable $exe --output build\manual-single-exe
 & $python tests\gui\desktop_fleet_windows_smoke.py --executable $exe --output build\manual-fleet-exe
-Get-Content .\dist\artifacts\SafeFlightDesktop-0.3.0-windows-x64.build-report.json
+Get-Content .\dist\artifacts\SafeFlight-0.3.0-windows-x64.build-report.json
 Get-FileHash $exe -Algorithm SHA256
 ```
 

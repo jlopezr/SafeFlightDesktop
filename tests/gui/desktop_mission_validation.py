@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mission (.plan) import validation of SafeFlight Desktop (no vehicle needed).
+"""Mission (.plan) import validation of SafeFlight (no vehicle needed).
 
 Runs the application from source (or a packaged --exe) with an isolated
 configuration, presses "Importar .plan" with UI Automation and types the file
@@ -19,7 +19,7 @@ path in the native Open dialog.
 
 The S-06/S-07 key is random, written under build/ (ignored by Git) and deleted at the end.
 
-    python tests/gui/desktop_mission_validation.py [--exe SafeFlightDesktop.exe]
+    python tests/gui/desktop_mission_validation.py [--exe SafeFlight.exe]
 """
 
 from __future__ import annotations

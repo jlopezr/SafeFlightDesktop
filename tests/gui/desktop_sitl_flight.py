@@ -15,7 +15,7 @@ simulated vehicle shown by the app (HUD altitude and armed state):
 Requirements: SITL container running (see tests/sitl/sitl_flight_validation.py),
 pywinauto, a packaged build. The script briefly takes keyboard focus.
 
-    python tests/gui/desktop_sitl_flight.py --exe <path to SafeFlightDesktop.exe>
+    python tests/gui/desktop_sitl_flight.py --exe <path to SafeFlight.exe>
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ from safeflight.config.connection_profiles import (
 
 ROOT = Path(__file__).resolve().parents[2]
 
-TITLE = "SafeFlight Desktop"
+TITLE = "SafeFlight"
 OUT = ROOT / "build" / "gui-sitl-evidence"
 WORK = ROOT / "build" / "gui-sitl-test"
 steps = []

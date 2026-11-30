@@ -4,9 +4,6 @@ The application must never write next to its executable: on macOS the
 ``.app`` bundle is read-only once signed, on Linux the package may live in
 ``/opt`` and on Windows in ``Program Files``. User data therefore goes to
 the directory conventionally used by each operating system.
-
-Windows keeps the historical location (``%APPDATA%\\SafeFlightDesktop``)
-so that existing ``video_settings.json`` files remain readable.
 """
 
 from __future__ import annotations
@@ -15,7 +12,7 @@ import os
 import sys
 from pathlib import Path
 
-APP_DIR_NAME = "SafeFlightDesktop"
+APP_DIR_NAME = "SafeFlight"
 CONFIG_DIR_ENV = "SAFEFLIGHT_CONFIG_DIR"
 LOG_DIR_ENV = "SAFEFLIGHT_LOG_DIR"
 
@@ -75,24 +72,3 @@ def user_log_dir() -> Path:
     state = os.environ.get("XDG_STATE_HOME")
     base_dir = Path(state) if state else home / ".local" / "state"
     return base_dir / APP_DIR_NAME / "logs"
-
-
-def legacy_config_dirs() -> list[Path]:
-    """Locations used by earlier versions, consulted only for migration.
-
-    Before v0.3.0 the configuration directory was ``%APPDATA%`` or, when
-    that variable did not exist (macOS/Linux), ``~/SafeFlightDesktop``.
-    """
-    candidates: list[Path] = []
-    if os.environ.get(CONFIG_DIR_ENV):
-        return candidates
-    appdata = os.environ.get("APPDATA")
-    if appdata:
-        candidates.append(Path(appdata) / APP_DIR_NAME)
-    candidates.append(Path.home() / APP_DIR_NAME)
-    current = user_config_dir()
-    unique: list[Path] = []
-    for path in candidates:
-        if path != current and path not in unique:
-            unique.append(path)
-    return unique

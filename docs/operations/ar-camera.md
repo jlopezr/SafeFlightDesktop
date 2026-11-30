@@ -1,6 +1,6 @@
 # Realidad aumentada (AR): modelo de cámara y calibración
 
-SafeFlight Desktop dibuja HOME y los puntos de misión sobre el vídeo con un modelo de cámara
+SafeFlight dibuja HOME y los puntos de misión sobre el vídeo con un modelo de cámara
 estenopeica (`src/safeflight/video/ar_projection.py`):
 
 - desplazamientos este/norte/arriba desde el dron (longitud corregida con cos(latitud));
@@ -23,7 +23,7 @@ angular (≈102×67°) desplazan los marcadores si no se configuran.
 ## Configuración
 
 `ar_camera.json` en el directorio de configuración del usuario
-(Windows: `%APPDATA%\SafeFlightDesktop\`):
+(Windows: `%APPDATA%\SafeFlight\`):
 
 ```json
 {

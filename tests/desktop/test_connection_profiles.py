@@ -115,24 +115,6 @@ def test_unknown_fields_are_ignored(tmp_path):
 
 
 # -- migration -----------------------------------------------------------------
-def test_legacy_video_settings_are_migrated(tmp_path):
-    (tmp_path / "video_settings.json").write_text(
-        json.dumps(
-            {
-                "video_mode": "rtsp",
-                "rtp_udp_port": 5600,
-                "rtsp_url": "rtsp://192.168.144.40:8554/cam",
-            }
-        ),
-        encoding="utf-8",
-    )
-    s = ProfileStore(config_dir=tmp_path, environ={}).load()
-    cell = s.get("cellular-vpn")
-    assert cell.video.mode == "rtsp"
-    assert cell.video.rtsp_url == "rtsp://192.168.144.40:8554/cam"
-    assert (tmp_path / "video_settings.json").exists()  # legacy file left untouched
-
-
 def test_stored_rtp_profiles_migrate_to_rtsp(tmp_path):
     """RTP/UDP video was removed: built-ins get their factory video, custom ones keep their URL."""
     stored = ProfileStore(config_dir=tmp_path, environ={}).load().to_dict()

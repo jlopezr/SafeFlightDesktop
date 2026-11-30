@@ -1,4 +1,4 @@
-# SafeFlight Desktop v0.2.0 RC - video RTP/RTSP
+# SafeFlight v0.2.0 RC - video RTP/RTSP
 # The package init comes first (DroneKit shim), also when this file is run directly.
 import safeflight  # noqa: F401
 
@@ -125,7 +125,7 @@ class SimplePoint:
 class SafeFlightApp:
     def __init__(self, page: ft.Page):
         self.page = page
-        self.page.title = "SafeFlight Desktop"
+        self.page.title = "SafeFlight"
         self.page.theme_mode = ft.ThemeMode.DARK
         self.page.padding = 0
         self.page.spacing = 0
@@ -2801,7 +2801,7 @@ class SafeFlightApp:
 
         # Cerrar la interfaz no debe enviar comandos de vuelo.
         # El control del vehículo y sus failsafes se gestionan
-        # independientemente del cierre de SafeFlight Desktop.
+        # independientemente del cierre de SafeFlight.
 
         # 5) join threads
         try:
@@ -2986,7 +2986,7 @@ def _show_session_busy(page: ft.Page):
             page.update()
 
     status = ft.Text("", color="#fbbf24")
-    page.title = "SafeFlight Desktop - sesión ocupada"
+    page.title = "SafeFlight - sesión ocupada"
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = "#111111"
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
@@ -3032,7 +3032,7 @@ def run_self_check() -> int:
     import tempfile
 
     report = {
-        "app": "SafeFlight Desktop",
+        "app": "SafeFlight",
         "python": sys.version.split()[0],
         "platform": platform.platform(),
         "machine": platform.machine(),

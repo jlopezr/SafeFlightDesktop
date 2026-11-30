@@ -11,7 +11,7 @@ from pathlib import Path
 from pywinauto import Desktop
 
 ROOT = Path(__file__).resolve().parents[2]
-TITLE = "SafeFlight Desktop · Flota SITL"
+TITLE = "SafeFlight · Flota SITL"
 
 
 def main():

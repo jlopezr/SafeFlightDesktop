@@ -1,1 +1,1 @@
-"""Reusable Flet user-interface components for SafeFlight Desktop."""
+"""Reusable Flet user-interface components for SafeFlight."""

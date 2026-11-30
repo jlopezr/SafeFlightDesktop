@@ -21,8 +21,8 @@ En Windows con pywinauto 0.6.9, sesión desbloqueada y ninguna otra ventana de l
 aplicación abierta, usar un directorio de resultados nuevo:
 
 ```powershell
-& .\.venv\Scripts\python.exe tests\gui\desktop_single_visuals_windows.py --executable .\dist\desktop\windows-x64\SafeFlightDesktop\SafeFlightDesktop.exe --output .\build\gui-single-visuals
-& .\.venv\Scripts\python.exe tests\gui\desktop_fleet_windows_smoke.py --executable .\dist\desktop\windows-x64\SafeFlightDesktop\SafeFlightDesktop.exe --output .\build\gui-fleet
+& .\.venv\Scripts\python.exe tests\gui\desktop_single_visuals_windows.py --executable .\dist\desktop\windows-x64\SafeFlight\SafeFlight.exe --output .\build\gui-single-visuals
+& .\.venv\Scripts\python.exe tests\gui\desktop_fleet_windows_smoke.py --executable .\dist\desktop\windows-x64\SafeFlight\SafeFlight.exe --output .\build\gui-fleet
 ```
 
 El nuevo runner comprueba ausencia de errores de renderizado, controles de icono

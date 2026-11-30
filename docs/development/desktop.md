@@ -1,4 +1,4 @@
-# Desarrollo de SafeFlight Desktop
+# Desarrollo de SafeFlight
 
 ## Requisitos
 
@@ -84,7 +84,7 @@ es intencionado. El formateo masivo está en `.git-blame-ignore-revs`; para que
 
 | Fichero | Cubre |
 |---|---|
-| `test_app_paths.py` | Directorios por SO, migración de rutas |
+| `test_app_paths.py` | Directorios por SO |
 | `test_connection_profiles.py` | Validación, persistencia, corrupción, migración, edición |
 | `test_mavlink_vectors.py` | Contrato MAVLink compartido con Android |
 | `test_mavlink_link_integration.py` | DroneKit conectado con la cadena de un perfil; pérdida y recuperación |

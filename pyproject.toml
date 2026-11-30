@@ -1,4 +1,4 @@
-# SafeFlight Desktop: dependencies for uv (https://docs.astral.sh/uv/).
+# SafeFlight: dependencies for uv (https://docs.astral.sh/uv/).
 #
 #   uv sync                      runtime + dev + build (default groups) into .venv
 #   uv run safeflight            run the app (--fleet, --self-check)
@@ -9,7 +9,7 @@
 # with the `safeflight` command.
 
 [project]
-name = "safeflight-desktop"
+name = "safeflight"
 version = "0.3.0"  # the only version source: build.py, PyInstaller and Android read it (uv version --bump ...)
 description = "Ground control station for the SafeFlight drone (Flet desktop/web)."
 requires-python = "==3.14.*"

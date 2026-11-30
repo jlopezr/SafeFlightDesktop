@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Joowww/SafeFlightDesktop/shared/schemas/connection-profiles.schema.json",
   "title": "SafeFlight connection profiles",
-  "description": "Persistent connection profiles shared by SafeFlight Desktop (models/ConnectionProfiles.py) and SafeFlight Android (config/ConnectionProfile.kt). Unknown properties are ignored by both readers to allow forward-compatible additions.",
+  "description": "Persistent connection profiles shared by SafeFlight (models/ConnectionProfiles.py) and SafeFlight Android (config/ConnectionProfile.kt). Unknown properties are ignored by both readers to allow forward-compatible additions.",
   "type": "object",
   "required": ["schema_version", "profiles"],
   "properties": {

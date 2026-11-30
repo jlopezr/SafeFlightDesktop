@@ -17,7 +17,7 @@ from pathlib import Path
 
 from pywinauto import Desktop
 
-TITLE = "SafeFlight Desktop · Flota SITL"
+TITLE = "SafeFlight · Flota SITL"
 KEYS = ("drone_01", "drone_02")
 
 
@@ -70,9 +70,7 @@ def run(executable, output, source=None):
         env.pop(name, None)
     report = dict(
         native_windows=True,
-        entrypoint="SafeFlightDesktop.exe --fleet"
-        if executable
-        else "src/safeflight/app.py --fleet",
+        entrypoint="SafeFlight.exe --fleet" if executable else "src/safeflight/app.py --fleet",
         flight_requested=False,
         mavlink_connection_requested=False,
         completed=False,

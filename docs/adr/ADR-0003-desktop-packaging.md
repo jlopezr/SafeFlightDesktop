@@ -1,4 +1,4 @@
-# ADR-0003: PyInstaller para empaquetar SafeFlight Desktop
+# ADR-0003: PyInstaller para empaquetar SafeFlight
 
 **Estado:** Aceptada · **Fecha:** 2026-11-19
 
@@ -17,7 +17,7 @@ actual (Flet + PyAV + DroneKit).
 4. Nuitka / Briefcase.
 
 ## Decisión
-PyInstaller 6.22 en modo *one-folder* con `packaging/desktop/SafeFlightDesktop.spec`,
+PyInstaller 6.22 en modo *one-folder* con `packaging/desktop/SafeFlight.spec`,
 que genera un `.app` (`BUNDLE`) en macOS.
 
 ## Justificación

@@ -28,9 +28,9 @@ flowchart LR
 
 | SO | Artefacto | Notas |
 |---|---|---|
-| Windows | `SafeFlightDesktop-<v>-windows-x64.zip` | Carpeta con `SafeFlightDesktop.exe`; consola de diagnóstico |
-| macOS | `SafeFlightDesktop-<v>-macos-<arch>.zip` (+ `.dmg`) | `.app` sin firmar ni notarizar; arm64 y x64 por separado |
-| Linux | `SafeFlightDesktop-<v>-linux-x64.tar.gz` | Requiere GTK3 y `libmpv` del sistema para el cliente Flet |
+| Windows | `SafeFlight-<v>-windows-x64.zip` | Carpeta con `SafeFlight.exe`; consola de diagnóstico |
+| macOS | `SafeFlight-<v>-macos-<arch>.zip` (+ `.dmg`) | `.app` sin firmar ni notarizar; arm64 y x64 por separado |
+| Linux | `SafeFlight-<v>-linux-x64.tar.gz` | Requiere GTK3 y `libmpv` del sistema para el cliente Flet |
 
 Un paquete solo se marca `validated: true` si pasaron las pruebas **y** el *smoke test*
 del ejecutable empaquetado. El informe incluye `test_summary` (pruebas ejecutadas,
@@ -71,7 +71,7 @@ flowchart TB
 
 | Job | Runner | Toolchain | Artefacto |
 |---|---|---|---|
-| Desktop Windows | `windows-2025` | uv, Python 3.14 | `SafeFlightDesktop-<v>-windows-x64.zip` |
+| Desktop Windows | `windows-2025` | uv, Python 3.14 | `SafeFlight-<v>-windows-x64.zip` |
 | Desktop Linux | `ubuntu-24.04` | uv, Python 3.14, `libgl1 libgles2 libegl1 libglib2.0-0t64 libgtk-3-0t64 libmpv2 libsecret-1-0 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0` | `…-linux-x64.tar.gz` |
 | Desktop macOS Apple Silicon | `macos-15` (arm64) | uv, Python 3.14 | `…-macos-arm64.zip` + `.dmg` |
 | Desktop macOS Intel | `macos-15-intel` (x64) | uv, Python 3.14 | `…-macos-x64.zip` + `.dmg` |

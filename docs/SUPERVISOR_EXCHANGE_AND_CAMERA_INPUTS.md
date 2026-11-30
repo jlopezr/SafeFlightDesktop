@@ -7,14 +7,14 @@ de observaciones, mapa y validación nativa macOS. No inicia SITL ni envía MAVL
 
 ## Uso en la aplicación real
 
-Ejecutar `SafeFlightDesktop.exe --fleet` (o `uv run safeflight --fleet`). En
+Ejecutar `SafeFlight.exe --fleet` (o `uv run safeflight --fleet`). En
 **Misión del Supervisor**, indicar un directorio absoluto ya existente y pulsar
 **Observar current.json**. **Detener observación** conserva la vista. También se
 puede configurar el directorio antes de abrir la aplicación:
 
 ```powershell
 $env:TFG_SAFEFLIGHT_EXCHANGE_DIR = 'C:\intercambio-supervisor'
-& .\SafeFlightDesktop.exe --fleet
+& .\SafeFlight.exe --fleet
 ```
 
 SafeFlight no crea el directorio ni modifica su contenido o permisos. Cada dos

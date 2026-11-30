@@ -25,7 +25,7 @@ from pathlib import Path
 from pywinauto import Desktop, mouse
 
 ROOT = Path(__file__).resolve().parents[2]
-TITLE = "SafeFlight Desktop · Flota SITL"
+TITLE = "SafeFlight · Flota SITL"
 KEYS = ("drone_01", "drone_02")
 
 
@@ -66,7 +66,7 @@ class Run:
         )
         if self.executable:
             self.report.update(
-                entrypoint="SafeFlightDesktop.exe --fleet",
+                entrypoint="SafeFlight.exe --fleet",
                 executable_sha256=hashlib.sha256(self.executable.read_bytes()).hexdigest(),
             )
         self.proc = None

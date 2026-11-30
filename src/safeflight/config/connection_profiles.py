@@ -1,4 +1,4 @@
-"""Persistent connection profiles for SafeFlight Desktop.
+"""Persistent connection profiles for SafeFlight.
 
 A connection profile groups every network parameter that changes when the
 physical link changes (SIYI local link, 5G/VPN, SITL): the MAVLink endpoint,
@@ -25,11 +25,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from safeflight.config.app_paths import legacy_config_dirs, user_config_dir
+from safeflight.config.app_paths import user_config_dir
 
 SCHEMA_VERSION = 1
 PROFILES_FILE_NAME = "connection_profiles.json"
-LEGACY_VIDEO_FILE_NAME = "video_settings.json"
 
 PROFILE_KINDS = ("siyi_local", "cellular_vpn", "sitl", "custom")
 MAVLINK_TRANSPORTS = ("udp_listen", "udp_connect", "tcp_client", "serial", "custom")
@@ -38,7 +37,7 @@ VIDEO_MODES = ("rtsp", "none")
 LEGACY_VIDEO_MODE_RTP = "rtp_udp"
 RTSP_TRANSPORTS = ("tcp", "udp")
 
-# Historical default used by SafeFlight Desktop up to v0.2 (SITL and 5G).
+# Historical default used by SafeFlight up to v0.2 (SITL and 5G).
 LEGACY_MAVLINK_PORT = 14560
 LEGACY_RTSP_URL = "rtsp://192.168.144.30:8554/raspicam"
 # scripts/rtsp-test-server (MediaMTX test pattern), used by the SITL profile.
@@ -430,7 +429,7 @@ class ProfileStore:
                     f"Perfiles ilegibles ({exc}); se restauran los valores por defecto. "
                     f"Copia conservada en {backup}"
                 )
-        self._create_defaults_with_migration()
+        self._create_defaults()
         try:
             self.save()
         except OSError as exc:
@@ -499,15 +498,9 @@ class ProfileStore:
         except OSError:
             return None
 
-    def _create_defaults_with_migration(self) -> None:
+    def _create_defaults(self) -> None:
         profiles = default_profiles()
         by_id = {p.id: p for p in profiles}
-
-        legacy_url = self._read_legacy_video_settings()
-        if legacy_url:
-            by_id["cellular-vpn"].video.rtsp_url = legacy_url
-            by_id["siyi-local"].video.rtsp_url = legacy_url
-            self.warnings.append("URL RTSP anterior migrada a los perfiles 5G / VPN y SIYI LOCAL.")
 
         # Connection strings previously supplied through .env are kept.
         for env_name, profile_id in (("SIM_CONN_STR", "sitl"), ("REAL_CONN_STR", "cellular-vpn")):
@@ -525,21 +518,6 @@ class ProfileStore:
         env_mode = (self._environ.get("ENV_MODE") or "dev").strip().lower()
         self.profiles = profiles
         self.active_profile_id = "cellular-vpn" if env_mode == "prod" else "sitl"
-
-    def _read_legacy_video_settings(self) -> str | None:
-        """RTSP URL from a pre-v0.3 ``video_settings.json`` (its RTP settings are obsolete)."""
-        for directory in [self.config_dir, *legacy_config_dirs()]:
-            path = Path(directory) / LEGACY_VIDEO_FILE_NAME
-            if not path.is_file():
-                continue
-            try:
-                with open(path, encoding="utf-8") as handle:
-                    data = json.load(handle)
-                url = data.get("rtsp_url", "")
-                return url if valid_rtsp_url(url) else None
-            except OSError, ValueError, TypeError, AttributeError:
-                continue
-        return None
 
     # -- saving --------------------------------------------------------------
     def to_dict(self) -> dict[str, Any]:

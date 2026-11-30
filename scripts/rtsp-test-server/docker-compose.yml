@@ -1,4 +1,4 @@
-# Independent RTSP test source for SafeFlight Desktop and Android.
+# Independent RTSP test source for SafeFlight and Android.
 #
 #   docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d
 #

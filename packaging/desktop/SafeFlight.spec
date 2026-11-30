@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Cross-platform PyInstaller specification for SafeFlight Desktop.
+# Cross-platform PyInstaller specification for SafeFlight.
 #
 # Invoked by build.py (python build.py --target desktop). It produces a
 # one-folder distribution on Windows and Linux and an .app bundle on macOS.
@@ -11,7 +11,7 @@ from PyInstaller.utils.hooks import collect_all, collect_data_files
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, "..", ".."))
 VERSION = os.environ.get("SAFEFLIGHT_VERSION", "0.0.0")
-APP_NAME = "SafeFlightDesktop"
+APP_NAME = "SafeFlight"
 IS_MAC = sys.platform == "darwin"
 IS_WIN = sys.platform.startswith("win")
 
@@ -102,8 +102,8 @@ if IS_MAC:
         bundle_identifier="org.safeflight.desktop",
         version=VERSION,
         info_plist={
-            "CFBundleName": "SafeFlight Desktop",
-            "CFBundleDisplayName": "SafeFlight Desktop",
+            "CFBundleName": "SafeFlight",
+            "CFBundleDisplayName": "SafeFlight",
             "CFBundleShortVersionString": VERSION,
             "CFBundleVersion": VERSION,
             "NSHighResolutionCapable": True,
