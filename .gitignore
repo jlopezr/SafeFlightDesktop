@@ -63,7 +63,9 @@ telemetry_data/
 *.video-backup
 
 # --- Editors and operating system ---
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/
 *.swp
 *.swo

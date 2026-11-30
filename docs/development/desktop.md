@@ -10,7 +10,7 @@
 ## Entorno
 
 ```bash
-uv sync                          # .venv con la app y los grupos dev (pytest) y build (PyInstaller)
+uv sync                          # .venv con la app y los grupos dev (pytest, Ruff) y build (PyInstaller)
 uv sync --group web              # además flet-web, para el modo web sin Docker
 ```
 
@@ -58,6 +58,29 @@ está `validated`.
 uv run pytest                    # tests/desktop, tests/fleet y tests/camera
 uv run pytest -m "not integration"      # sin sockets locales
 ```
+
+## Lint y formato (Ruff)
+
+```bash
+uv run ruff check .              # lint
+uv run ruff check . --fix        # aplicar las correcciones seguras
+uv run ruff format .             # formatear
+uv run ruff format --check .     # comprobar el formato sin tocar ficheros
+uv run ruff check . --watch      # lint continuo mientras se edita
+```
+
+Una sola configuración, en `pyproject.toml` (`[tool.ruff]`): la usan la terminal,
+la CI (`.github/workflows/lint.yml`, que falla ante avisos, código sin formatear o
+`uv.lock` desactualizado) y VS Code. En VS Code, instalar la extensión recomendada
+(`charliermarsh.ruff`, en `.vscode/extensions.json`) y elegir el intérprete de
+`.venv`: `.vscode/settings.json` formatea y ordena los imports al guardar con el
+Ruff del entorno (en *Output → Ruff* debe salir el ejecutable de `.venv`, no el
+integrado). Los Markdown no se formatean: `docs/contracts` y `shared/protocols`
+son referencias congeladas con hash.
+
+Las excepciones van en la línea, con la regla (`# noqa: E402`), y solo si el código
+es intencionado. El formateo masivo está en `.git-blame-ignore-revs`; para que
+`git blame` lo salte: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 | Fichero | Cubre |
 |---|---|

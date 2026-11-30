@@ -1,0 +1,44 @@
+name: Lint
+
+# Ruff lint and format check with the configuration in pyproject.toml.
+# Fails on findings, unformatted code or an out-of-date uv.lock; never fixes.
+on:
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "**.py"
+      - "**.spec"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/lint.yml"
+  pull_request:
+    paths:
+      - "**.py"
+      - "**.spec"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/lint.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ruff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+      # Only the dev group (pytest, Ruff): no runtime dependencies needed.
+      - run: uv sync --locked --only-dev
+      - name: Lint
+        run: uv run --no-sync ruff check . --output-format github
+      - name: Format
+        run: uv run --no-sync ruff format --check .
