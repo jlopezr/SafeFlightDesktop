@@ -14,6 +14,7 @@ import threading
 import time
 import traceback
 from dataclasses import dataclass
+from typing import ClassVar
 
 import flet as ft
 import flet.canvas as cv
@@ -2433,7 +2434,7 @@ class SafeFlightApp:
     # ========================================================
     # MISIÓN .plan (solo visualización, sin transferencia)
     # ========================================================
-    MISSION_STATUS_COLORS = {  # noqa: RUF012
+    MISSION_STATUS_COLORS: ClassVar[dict[str, str]] = {
         mplan.PENDING: "#facc15",
         mplan.SIM_VALIDATED: "#22c55e",
         mplan.REJECTED: "#ef4444",

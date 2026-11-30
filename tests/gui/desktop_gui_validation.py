@@ -31,6 +31,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import ClassVar
 
 from PIL import ImageGrab
 from pywinauto import Desktop, keyboard
@@ -59,7 +60,7 @@ LOST_LABELS = ("● SIN SEÑAL", "● SIGNAL LOST")
 
 
 class Step:
-    results: list = []  # noqa: RUF012
+    results: ClassVar[list[dict]] = []  # shared by every step: the report
 
     def __init__(self, sid: str, description: str):
         self.entry = {

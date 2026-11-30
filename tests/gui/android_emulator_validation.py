@@ -24,6 +24,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import ClassVar
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "mavlink"))
@@ -109,7 +110,11 @@ class Device:
         self.shell("input", "tap", str(x), str(y))
         time.sleep(settle)
 
-    SCREEN_MARKERS = {"Vuelo": "VUELO", "Conexión": "PERFIL ACTIVO", "Misiones": "PENDING"}  # noqa: RUF012
+    SCREEN_MARKERS: ClassVar[dict[str, str]] = {
+        "Vuelo": "VUELO",
+        "Conexión": "PERFIL ACTIVO",
+        "Misiones": "PENDING",
+    }
 
     def go(self, screen, attempts=5):
         """Taps a navigation item until the destination screen is visible."""
