@@ -19,23 +19,15 @@ dependencies = [
     "flet-map==1.1.4",
     "flet-desktop==1.1.4",
     "flet-video==1.1.4",
-    # API
-    "fastapi==0.135.1",
-    "uvicorn==0.41.0",
-    # Data / science
-    "matplotlib==3.10.8",
+    # Images (map and video overlays, synthetic fleet video, virtual photos)
     "pillow==13.0.0",
-    # MAVLink / drones
+    # MAVLink / drones. dronekit imports past.builtins (from `future`)
+    # without declaring it.
     "dronekit==2.9.2",
     "future==1.0.0",
     "pymavlink==2.4.50",
-    # Utilities
-    "requests==2.32.5",
+    # .env support for SIM_conn_str / REAL_conn_str
     "python-dotenv==1.2.1",
-    "qrcode==8.2",
-    "keyboard==0.13.5",
-    "rich==14.3.3",
-    "cookiecutter==2.7.1",
 ]
 
 [dependency-groups]
@@ -44,9 +36,14 @@ dev = ["pytest==8.4.2"]
 # Packaging with build.py (PyInstaller).
 build = ["pyinstaller==6.22.3"]
 # Web mode: browser client served by Flet (Dockerfile, docs/operations/multidrone-windows.md).
+# flet-web brings the FastAPI/uvicorn server.
 web = ["flet-web==1.1.4"]
 # Browser tests of the web mode (tests/gui/desktop_fleet_validation.py); with `web`.
 web-tests = ["playwright==1.65.2"]
+# Offline plots of test evidence (scripts/evidence/).
+plots = ["matplotlib==3.10.8"]
+# Keyboard for the SITL flight console (scripts/sitl/console_flight.py).
+console = ["pynput==1.8.2"]
 # Windows GUI validation of the packaged app (tests/gui/).
 gui-windows = ["pywinauto==0.6.9; sys_platform == 'win32'"]
 # External flat nadir renderer (docs/VIRTUAL_NADIR_CAMERA.md). Its source is

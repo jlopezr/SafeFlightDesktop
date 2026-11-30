@@ -31,6 +31,8 @@ opcionales (`uv sync --group <grupo>`):
 | `build` | PyInstaller (`build.py`) | sí |
 | `web` | `flet-web`, cliente del navegador (Docker y modo web) | no |
 | `web-tests` | Playwright para las pruebas web (junto con `web`) | no |
+| `plots` | matplotlib para las gráficas de evidencias | no |
+| `console` | pynput para la consola de vuelo SITL (`scripts/sitl/console_flight.py`) | no |
 | `gui-windows` | pywinauto para `tests/gui/` (solo Windows) | no |
 | `camera` | Motor externo de fotografía nadir, en su propio entorno ([guía](docs/VIRTUAL_NADIR_CAMERA.md)) | no |
 

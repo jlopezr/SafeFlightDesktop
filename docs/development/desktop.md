@@ -15,7 +15,7 @@ uv sync --group web              # además flet-web, para el modo web sin Docker
 ```
 
 `pyproject.toml` declara las dependencias de la app y los grupos (`dev`, `build`,
-`web`, `web-tests`, `gui-windows`, `camera`); `uv.lock` fija todas las versiones
+`web`, `web-tests`, `plots`, `console`, `gui-windows`, `camera`); `uv.lock` fija todas las versiones
 para Windows, macOS y Linux. Para cambiar una versión: editar `pyproject.toml`,
 `uv lock` y `uv sync`, y subir `pyproject.toml` y `uv.lock` juntos.
 
@@ -124,3 +124,19 @@ Perfiles en `connection_profiles.json` (ver [arquitectura](../architecture/deskt
 
 La [guía PowerShell para estudiantes](../operations/windows-student.md) distingue
 el main público, la rama local multidrón, build, pruebas GUI y publicación.
+
+## Consola de vuelo SITL
+
+```bash
+uv sync --group console
+uv run python scripts/sitl/console_flight.py --connect udpin:0.0.0.0:14560
+```
+
+Para probar sin la interfaz contra un ArduCopter SITL. Solo autoriza una sesión si el
+enlace demuestra un SITL (la misma comprobación y la misma lista que el diálogo de la
+app, más el SYSID escrito); con cualquier otro vehículo se queda en monitorización.
+Menú: despegar, control por teclado (flechas, A/D giro, W/S altura, ESC sale y el
+vehículo mantiene la posición), LAND, RTL, estado y revocar. pynput lee el teclado de
+todo el sistema mientras el modo teclado está activo; en macOS la terminal necesita
+permiso de Accesibilidad. En Linux, pynput usa `evdev`, que se compila al instalarse
+(gcc y cabeceras del kernel).

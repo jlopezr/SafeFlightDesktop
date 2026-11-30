@@ -4,8 +4,6 @@ __pycache__/
 .git/
 *.log
 .env
-main_production.py
-main.py
 
 
 # Not part of the web image

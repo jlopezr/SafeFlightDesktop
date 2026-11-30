@@ -11,7 +11,7 @@
 | Vídeo | RTSP (H.264/H.265) con el reproductor nativo `flet-video` (libmpv en el cliente Flet) |
 | Configuración | Perfiles JSON en el directorio de usuario del SO |
 | Empaquetado | PyInstaller 6.22, modo *one-folder* (`.app` en macOS) |
-| Interfaces heredadas | `main.py`, `main_production.py` (no empaquetadas, sin cambios) |
+| Consola | `scripts/sitl/console_flight.py`, solo SITL (no empaquetada) |
 
 ## 2. Componentes
 

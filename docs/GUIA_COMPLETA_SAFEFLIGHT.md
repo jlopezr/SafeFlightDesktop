@@ -36,7 +36,7 @@ Entorno actual: Python 3.14, Flet 1.1.4 (con flet-video), DroneKit 2.9.2, pymavl
 - `python App_flet.py --fleet`: ventana de flota SITL con selector, tarjetas, mapa y vídeos independientes. Arranca desconectada y en MONITOR.
 - `python App_flet.py --self-check`: diagnóstico de dependencias/recursos sin abrir conexiones ni volar.
 - `scripts/fleet_ui.py`: entrada de laboratorio con flota sintética o web; no sustituye la entrada Windows de producción.
-- `main.py` y `main_production.py`: interfaces heredadas, fuera del empaquetado Flet actual.
+- `scripts/sitl/console_flight.py`: consola de vuelo solo para SITL (autorización SITL de la app, teclado con pynput); sustituye a los menús de consola antiguos `main.py` y `main_production.py`, que ya no podían volar.
 - `android/`: aplicación Kotlin independiente; no condiciona la consolidación Windows.
 
 El [inventario](INVENTARIO_TECNICO.md) describe cada módulo propio relevante, sus entradas, salidas y relaciones.

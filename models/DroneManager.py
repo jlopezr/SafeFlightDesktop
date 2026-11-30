@@ -68,8 +68,7 @@ class DroneManager:
         """Open the MAVLink link.
 
         ``connection_string`` comes from the active connection profile.
-        When it is omitted (CLI scripts ``main.py`` / ``main_production.py``)
-        the historical behaviour is kept: ``SIM_conn_str`` / ``REAL_conn_str``
+        When it is omitted the historical behaviour is kept: ``SIM_conn_str`` / ``REAL_conn_str``
         environment variables or ``udpin:0.0.0.0:14560``.
         """
         if connection_string:
