@@ -162,8 +162,8 @@ class App:
 
 
 def hud_altitude(app):
-    t = app.wait_text(lambda s: s.startswith("H: "), 3)
-    m = re.match(r"H: (-?[\d.]+)m", t or "")
+    t = app.wait_text(lambda s: s.startswith("A: "), 3)
+    m = re.match(r"A: (-?[\d.]+)m", t or "")
     return float(m.group(1)) if m else None
 
 

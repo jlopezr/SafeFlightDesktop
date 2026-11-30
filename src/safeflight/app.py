@@ -43,6 +43,7 @@ from safeflight.safety import command_guard as cg
 from safeflight.safety import sitl_trust as sitl_trust
 from safeflight.ui.connection_profiles_panel import ConnectionProfilesPanel
 from safeflight.ui.live_video import LiveVideo
+from safeflight.ui.sticky_text import StickyLength
 from safeflight.video import ar_projection as arp
 
 _g_drone_manager: DroneManager | None = None
@@ -442,6 +443,12 @@ class SafeFlightApp:
             await self.live_video.release()
         finally:
             await self.page.window.destroy()
+
+    def _set_hud(self, label, text):
+        sticky = self._hud_lengths.get(id(label))
+        if sticky is None:
+            sticky = self._hud_lengths[id(label)] = StickyLength()
+        label.value = sticky.fit(text)
 
     def _normalize_key(self, key: str) -> str:
         return (key or "").strip().lower()
@@ -1003,13 +1010,20 @@ class SafeFlightApp:
         )
 
         self.lbl_arm = ft.Text("⬤", color="#e74c3c", size=12, weight=ft.FontWeight.BOLD)
-        self.lbl_mode = ft.Text(t("MODO: ---"), color="#aaaaaa", size=12, weight=ft.FontWeight.BOLD)
-        self.lbl_alt_hud = ft.Text("H: 0.0m", color="#aaaaaa", size=12, weight=ft.FontWeight.BOLD)
-        self.lbl_dist_hud = ft.Text("D: 0m", color="#aaaaaa", size=12, weight=ft.FontWeight.BOLD)
-        self.lbl_speed = ft.Text("SPD: 0.0m/s", color="#aaaaaa", size=12, weight=ft.FontWeight.BOLD)
-        self.lbl_batt = ft.Text("BAT: ---%", color="#aaaaaa", size=12, weight=ft.FontWeight.BOLD)
-        self.lbl_time = ft.Text("T: 00:00", color="#aaaaaa", size=12, weight=ft.FontWeight.BOLD)
-        self.lbl_sats = ft.Text("SAT: 0", color="#aaaaaa", size=12, weight=ft.FontWeight.BOLD)
+
+        def hud_text(value):
+            return ft.Text(value, no_wrap=True, color="#aaaaaa", size=12, weight=ft.FontWeight.BOLD)
+
+        self.lbl_mode = hud_text(t("MODO: ---"))
+        self.lbl_alt_hud = hud_text("A: 0.0m")
+        self.lbl_dist_hud = hud_text("D: 0m")
+        self.lbl_speed = hud_text("H: 0.0m/s")  # horizontal speed
+        self.lbl_vspeed = hud_text("V: +0.0m/s")  # climb rate
+        self.lbl_batt = hud_text("BAT: ---%")
+        self.lbl_time = hud_text("T: 00:00")
+        self.lbl_sats = hud_text("SAT: 0")
+        # Each field keeps its recent longest width, so the bar does not jump on every update.
+        self._hud_lengths = {}
 
         def sep():
             return ft.Text("|", color="#444444", size=12)
@@ -1018,13 +1032,13 @@ class SafeFlightApp:
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
                 ft.Container(
-                    alignment=ft.Alignment(0, 0.8),
                     bgcolor="#1e1e2e",
                     border_radius=12,
                     padding=ft.Padding.symmetric(horizontal=12, vertical=8),
-                    width=475,
+                    # As wide as its texts (they grow once connected), centred by its slot.
                     content=ft.Row(
                         spacing=8,
+                        tight=True,
                         alignment=ft.MainAxisAlignment.CENTER,
                         controls=[
                             self.lbl_arm,
@@ -1036,6 +1050,8 @@ class SafeFlightApp:
                             self.lbl_dist_hud,
                             sep(),
                             self.lbl_speed,
+                            sep(),
+                            self.lbl_vspeed,
                             # sep(),
                             # self.lbl_batt,
                             sep(),
@@ -1062,8 +1078,13 @@ class SafeFlightApp:
                     self.mini_preview_container,
                     ft.Container(top=12, right=12, content=self.btn_swap),
                     ft.Container(bottom=10, left=10, content=self.btn_toggle_sidebar),
+                    # Between the sidebar and telemetry buttons (10 + 50 px each, plus a gap).
                     ft.Container(
-                        bottom=20, left=350, alignment=ft.Alignment(0, 0.8), content=self.hud_bar
+                        bottom=20,
+                        left=70,
+                        right=70,
+                        alignment=ft.Alignment(0, 1),
+                        content=self.hud_bar,
                     ),
                     ft.Container(bottom=10, right=10, content=self.btn_toggle_telemetry),
                     self.wp_popup,
@@ -1721,27 +1742,29 @@ class SafeFlightApp:
                         self.lbl_arm.color = "#e74c3c"
                         self.flight_start_time = None
 
+                    # Mode changes are events: the bar may resize at once (no sticky width).
                     self.lbl_mode.value = t(
                         "MODO: {mode}", mode=vehicle.mode.name if vehicle.mode else t("N/D")
                     )
                     alt_hud = vehicle.location.global_relative_frame.alt or 0
-                    self.lbl_alt_hud.value = f"H: {alt_hud:.1f}m"
+                    self._set_hud(self.lbl_alt_hud, f"A: {alt_hud:.1f}m")
 
                     if self.drone_manager.home_location:
                         dist_hud = self.get_distance_metres(
                             vehicle.location.global_relative_frame,
                             self.drone_manager.home_location,
                         )
-                        self.lbl_dist_hud.value = f"D: {dist_hud:.0f}m"
+                        self._set_hud(self.lbl_dist_hud, f"D: {dist_hud:.0f}m")
 
                     try:
                         vx, vy, vz = vehicle.velocity
                         if vx is None or vy is None or vz is None:
                             raise ValueError("incomplete velocity")
-                        speed_text = f"H: {math.hypot(vx, vy):.1f}m/s | V: {-vz:+.1f}m/s"
+                        self._set_hud(self.lbl_speed, f"H: {math.hypot(vx, vy):.1f}m/s")
+                        self._set_hud(self.lbl_vspeed, f"V: {-vz:+.1f}m/s")
                     except Exception:
-                        speed_text = "H: N/D | V: N/D"
-                    self.lbl_speed.value = speed_text
+                        self._set_hud(self.lbl_speed, "H: N/D")
+                        self._set_hud(self.lbl_vspeed, "V: N/D")
 
                     # batt = 0
                     # try:
@@ -1755,9 +1778,9 @@ class SafeFlightApp:
                     if self.flight_start_time:
                         elapsed = int(time.time() - self.flight_start_time)
                         mins, secs = divmod(elapsed, 60)
-                        self.lbl_time.value = f"T: {mins:02d}:{secs:02d}"
+                        self._set_hud(self.lbl_time, f"T: {mins:02d}:{secs:02d}")
                     else:
-                        self.lbl_time.value = "T: 00:00"
+                        self._set_hud(self.lbl_time, "T: 00:00")
 
                     sats = 0
                     try:
@@ -1766,7 +1789,7 @@ class SafeFlightApp:
                     except Exception:
                         sats = 0
                     sat_color = "#aaaaaa" if sats >= 8 else "#e67e22" if sats >= 5 else "#e74c3c"
-                    self.lbl_sats.value = f"SAT: {sats}"
+                    self._set_hud(self.lbl_sats, f"SAT: {sats}")
                     self.lbl_sats.color = sat_color
 
                     # self._safe_update_map()
