@@ -20,7 +20,6 @@
       },
       "video": {
         "mode": "rtsp",
-        "rtp_udp_port": 5004,
         "rtsp_url": "rtsp://192.168.144.30:8554/raspicam",
         "rtsp_transport": "tcp"
       },
@@ -40,7 +39,7 @@
       "name": "5G / VPN",
       "kind": "cellular_vpn",
       "builtin": true,
-      "notes": "Configuración vigente hasta v0.2: MAVProxy en la Raspberry reenvía MAVLink a este equipo (UDP 14560) y el vídeo H.264 llega por RTP/UDP 5004.",
+      "notes": "MAVProxy en la Raspberry reenvía MAVLink a este equipo (UDP 14560). Vídeo RTSP desde MediaMTX en la Raspberry. URL PROVISIONAL: poner la dirección de la Raspberry en la VPN antes de usar.",
       "mavlink": {
         "transport": "udp_listen",
         "local_host": "0.0.0.0",
@@ -52,8 +51,7 @@
         "connection_string": ""
       },
       "video": {
-        "mode": "rtp_udp",
-        "rtp_udp_port": 5004,
+        "mode": "rtsp",
         "rtsp_url": "rtsp://192.168.144.30:8554/raspicam",
         "rtsp_transport": "tcp"
       },
@@ -73,7 +71,7 @@
       "name": "RASPBERRY / CUBE (LAB)",
       "kind": "custom",
       "builtin": true,
-      "notes": "Raspberry Pi del laboratorio (172.16.15.85) con Cube Orange en /dev/ttyACM0 a 57600. MAVProxy reenvía MAVLink a este equipo. Verificar la IP del equipo antes de conectar; primera conexión siempre en SOLO MONITORIZACIÓN. Vídeo: RTP/UDP 5004 desde rpicam-vid; alternativa RTSP (MediaMTX en la Raspberry) en rtsp://172.16.15.85:8554/cam.",
+      "notes": "Raspberry Pi del laboratorio (172.16.15.85) con Cube Orange en /dev/ttyACM0 a 57600. MAVProxy reenvía MAVLink a este equipo. Verificar la IP del equipo antes de conectar; primera conexión siempre en SOLO MONITORIZACIÓN. Vídeo RTSP desde MediaMTX en la Raspberry (docs/operations/raspberry-rtsp).",
       "mavlink": {
         "transport": "udp_listen",
         "local_host": "0.0.0.0",
@@ -85,8 +83,7 @@
         "connection_string": ""
       },
       "video": {
-        "mode": "rtp_udp",
-        "rtp_udp_port": 5004,
+        "mode": "rtsp",
         "rtsp_url": "rtsp://172.16.15.85:8554/cam",
         "rtsp_transport": "tcp"
       },
@@ -106,7 +103,7 @@
       "name": "SITL / SIMULACIÓN",
       "kind": "sitl",
       "builtin": true,
-      "notes": "ArduPilot SITL o el generador de pruebas scripts/mavlink_test_sender.py enviando a UDP 14560.",
+      "notes": "ArduPilot SITL o el generador de pruebas scripts/mavlink_test_sender.py enviando a UDP 14560. Vídeo: servidor RTSP de pruebas (scripts/rtsp-test-server).",
       "mavlink": {
         "transport": "udp_listen",
         "local_host": "0.0.0.0",
@@ -118,9 +115,8 @@
         "connection_string": ""
       },
       "video": {
-        "mode": "rtp_udp",
-        "rtp_udp_port": 5004,
-        "rtsp_url": "rtsp://192.168.144.30:8554/raspicam",
+        "mode": "rtsp",
+        "rtsp_url": "rtsp://127.0.0.1:18554/test",
         "rtsp_transport": "tcp"
       },
       "timeouts": {

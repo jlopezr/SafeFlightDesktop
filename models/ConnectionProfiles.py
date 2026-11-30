@@ -33,13 +33,16 @@ LEGACY_VIDEO_FILE_NAME = "video_settings.json"
 
 PROFILE_KINDS = ("siyi_local", "cellular_vpn", "sitl", "custom")
 MAVLINK_TRANSPORTS = ("udp_listen", "udp_connect", "tcp_client", "serial", "custom")
-VIDEO_MODES = ("rtp_udp", "rtsp", "none")
+VIDEO_MODES = ("rtsp", "none")
+# RTP/UDP described by a local SDP is no longer supported; stored profiles migrate to RTSP.
+LEGACY_VIDEO_MODE_RTP = "rtp_udp"
 RTSP_TRANSPORTS = ("tcp", "udp")
 
 # Historical default used by SafeFlight Desktop up to v0.2 (SITL and 5G).
 LEGACY_MAVLINK_PORT = 14560
-LEGACY_RTP_PORT = 5004
 LEGACY_RTSP_URL = "rtsp://192.168.144.30:8554/raspicam"
+# scripts/rtsp-test-server (MediaMTX test pattern), used by the SITL profile.
+TEST_RTSP_URL = "rtsp://127.0.0.1:18554/test"
 
 _PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,47}$")
 _HOSTNAME_RE = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?)*$")
@@ -80,8 +83,7 @@ class MavlinkEndpoint:
 
 @dataclass
 class VideoSource:
-    mode: str = "rtp_udp"
-    rtp_udp_port: int = LEGACY_RTP_PORT
+    mode: str = "rtsp"
     rtsp_url: str = LEGACY_RTSP_URL
     rtsp_transport: str = "tcp"
 
@@ -174,10 +176,6 @@ class ConnectionProfile:
         for attr in ("transport", "local_host", "remote_host", "serial_device", "connection_string"):
             setattr(m, attr, str(getattr(m, attr) or "").strip())
         v = self.video
-        try:
-            v.rtp_udp_port = int(v.rtp_udp_port)
-        except (TypeError, ValueError):
-            errors.append("video.rtp_udp_port must be an integer")
         v.mode = str(v.mode or "").strip()
         v.rtsp_url = str(v.rtsp_url or "").strip()
         v.rtsp_transport = str(v.rtsp_transport or "tcp").strip().lower()
@@ -210,8 +208,6 @@ class ConnectionProfile:
         v = self.video
         if v.mode == "rtsp":
             return f"RTSP {redact_url(v.rtsp_url)} ({v.rtsp_transport.upper()})"
-        if v.mode == "rtp_udp":
-            return f"RTP/UDP :{v.rtp_udp_port}"
         return "Sin vídeo"
 
 
@@ -293,8 +289,6 @@ def validate_profile(profile: ConnectionProfile) -> None:
     v = profile.video
     if v.mode not in VIDEO_MODES:
         errors.append(f"video.mode must be one of {', '.join(VIDEO_MODES)}")
-    if not _valid_port(v.rtp_udp_port, 1024):
-        errors.append("video.rtp_udp_port must be between 1024 and 65535")
     if v.mode == "rtsp" and not valid_rtsp_url(v.rtsp_url):
         errors.append("video.rtsp_url must look like rtsp://host:port/path")
     if v.rtsp_transport not in RTSP_TRANSPORTS:
@@ -326,7 +320,7 @@ def default_profiles() -> List[ConnectionProfile]:
                 "reenvío MAVLink en la red SIYI antes de usar."
             ),
             mavlink=MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT),
-            video=VideoSource(mode="rtsp", rtp_udp_port=LEGACY_RTP_PORT, rtsp_url=LEGACY_RTSP_URL, rtsp_transport="tcp"),
+            video=VideoSource(mode="rtsp", rtsp_url=LEGACY_RTSP_URL, rtsp_transport="tcp"),
             timeouts=Timeouts(),
         ),
         ConnectionProfile(
@@ -335,12 +329,12 @@ def default_profiles() -> List[ConnectionProfile]:
             kind="cellular_vpn",
             builtin=True,
             notes=(
-                "Configuración vigente hasta v0.2: MAVProxy en la Raspberry "
-                "reenvía MAVLink a este equipo (UDP 14560) y el vídeo H.264 "
-                "llega por RTP/UDP 5004."
+                "MAVProxy en la Raspberry reenvía MAVLink a este equipo (UDP 14560). "
+                "Vídeo RTSP desde MediaMTX en la Raspberry. URL PROVISIONAL: poner "
+                "la dirección de la Raspberry en la VPN antes de usar."
             ),
             mavlink=MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT),
-            video=VideoSource(mode="rtp_udp", rtp_udp_port=LEGACY_RTP_PORT, rtsp_url=LEGACY_RTSP_URL),
+            video=VideoSource(mode="rtsp", rtsp_url=LEGACY_RTSP_URL, rtsp_transport="tcp"),
             timeouts=Timeouts(),
         ),
         ConnectionProfile(
@@ -349,12 +343,11 @@ def default_profiles() -> List[ConnectionProfile]:
             kind="custom",
             builtin=True,
             notes=(
-                "Raspberry Pi del laboratorio (172.16.15.85) con Cube Orange en /dev/ttyACM0 a 57600. MAVProxy reenvía MAVLink a este equipo. Verificar la IP del equipo antes de conectar; primera conexión siempre en SOLO MONITORIZACIÓN. Vídeo: RTP/UDP 5004 desde rpicam-vid; alternativa RTSP "
-                "(MediaMTX en la Raspberry) en rtsp://172.16.15.85:8554/cam."
+                "Raspberry Pi del laboratorio (172.16.15.85) con Cube Orange en /dev/ttyACM0 a 57600. MAVProxy reenvía MAVLink a este equipo. Verificar la IP del equipo antes de conectar; primera conexión siempre en SOLO MONITORIZACIÓN. Vídeo RTSP "
+                "desde MediaMTX en la Raspberry (docs/operations/raspberry-rtsp)."
             ),
             mavlink=MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT),
-            video=VideoSource(mode="rtp_udp", rtp_udp_port=LEGACY_RTP_PORT,
-                              rtsp_url="rtsp://172.16.15.85:8554/cam", rtsp_transport="tcp"),
+            video=VideoSource(mode="rtsp", rtsp_url="rtsp://172.16.15.85:8554/cam", rtsp_transport="tcp"),
             timeouts=Timeouts(),
         ),
         ConnectionProfile(
@@ -364,10 +357,11 @@ def default_profiles() -> List[ConnectionProfile]:
             builtin=True,
             notes=(
                 "ArduPilot SITL o el generador de pruebas "
-                "scripts/mavlink_test_sender.py enviando a UDP 14560."
+                "scripts/mavlink_test_sender.py enviando a UDP 14560. Vídeo: "
+                "servidor RTSP de pruebas (scripts/rtsp-test-server)."
             ),
             mavlink=MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT),
-            video=VideoSource(mode="rtp_udp", rtp_udp_port=LEGACY_RTP_PORT, rtsp_url=LEGACY_RTSP_URL),
+            video=VideoSource(mode="rtsp", rtsp_url=TEST_RTSP_URL, rtsp_transport="tcp"),
             timeouts=Timeouts(),
         ),
     ]
@@ -434,6 +428,7 @@ class ProfileStore:
         profiles: List[ConnectionProfile] = []
         seen = set()
         for index, raw in enumerate(raw_profiles):
+            raw = self._migrate_rtp_video(raw)
             try:
                 profile = ConnectionProfile.from_dict(raw)
             except ProfileValidationError as exc:
@@ -455,6 +450,25 @@ class ProfileStore:
         active = data.get("active_profile_id")
         self.active_profile_id = active if active in seen else profiles[0].id
 
+    def _migrate_rtp_video(self, raw: Any) -> Any:
+        """RTP/UDP (SDP) video was removed: built-in profiles get their factory
+        video source, custom ones switch to RTSP keeping their URL."""
+        video = raw.get("video") if isinstance(raw, dict) else None
+        if not isinstance(video, dict) or video.get("mode") != LEGACY_VIDEO_MODE_RTP:
+            return raw
+        raw = copy.deepcopy(raw)
+        default = builtin_default(str(raw.get("id", ""))) if raw.get("builtin") else None
+        if default is not None:
+            raw["video"] = dict(vars(default.video))
+        else:
+            raw["video"]["mode"] = "rtsp"
+        raw["video"].pop("rtp_udp_port", None)
+        self.warnings.append(
+            f"Perfil {raw.get('name') or raw.get('id')}: el vídeo RTP/UDP ya no se admite; "
+            f"ahora usa RTSP {redact_url(str(raw['video'].get('rtsp_url', '')))}. Revisa la URL."
+        )
+        return raw
+
     def _quarantine_corrupt_file(self) -> Optional[Path]:
         backup = self.path.with_name(f"{self.path.name}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}")
         try:
@@ -467,16 +481,11 @@ class ProfileStore:
         profiles = default_profiles()
         by_id = {p.id: p for p in profiles}
 
-        legacy_video = self._read_legacy_video_settings()
-        if legacy_video is not None:
-            target = by_id["cellular-vpn"]
-            mode, port, url = legacy_video
-            target.video.rtp_udp_port = port
-            if url:
-                target.video.rtsp_url = url
-                by_id["siyi-local"].video.rtsp_url = url
-            target.video.mode = "rtsp" if mode == "rtsp" else "rtp_udp"
-            self.warnings.append("Configuración de vídeo anterior migrada al perfil 5G / VPN.")
+        legacy_url = self._read_legacy_video_settings()
+        if legacy_url:
+            by_id["cellular-vpn"].video.rtsp_url = legacy_url
+            by_id["siyi-local"].video.rtsp_url = legacy_url
+            self.warnings.append("URL RTSP anterior migrada a los perfiles 5G / VPN y SIYI LOCAL.")
 
         # Connection strings previously supplied through .env are kept.
         for env_name, profile_id in (("SIM_conn_str", "sitl"), ("REAL_conn_str", "cellular-vpn")):
@@ -495,7 +504,8 @@ class ProfileStore:
         self.profiles = profiles
         self.active_profile_id = "cellular-vpn" if env_mode == "prod" else "sitl"
 
-    def _read_legacy_video_settings(self) -> Optional[Tuple[str, int, str]]:
+    def _read_legacy_video_settings(self) -> Optional[str]:
+        """RTSP URL from a pre-v0.3 ``video_settings.json`` (its RTP settings are obsolete)."""
         for directory in [self.config_dir, *legacy_config_dirs()]:
             path = Path(directory) / LEGACY_VIDEO_FILE_NAME
             if not path.is_file():
@@ -503,13 +513,8 @@ class ProfileStore:
             try:
                 with open(path, "r", encoding="utf-8") as handle:
                     data = json.load(handle)
-                port = int(data.get("rtp_udp_port", LEGACY_RTP_PORT))
-                if not 1024 <= port <= 65535:
-                    port = LEGACY_RTP_PORT
                 url = data.get("rtsp_url", "")
-                url = url if valid_rtsp_url(url) else ""
-                mode = data.get("video_mode", "rtp")
-                return (mode if mode in ("rtp", "rtsp") else "rtp", port, url)
+                return url if valid_rtsp_url(url) else None
             except (OSError, ValueError, TypeError, AttributeError):
                 continue
         return None
@@ -637,27 +642,3 @@ def parse_connection_string(value: str) -> Optional[MavlinkEndpoint]:
     if scheme == "udpout":
         return MavlinkEndpoint(transport="udp_connect", remote_host=host, remote_port=port)
     return MavlinkEndpoint(transport="tcp_client", remote_host=host, remote_port=port)
-
-
-def write_runtime_sdp(directory: Path, port: int) -> Path:
-    """Write the SDP description used by FFmpeg/PyAV to receive RTP H.264."""
-    if not 1024 <= int(port) <= 65535:
-        raise ValueError("RTP port out of range")
-    directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
-    path = directory / "stream_runtime.sdp"
-    sdp_text = (
-        "v=0\n"
-        "o=- 0 0 IN IP4 0.0.0.0\n"
-        "s=SafeFlight Desktop RTP receiver\n"
-        "c=IN IP4 0.0.0.0\n"
-        "t=0 0\n"
-        "a=tool:SafeFlightDesktop\n"
-        f"m=video {int(port)} RTP/AVP 96\n"
-        "a=rtpmap:96 H264/90000\n"
-        "a=fmtp:96 packetization-mode=1\n"
-        "a=recvonly\n"
-    )
-    with open(path, "w", encoding="ascii", newline="\n") as handle:
-        handle.write(sdp_text)
-    return path

@@ -20,7 +20,5 @@ ENV PYTHONUNBUFFERED=1 \
 EXPOSE 8550
 # MAVLink from ArduPilot / SITL (UDP)
 EXPOSE 14560/udp
-# RTP/UDP video stream
-EXPOSE 5004/udp
 
 CMD ["python", "App_flet.py"]

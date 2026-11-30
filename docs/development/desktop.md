@@ -33,7 +33,7 @@ docker compose up -d --build     # http://localhost:8550
 * **Una sola pestaña.** El enlace MAVLink y el vídeo son globales del proceso: la primera
   pestaña ocupa la interfaz y las demás ven «SafeFlight ya está abierto» con *Reintentar*
   (`models/SingleSession.py`). Cerrar o recargar la pestaña libera la sesión.
-* Puertos: 8550/tcp (web), 14560/udp (MAVLink) y 5004/udp (vídeo RTP). `.env` opcional
+* Puertos: 8550/tcp (web) y 14560/udp (MAVLink); el vídeo se pide por RTSP. `.env` opcional
   con `SIM_conn_str` / `REAL_conn_str`.
 * Los perfiles se guardan dentro del contenedor y se pierden al recrearlo.
 * `flet-web` solo se instala en la imagen; el paquete de escritorio no lo incluye.
@@ -60,7 +60,7 @@ python -m pytest -m "not integration"   # sin sockets locales
 | `test_connection_profiles.py` | Validación, persistencia, corrupción, migración, edición |
 | `test_mavlink_vectors.py` | Contrato MAVLink compartido con Android |
 | `test_mavlink_link_integration.py` | DroneKit conectado con la cadena de un perfil; pérdida y recuperación |
-| `test_video_receiver.py` | RTP/UDP+SDP, cambio de perfil en caliente, RTSP (si hay servidor) |
+| `test_video_receiver.py` | Recepción RTSP (si hay servidor de pruebas) |
 | `test_imports.py` | Importación de módulos y `--self-check` |
 
 ## Validación de la interfaz (Windows)
@@ -83,7 +83,6 @@ y deja `build/gui-evidence/report.json` con capturas. Método: [ADR-0009](../adr
 | `scripts/mavlink_test_sender.py --target 127.0.0.1:14560` | Telemetría ArduCopter sintética hacia el perfil SITL |
 | `scripts/mavlink_test_sender.py --serve 14551` | Modo servidor para clientes `udp_connect` |
 | `scripts/mavlink_test_sender.py --drop-after 10 --drop-for 8` | Escenario de pérdida de enlace |
-| `scripts/rtp_test_sender.py --port 5004` | Vídeo H.264 RTP/UDP como el de la Raspberry |
 | `docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d` | Servidor RTSP en `rtsp://127.0.0.1:18554/test` |
 | `scripts/generate_mavlink_vectors.py` | Regenerar los vectores del contrato |
 

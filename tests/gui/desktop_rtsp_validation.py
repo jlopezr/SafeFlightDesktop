@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """RTSP validation of a packaged SafeFlight Desktop build with the RASPBERRY / CUBE (LAB) profile.
 
-Uses only local sources: the RTSP test server (Docker, port 18554), the RTP
-test pattern and synthetic telemetry. No Raspberry Pi or autopilot is
+Uses only local sources: the RTSP test server (Docker, port 18554) and
+synthetic telemetry. No Raspberry Pi or autopilot is
 contacted. Isolated configuration and log directories.
 
 The script never moves the mouse nor types: the profile is prepared in the
@@ -13,8 +13,7 @@ Automation "Invoke", so it can run while the desktop is in use.
   R-02 RTSP frames: resolution, FPS and frame age
   R-03 RTSP server down and up: "Sin señal" and automatic recovery (MAVLink unaffected)
   R-04 MAVLink and CommandGuard unaffected (no command sent by the GCS)
-  R-05 relaunch with the same profile in RTP/UDP 5004: video from RTP
-  R-06 close the window: exit code 0
+  R-05 close the window: exit code 0
 
     python tests/gui/desktop_rtsp_validation.py --exe <SafeFlightDesktop.exe | App_flet.py> [--expect-origin]
 """
@@ -41,7 +40,6 @@ from models.ConnectionProfiles import ProfileStore  # noqa: E402
 
 PROFILE_ID = "raspberry-lab"
 MAVLINK_PORT = 14560
-RTP_PORT = 5004
 RTSP_URL = "rtsp://127.0.0.1:18554/test"
 # Overlay labels: current build and the frozen 24/11 build (older English labels).
 LIVE_LABELS = ("● EN DIRECTO", "● CAMERA LIVE")
@@ -125,7 +123,7 @@ def main() -> int:
         print("RTSP test server not available on 18554")
         return 2
 
-    sim = rtp = gui = None
+    sim = gui = None
     try:
         s = Step("R-01", "Perfil RASPBERRY / CUBE (LAB) con vídeo RTSP: CONNECT, telemetría, solo monitorización")
         prepare_profile("rtsp")
@@ -175,27 +173,8 @@ def main() -> int:
                 if k.startswith(COMMAND_TYPES) and k not in READ_ONLY_COMMANDS}
         s.ok(f"'{ok}'; '{guard}'; recibido del GCS: {sorted(sim.received)}; ningún comando de control") \
             if ok and guard and not sent else s.fail(f"mavlink={ok}, guard={guard}, comandos={sent}")
-        gui.close()
-        gui.proc.wait(timeout=30)
-        sim.stop()
-        sim = None
-        time.sleep(3)
 
-        s = Step("R-05", "Mismo perfil en RTP/UDP 5004 (relanzado): vídeo RTP")
-        prepare_profile("rtp_udp")
-        rtp = g.RtpTestSender(port=RTP_PORT, width=1280, height=720, fps=25).start()
-        gui = launch_app()
-        gui.open_sidebar_if_closed()
-        src = gui.wait_text(lambda t: t.startswith("Fuente en uso: RTP"), timeout=10)
-        sim = g.TelemetrySimulator("127.0.0.1", MAVLINK_PORT, rate_hz=8, custom_mode=5).start()
-        gui.invoke("CONNECT")
-        live = gui.wait_text(lambda t: t in LIVE_LABELS, timeout=40)
-        ok = gui.wait_text(lambda t: t.startswith("MAVLink: OK"), timeout=120)
-        m = live_metrics(gui)
-        s.ok(f"'{src}' → '{live}'; RX {m[0]:.1f} FPS; '{ok}'") if src and live and m and ok \
-            else s.fail(f"src={src}, live={live}, m={m}, mavlink={ok}")
-
-        s = Step("R-06", "Cerrar la ventana")
+        s = Step("R-05", "Cerrar la ventana")
         gui.close()
         gui.proc.wait(timeout=30)
         s.ok(f"código de salida {gui.proc.returncode}") if gui.proc.returncode == 0 \
@@ -206,8 +185,6 @@ def main() -> int:
     finally:
         if sim:
             sim.stop()
-        if rtp:
-            rtp.stop()
         kill_tree(gui)
         subprocess.run(["docker", "start", "safeflight-rtsp-test"], capture_output=True)
 

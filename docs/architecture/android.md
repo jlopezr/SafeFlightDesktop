@@ -176,7 +176,6 @@ Los botones permanecen visibles y explican el motivo del bloqueo.
 ## 8. Limitaciones
 
 * Validado en emulador (API 36, x86_64); **no** en el SIYI MK32 (PENDIENTE DE HARDWARE).
-* Vídeo solo RTSP; un flujo RTP/UDP sin RTSP (modo actual de Desktop por 5G) no es
-  reproducible en Android sin publicar un servidor RTSP.
+* Vídeo solo RTSP, igual que Desktop.
 * La integración de misiones usa datos de demostración.
 * Un único vehículo por conexión.

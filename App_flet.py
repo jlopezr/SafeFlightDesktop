@@ -42,7 +42,6 @@ from models.ConnectionProfiles import (
     ConnectionProfile,
     ProfileStore,
     redact_url,
-    write_runtime_sdp,
 )
 from ui.ConnectionProfilesPanel import ConnectionProfilesPanel
 import argparse
@@ -295,11 +294,6 @@ class SafeFlightApp:
         self.base_dir = str(resource_dir())
         self.assets_dir = os.path.join(self.base_dir, "assets")
         self.icon_path = os.path.join(self.assets_dir, "drone_icon.png")
-
-        # La configuración pertenece al usuario, no al ejecutable:
-        # %APPDATA% (Windows), ~/Library/Application Support (macOS)
-        # o ~/.config (Linux). Ver models/AppPaths.py.
-        self.video_config_dir = str(user_config_dir())
 
         # Perfiles de conexión (SIYI / 5G-VPN / SITL / personalizados).
         self.profile_store = ProfileStore().load()
@@ -1430,18 +1424,9 @@ class SafeFlightApp:
         ]
 
     def _stream_source_for(self, profile: ConnectionProfile):
-        """Devuelve la fuente para PyAV: URL RTSP, ruta SDP o None."""
+        """URL RTSP del perfil, o None si el perfil no tiene vídeo."""
         video = profile.video
-        if video.mode == "rtsp":
-            return video.rtsp_url
-        if video.mode == "none":
-            return None
-        try:
-            return str(write_runtime_sdp(self.video_config_dir, video.rtp_udp_port))
-        except (OSError, ValueError) as exc:
-            # No se intenta modificar el stream.sdp empaquetado.
-            print(f"[VIDEO CONFIG] No se pudo crear el SDP de usuario: {exc}")
-            return os.path.join(self.base_dir, "stream.sdp")
+        return video.rtsp_url if video.mode == "rtsp" else None
 
     def _apply_video_source(self, profile: ConnectionProfile):
         self.stream_sdp = self._stream_source_for(profile)
@@ -3183,7 +3168,6 @@ def run_self_check() -> int:
         return f"av {av.__version__}, h264 decoder available"
 
     check("assets", lambda: require_file(res / "assets" / "drone_icon.png"))
-    check("stream_sdp_template", lambda: require_file(res / "stream.sdp"))
     check("pyav", pyav_h264)
     def mavlink_dialects():
         import importlib

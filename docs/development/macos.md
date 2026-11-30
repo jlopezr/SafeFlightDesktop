@@ -80,7 +80,6 @@ python -m pip install pymavlink==2.4.49 av==19.0.2 numpy==2.4.2
 
 * **Telemetría MAVLink sintética** (ArduCopter simulado, nunca ejecuta comandos):
   `python scripts/mavlink_test_sender.py --target 127.0.0.1:14560`
-* **Vídeo RTP/UDP** (como el enlace 5G actual): `python scripts/rtp_test_sender.py --port 5004`
 * **Vídeo RTSP**, una de estas opciones:
   * Docker Desktop: `docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d`
     → `rtsp://127.0.0.1:18554/test`
@@ -99,7 +98,6 @@ Marcar cada punto y anotar resultado, versión de macOS y chip:
 - [ ] **V-5** Cerrar y reabrir la app: sigue seleccionado «Prueba Mac».
 - [ ] **V-6** Con el generador en el puerto del perfil (`--target 127.0.0.1:14571`), pulsar **CONNECT**: «MAVLink: OK», HUD con `MODE: LOITER` y `SAT: 12`.
 - [ ] **V-7** Detener el generador (Ctrl+C) unos 5 s: «TELEMETRÍA OBSOLETA»; relanzarlo: vuelve «MAVLink: OK».
-- [ ] **V-8** Vídeo RTP: en el editor, puerto RTP del perfil `5004`, ejecutar `rtp_test_sender.py --port 5004`: indicador «EN DIRECTO» (panel VÍDEO: protocolo, resolución y FPS).
 - [ ] **V-9** Vídeo RTSP: en el editor, *Fuente de vídeo* → RTSP, URL de la sección 5 → *Guardar*: «EN DIRECTO» sin reiniciar la app.
 - [ ] **V-10** Cerrar la ventana: la app termina (sin icono en el Dock ni proceso `SafeFlightDesktop` en *Monitor de Actividad*).
 

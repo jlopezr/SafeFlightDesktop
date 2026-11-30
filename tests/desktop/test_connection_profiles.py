@@ -13,7 +13,6 @@ from models.ConnectionProfiles import (
     redact_url,
     valid_rtsp_url,
     validate_profile,
-    write_runtime_sdp,
 )
 
 
@@ -116,9 +115,30 @@ def test_legacy_video_settings_are_migrated(tmp_path):
     s = ProfileStore(config_dir=tmp_path, environ={}).load()
     cell = s.get("cellular-vpn")
     assert cell.video.mode == "rtsp"
-    assert cell.video.rtp_udp_port == 5600
     assert cell.video.rtsp_url == "rtsp://192.168.144.40:8554/cam"
     assert (tmp_path / "video_settings.json").exists()  # legacy file left untouched
+
+
+def test_stored_rtp_profiles_migrate_to_rtsp(tmp_path):
+    """RTP/UDP video was removed: built-ins get their factory video, custom ones keep their URL."""
+    stored = ProfileStore(config_dir=tmp_path, environ={}).load().to_dict()
+    sitl = next(p for p in stored["profiles"] if p["id"] == "sitl")
+    sitl["video"] = {"mode": "rtp_udp", "rtp_udp_port": 5004, "rtsp_url": "rtsp://10.0.0.9/x", "rtsp_transport": "tcp"}
+    custom = dict(sitl, id="mine", name="Mine", builtin=False,
+                  video={"mode": "rtp_udp", "rtp_udp_port": 5600, "rtsp_url": "rtsp://10.0.0.9:8554/cam", "rtsp_transport": "udp"})
+    stored["profiles"].append(custom)
+    (tmp_path / "connection_profiles.json").write_text(json.dumps(stored), encoding="utf-8")
+
+    s = ProfileStore(config_dir=tmp_path, environ={}).load()
+    assert vars(s.get("sitl").video) == vars(default_profiles()[3].video)
+    assert vars(s.get("mine").video) == {"mode": "rtsp", "rtsp_url": "rtsp://10.0.0.9:8554/cam", "rtsp_transport": "udp"}
+    assert sum("RTP/UDP ya no se admite" in w for w in s.warnings) == 2
+    s.save()
+    assert "rtp_udp" not in (tmp_path / "connection_profiles.json").read_text(encoding="utf-8")
+
+
+def test_factory_profiles_use_rtsp():
+    assert all(p.video.mode == "rtsp" and valid_rtsp_url(p.video.rtsp_url) for p in default_profiles())
 
 
 def test_env_connection_strings_are_migrated(tmp_path):
@@ -189,13 +209,16 @@ def test_mavlink_validation(mavlink, ok):
             validate_profile(profile)
 
 
-def test_rtsp_and_rtp_are_validated_separately():
+def test_video_modes_are_validated():
     p = ConnectionProfile(id="t", name="T", video=VideoSource(mode="rtsp", rtsp_url="udp://1.2.3.4:5004"))
     with pytest.raises(ProfileValidationError):
         validate_profile(p)
-    # An invalid RTSP URL does not matter while RTP is selected.
-    p.video.mode = "rtp_udp"
+    # An invalid RTSP URL does not matter without video.
+    p.video.mode = "none"
     validate_profile(p)
+    p.video.mode = "rtp_udp"
+    with pytest.raises(ProfileValidationError):
+        validate_profile(p)
 
 
 def test_form_strings_are_coerced_or_rejected():
@@ -231,14 +254,6 @@ def test_rtsp_url_helpers():
     assert redact_url("rtsp://user:secret@10.0.0.1:8554/cam") == "rtsp://user:***@10.0.0.1:8554/cam"
     assert "secret" not in ConnectionProfile(
         id="t", name="T", video=VideoSource(mode="rtsp", rtsp_url="rtsp://u:secret@h/p")).video_summary()
-
-
-def test_runtime_sdp(tmp_path):
-    path = write_runtime_sdp(tmp_path, 5600)
-    text = path.read_text(encoding="ascii")
-    assert "m=video 5600 RTP/AVP 96" in text and "H264/90000" in text
-    with pytest.raises(ValueError):
-        write_runtime_sdp(tmp_path, 80)
 
 
 def test_shared_example_matches_factory_profiles(tmp_path):

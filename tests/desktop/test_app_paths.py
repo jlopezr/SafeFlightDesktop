@@ -54,4 +54,3 @@ def test_legacy_dirs_on_macos_include_home_fallback(clean_env):
 
 def test_resource_dir_points_to_repository_assets():
     assert (AppPaths.resource_dir() / "assets" / "drone_icon.png").is_file()
-    assert (AppPaths.resource_dir() / "stream.sdp").is_file()

@@ -6,14 +6,13 @@ client exposes its accessibility tree) and real keyboard input, using only
 local test sources:
 
   * scripts/mavlink_test_sender.py  - synthetic ArduCopter telemetry (UDP)
-  * scripts/rtp_test_sender.py      - H.264 RTP/UDP test pattern
   * scripts/rtsp-test-server         - RTSP test server (Docker, port 18554)
 
 No vehicle, Raspberry Pi or autopilot is contacted and no flight command is
 sent. The scenario uses an isolated configuration and log directory.
 
 Requirements: Windows, `pip install pywinauto==0.6.9`, a packaged build in
-dist/desktop/windows-x64 and, for the RTSP step, the Docker test server.
+dist/desktop/windows-x64 and, for the video steps, the Docker RTSP test server.
 While it runs (about 3 minutes) the script briefly takes keyboard focus.
 
     python tests/gui/desktop_gui_validation.py
@@ -38,7 +37,6 @@ from pywinauto import Desktop, keyboard
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from mavlink_test_sender import TelemetrySimulator  # noqa: E402
-from rtp_test_sender import RtpTestSender  # noqa: E402
 
 EXE_DIR = ROOT / "dist" / "desktop" / "windows-x64" / "SafeFlightDesktop"
 EXE = EXE_DIR / "SafeFlightDesktop.exe"
@@ -50,8 +48,9 @@ TITLE = "SafeFlight Desktop"
 
 PROFILE_NAME = "Banco de pruebas"
 MAVLINK_PORT = 14571
-RTP_PORT = 5610
 RTSP_URL = "rtsp://127.0.0.1:18554/test"
+# Valid RTSP URL where nothing listens: the video must report the signal as lost.
+RTSP_DEAD_URL = "rtsp://127.0.0.1:18555/none"
 # Overlay labels: current build and the frozen 24/11 build (older English labels).
 LIVE_LABELS = ("● EN DIRECTO", "● CAMERA LIVE")
 LOST_LABELS = ("● SIN SEÑAL", "● SIGNAL LOST")
@@ -245,7 +244,7 @@ def main() -> int:
     shutil.rmtree(OUT, ignore_errors=True)
     WORK.mkdir(parents=True)
     OUT.mkdir(parents=True)
-    sim = rtp = None
+    sim = None
 
     try:
         # ---------------------------------------------------------------- 1
@@ -257,8 +256,8 @@ def main() -> int:
         s = Step("D-02", "Panel lateral: perfil por defecto y cadena MAVLink derivada del perfil")
         gui.open_sidebar_if_closed()
         mav = gui.edit_value("MAVLink")
-        if mav == "udpin:0.0.0.0:14560" and "Fuente en uso: RTP/UDP :5004" in gui.texts():
-            s.ok(f"MAVLink={mav}; vídeo RTP/UDP :5004")
+        if mav == "udpin:0.0.0.0:14560" and f"Fuente en uso: RTSP {RTSP_URL} (TCP)" in gui.texts():
+            s.ok(f"MAVLink={mav}; vídeo RTSP {RTSP_URL}")
         else:
             s.fail(f"MAVLink={mav}")
         gui.shot("D-02-panel-lateral.png", s)
@@ -269,14 +268,14 @@ def main() -> int:
         gui.invoke("Nuevo")
         gui.type_into("Nombre", PROFILE_NAME)
         gui.type_into("Puerto local", str(MAVLINK_PORT))
-        gui.type_into("Puerto RTP local (UDP)", str(RTP_PORT))
+        gui.type_into("URL RTSP", RTSP_URL)
         gui.shot("D-03-editor-nuevo.png", s)
         gui.invoke("Guardar y seleccionar")
         doc = load_profiles()
         active = next(p for p in doc["profiles"] if p["id"] == doc["active_profile_id"])
         mav = gui.edit_value("MAVLink")
         if (active["name"] == PROFILE_NAME and active["mavlink"]["local_port"] == MAVLINK_PORT
-                and active["video"]["rtp_udp_port"] == RTP_PORT and mav == f"udpin:0.0.0.0:{MAVLINK_PORT}"):
+                and active["video"]["rtsp_url"] == RTSP_URL and mav == f"udpin:0.0.0.0:{MAVLINK_PORT}"):
             s.ok(f"perfil '{active['id']}' activo; panel lateral MAVLink={mav}; fichero actualizado")
         else:
             s.fail(f"activo={active}, MAVLink={mav}")
@@ -319,7 +318,6 @@ def main() -> int:
         # ---------------------------------------------------------------- 7
         s = Step("D-07", "CONNECT usa el endpoint del perfil (generador solo en el puerto del perfil)")
         sim = TelemetrySimulator("127.0.0.1", MAVLINK_PORT, rate_hz=8, custom_mode=5).start()
-        rtp = RtpTestSender(port=RTP_PORT).start()
         gui.invoke("CONNECT")
         ok = gui.wait_text(lambda t: t.startswith("MAVLink: OK"), timeout=60)
         mode = gui.wait_text(lambda t: t == "MODE: LOITER", timeout=20)
@@ -329,11 +327,13 @@ def main() -> int:
         else:
             s.fail(f"estado={ok}, modo={mode}, sat={sats}")
 
-        s = Step("D-08", "Vídeo RTP/UDP del perfil visible en la ventana")
-        live = gui.wait_text(lambda t: t in LIVE_LABELS, timeout=40)
-        fps = gui.wait_text(lambda t: t.startswith("RX ") and not t.startswith("RX 0.0"), timeout=10)
-        gui.shot("D-08-telemetria-video-rtp.png", s)
-        s.ok(f"'{live}', '{fps}'") if live and fps else s.fail(f"live={live}, fps={fps}")
+        s = Step("D-08", "Vídeo RTSP del perfil visible en la ventana")
+        if not rtsp_available():
+            s.entry.update(result="NOT_RUN", detail="servidor RTSP de pruebas no disponible en 18554")
+        else:
+            live = gui.wait_text(lambda t: t in LIVE_LABELS, timeout=40)
+            gui.shot("D-08-telemetria-video-rtsp.png", s)
+            s.ok(f"'{live}'") if live else s.fail(f"live={live}")
 
         # ---------------------------------------------------------------- 9
         s = Step("D-09", "Pérdida y recuperación del heartbeat reflejadas en pantalla")
@@ -345,15 +345,15 @@ def main() -> int:
         s.ok(f"'{stale}' → '{back}'") if stale and back else s.fail(f"stale={stale}, back={back}")
 
         # ---------------------------------------------------------------- 10
-        s = Step("D-10", "Cambiar la fuente de vídeo a RTSP desde el editor, sin reiniciar")
+        s = Step("D-10", "Cambiar la URL RTSP desde el editor, sin reiniciar")
         if not rtsp_available():
             s.entry.update(result="NOT_RUN", detail="servidor RTSP de pruebas no disponible en 18554")
         else:
-            rtp.stop()
-            rtp = None
-            lost = gui.wait_text(lambda t: t in LOST_LABELS, timeout=15)
             gui.invoke("Editar perfiles…")
-            gui.select("Fuente de vídeo", "RTSP (servidor remoto)")
+            gui.type_into("URL RTSP", RTSP_DEAD_URL)
+            gui.invoke("Guardar y seleccionar")
+            lost = gui.wait_text(lambda t: t in LOST_LABELS, timeout=30)
+            gui.invoke("Editar perfiles…")
             gui.type_into("URL RTSP", RTSP_URL)
             gui.invoke("Guardar y seleccionar")
             live = gui.wait_text(lambda t: t in LIVE_LABELS, timeout=60)
@@ -366,7 +366,7 @@ def main() -> int:
             except ValueError:
                 pass
             gui.shot("D-10-video-rtsp.png", s)
-            s.ok(f"RTP detenido → '{lost}'; '{src}' → '{live}'") if live and src else s.fail(f"live={live}, src={src}")
+            s.ok(f"URL sin servidor → '{lost}'; '{src}' → '{live}'") if lost and live and src else s.fail(f"lost={lost}, live={live}, src={src}")
 
         # ---------------------------------------------------------------- 11
         s = Step("D-11", "Cerrar la ventana libera procesos y puertos")
@@ -378,7 +378,7 @@ def main() -> int:
             exited = False
         time.sleep(3)
         left = app_processes()
-        ports = {MAVLINK_PORT: udp_port_free(MAVLINK_PORT), RTP_PORT: udp_port_free(RTP_PORT)}
+        ports = {MAVLINK_PORT: udp_port_free(MAVLINK_PORT)}
         if exited and not left and all(ports.values()):
             s.ok(f"código de salida {gui.proc.returncode}; sin procesos; puertos libres {ports}")
         else:
@@ -401,8 +401,6 @@ def main() -> int:
     finally:
         if sim:
             sim.stop()
-        if rtp:
-            rtp.stop()
         for pid in [p.split(":")[1] for p in app_processes()]:
             subprocess.run(["taskkill", "/PID", pid, "/T", "/F"], capture_output=True)
 

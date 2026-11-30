@@ -8,7 +8,7 @@
 | Interfaz | Flet 0.82 (Flutter) con `flet-map` y `flet-charts` |
 | Punto de entrada | `App_flet.py` → `ft.run(main)`; `--self-check` para verificación sin interfaz |
 | MAVLink | DroneKit 2.9.2 sobre pymavlink 2.4.49 |
-| Vídeo | PyAV 19 (FFmpeg incluido): RTP/UDP con SDP local o RTSP |
+| Vídeo | RTSP (H.264/H.265) con PyAV 19 (FFmpeg incluido) |
 | Configuración | Perfiles JSON en el directorio de usuario del SO |
 | Empaquetado | PyInstaller 6.22, modo *one-folder* (`.app` en macOS) |
 | Interfaces heredadas | `main.py`, `main_production.py` (no empaquetadas, sin cambios) |
@@ -90,14 +90,13 @@ flowchart TB
 
 | Modo | Fuente | Implementación |
 |---|---|---|
-| `rtp_udp` | RTP H.264 (PT 96) en un puerto UDP local | SDP generado en el directorio de usuario (`write_runtime_sdp`) y abierto con PyAV |
-| `rtsp` | Servidor RTSP (p. ej. MediaMTX en la Raspberry) | PyAV con `rtsp_transport` tcp/udp del perfil |
+| `rtsp` | Servidor RTSP: cámaras SIYI, conversor HDMI de a bordo o MediaMTX en la Raspberry | PyAV con `rtsp_transport` tcp/udp del perfil |
 | `none` | — | receptor inactivo |
 
-RTSP y RTP no son equivalentes: RTSP es un protocolo de control de sesión que
-negocia el transporte (RTP sobre TCP intercalado o sobre UDP); `rtp_udp` recibe
-directamente un flujo RTP ya enviado por el emisor, sin negociación. Por eso se
-configuran por separado ([ADR-0006](../adr/ADR-0006-video-telemetry-separation.md)).
+Todas las fuentes son RTSP. El antiguo modo `rtp_udp` (RTP con un SDP local) se
+eliminó: los perfiles guardados con ese modo se migran a RTSP al cargarlos y se avisa
+al usuario. La Raspberry publica su cámara con MediaMTX
+([docs/operations/raspberry-rtsp](../operations/raspberry-rtsp/README.md)).
 
 ## 6. Compatibilidad entre plataformas
 

@@ -50,7 +50,6 @@ La tabla identifica función, entradas/salidas, dependencias directas relevantes
 | [`scripts/export_source.py`](../scripts/export_source.py) | Exporta fuente/publicación a partir de revisión e inventario | Git y diagnósticos de origen | Archivo portable e inventario | `argparse`, `hashlib`, `io`, `json`, `pathlib` | Leer guía source-publication antes de invocar | Asume originales excluidos; no reexportar a ciegas el candidato |
 | [`scripts/generate_mavlink_vectors.py`](../scripts/generate_mavlink_vectors.py) | Genera vectores compartidos MAVLink | pymavlink y casos del contrato | JSON de pruebas Desktop/Android | `pymavlink.dialects.v10`, `pymavlink.dialects.v20` | python scripts/generate_mavlink_vectors.py | Herramienta de desarrollo, puede reescribir vectores |
 | [`scripts/mavlink_test_sender.py`](../scripts/mavlink_test_sender.py) | Emite telemetría de prueba | Destino UDP y secuencia sintética | Mensajes MAVLink, sin pilotar vehículo | `pymavlink.dialects.v20` | Ver --help y perfiles de laboratorio | Solo datos de prueba |
-| [`scripts/rtp_test_sender.py`](../scripts/rtp_test_sender.py) | Genera H264/RTP local para pruebas | Dirección, puerto y patrón | Stream RTP/RTCP sintético | `av`, `numpy` | Usado por tests de receptor | Laboratorio |
 | [`scripts/virtual_camera_demo.py`](../scripts/virtual_camera_demo.py) | Dos capturas por identidad y galería HTML | Script externo, fuente cuadrícula/IGN o replay fijado | Imágenes, metadatos, muestras, informe y galería | stdlib, `PIL`, `models.VirtualCamera` | Ver guía; no conecta vehículos | Experimental, sin vídeo continuo |
 | [`scripts/fleet_synthetic.py`](../scripts/fleet_synthetic.py) | Dos emisores MAVLink sintéticos y registro de órdenes | Puertos de prueba locales | Telemetría fija, comandos registrados sin ejecutar | `pymavlink.dialects.v20` | python scripts/fleet_synthetic.py | No prueba de vuelo |
 | [`scripts/fleet_ui.py`](../scripts/fleet_ui.py) | Lanza UI de laboratorio/web o sintética | Flags de CLI, configuración | FleetApp de laboratorio | `flet`, `models.Fleet`, `models.IsolatedConnection`, `ui.FleetApp` | Ver guía multidrón; no reemplaza App_flet | Laboratorio |
@@ -61,8 +60,6 @@ La tabla identifica función, entradas/salidas, dependencias directas relevantes
 | [`scripts/sitl_observer.py`](../scripts/sitl_observer.py) | Observación independiente de simulador | UART/puerto y solicitudes de datos | Telemetría/lecturas, sin heartbeat GCS de recuperación | `pymavlink` | Invocado por campaña de failsafe | Laboratorio, lectura |
 | [`scripts/fleet_windows_smoke.py`](../scripts/fleet_windows_smoke.py) | Smoke de flota desde lógica de aplicación | Entorno Windows/laboratorio configurado | Informe de estado | `json`, `pathlib`, `pywinauto`, `subprocess`, `sys` | Consultar script antes de usar, no confundir con GUI sin enlace | Herramienta de validación |
 | [`scripts/plot_fleet_windows_evidence.py`](../scripts/plot_fleet_windows_evidence.py) | Deriva gráficos de telemetría preservada | JSON/JSONL de campaña | Figuras/métricas | `argparse`, `json`, `math`, `matplotlib`, `matplotlib.pyplot` | Ejecutar sobre copia/salida nueva | Análisis, no vuelo |
-| [`scripts/dev/rtp_receiver_check.py`](../scripts/dev/rtp_receiver_check.py) | Diagnóstico del receptor RTP | Stream de prueba y PyAV | Estado y fotogramas | `av` | Desde entorno de desarrollo | Diagnóstico |
-| [`scripts/dev/rtp_receiver_benchmark.py`](../scripts/dev/rtp_receiver_benchmark.py) | Medición del receptor RTP | Stream, duración y entorno | Métricas de rendimiento | `av` | Desde entorno de desarrollo | No equivale a cámara física |
 
 ## Tests y automatización visual
 
@@ -90,7 +87,7 @@ La tabla identifica función, entradas/salidas, dependencias directas relevantes
 | requirements.txt | Dependencias runtime fijadas; Python/Flet/PyAV/MAVLink. `pip install -r` no genera un EXE |
 | requirements-build.txt / requirements-windows-py312.lock.txt | PyInstaller/pytest y constraints transitivos Windows del entorno comprobado |
 | VERSION | Versión de producto utilizada por build.py y Android; 0.3.0 no identifica por sí sola un commit |
-| assets/ / stream.sdp | Iconos y recurso SDP; el SDP de cada perfil puede generarse en configuración de usuario |
+| assets/ | Iconos |
 | shared/schemas/ | Esquemas de perfiles y resultado SITL compartidos |
 | shared/protocols/ / shared/examples/ | Unidades, valores desconocidos, vectores y ejemplos de contrato, no órdenes operativas |
 | provenance/initial-source-inventory.json / ARCHIVED-EVIDENCE.md | Hashes/procedencia de originales archivados; no editar para renombrar historia |

@@ -31,7 +31,7 @@ def platform_key() -> str:
 
 
 def resource_dir() -> Path:
-    """Directory holding bundled read-only resources (assets, SDP template).
+    """Directory holding bundled read-only resources (assets, VERSION).
 
     In a PyInstaller build the resources are unpacked under ``sys._MEIPASS``;
     in development they live at the repository root.

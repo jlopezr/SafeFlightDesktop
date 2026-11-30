@@ -2,7 +2,7 @@
 
 SafeFlight Android solo reproduce **RTSP** (Media3 no admite RTP/SDP crudo). Para ver la cámara
 de la Raspberry en la MK32 se publica el H.264 de `rpicam-vid` en un servidor RTSP temporal.
-SafeFlight Desktop puede seguir usando RTP/UDP 5004 o usar la misma URL RTSP.
+SafeFlight Desktop usa la misma URL RTSP (el modo RTP/UDP se eliminó).
 
 Reglas: arranque **manual** en un terminal, **sin servicio** systemd, sin tocar la configuración
 de red, solo en la LAN del laboratorio (no se abre nada a Internet). Se detiene con `Ctrl+C`.

@@ -90,8 +90,10 @@ class ProfilesTest {
         assertEquals(1, doc.schemaVersion)
         val ids = doc.profiles.map { it.id }
         assertTrue(ids.containsAll(listOf("siyi-local", "cellular-vpn", "sitl")))
-        // Desktop-only features are detected, not silently accepted.
-        val rtpProfile = doc.profiles.first { it.video.mode == "rtp_udp" }
-        assertTrue(ProfileValidator.validate(rtpProfile).any { it.startsWith("RTP/UDP") })
+        // Every shared profile uses RTSP video, which Android plays.
+        assertTrue(doc.profiles.all { it.video.mode == "rtsp" })
+        // A legacy rtp_udp profile is rejected, not silently accepted.
+        val legacy = doc.profiles.first().let { it.copy(video = it.video.copy(mode = "rtp_udp")) }
+        assertTrue(ProfileValidator.validate(legacy).any { it.startsWith("RTP/UDP") })
     }
 }

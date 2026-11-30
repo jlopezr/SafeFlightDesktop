@@ -31,7 +31,7 @@ flowchart LR
 
     CUBE <-->|USB /dev/ttyACM0-1<br/>MAVLink| MP
     MP -->|UDP → :14560| MOD
-    CAM -->|RTP/UDP → :5004| MOD
+    CAM -->|RTSP :8554 (MediaMTX)| MOD
     MOD --- VPN --- DESK
     MK32 ==>|RC| AIR ==>|SBUS| CUBE
 ```
@@ -40,13 +40,13 @@ flowchart LR
 |---|---|---|
 | Cube ↔ Raspberry por USB | Físico + MAVLink | VERIFICADO en pruebas previas del proyecto (detección del Cube) |
 | MAVProxy → Desktop por UDP 14560 | Lógico | Funcionamiento previo del proyecto; no re-verificado en este trabajo |
-| Vídeo H.264 Raspberry → PC | Lógico (RTP/UDP) | Transmisión conseguida previamente; no re-verificada aquí |
+| Vídeo H.264 Raspberry → PC | Lógico (RTSP desde MediaMTX; antes RTP/UDP 5004) | RTP/UDP conseguido previamente; RTSP por 5G no verificado |
 | Conectividad 5G/SSH | Físico | Incidencias abiertas (fuera de alcance) |
 | MK32 → Cube (RC) | Físico | Armado con el mando y respuesta de motores sin hélices; **no** es validación de vuelo |
 | Armado desde Desktop | Lógico | NO PROBADO (ni en vuelo ni en SITL) |
 
 En SafeFlight este escenario corresponde al perfil **5G / VPN** (`udpin:0.0.0.0:14560`,
-RTP/UDP 5004), que reproduce la configuración fija de v0.2.
+vídeo RTSP desde la Raspberry; la URL de la VPN es provisional).
 
 ## 3. Arquitectura objetivo (enlace SIYI principal, 5G secundario)
 
@@ -95,7 +95,6 @@ LOCAL usa valores provisionales y se debe ajustar tras medir la red real
 | Uso | Desktop | Android | Configurable |
 |---|---|---|---|
 | MAVLink UDP (escucha) | 14560 | 14550 | Sí, por perfil |
-| Vídeo RTP/UDP | 5004 (+5005 RTCP) | — | Sí |
 | RTSP | `rtsp://192.168.144.30:8554/raspicam` (provisional) | idem | Sí |
 | Servidor RTSP de pruebas | `127.0.0.1:18554` | `10.0.2.2:18554` (emulador) | — |
 

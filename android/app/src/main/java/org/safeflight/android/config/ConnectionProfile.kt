@@ -47,7 +47,6 @@ data class MavlinkSettings(
 @Serializable
 data class VideoSettings(
     val mode: String = "rtsp",
-    @SerialName("rtp_udp_port") val rtpUdpPort: Int = 5004,
     @SerialName("rtsp_url") val rtspUrl: String = "",
     @SerialName("rtsp_transport") val rtspTransport: String = "tcp",
 )

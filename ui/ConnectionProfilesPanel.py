@@ -37,7 +37,6 @@ _TRANSPORT_LABELS = {
     "custom": "Cadena personalizada",
 }
 _VIDEO_LABELS = {
-    "rtp_udp": "RTP/UDP (H.264, SDP local)",
     "rtsp": "RTSP (servidor remoto)",
     "none": "Sin vídeo",
 }
@@ -105,10 +104,9 @@ class ConnectionProfilesPanel:
         self.conn_preview = ft.Text("", size=12, color="#3b8ed0", selectable=True)
 
         self.video_mode_dropdown = _dropdown(
-            "Fuente de vídeo", _VIDEO_LABELS, "rtp_udp",
+            "Fuente de vídeo", _VIDEO_LABELS, "rtsp",
             on_select=lambda e: self._refresh_visibility(), width=300,
         )
-        self.rtp_port_field = _text_field("Puerto RTP local (UDP)", "5004", 180)
         self.rtsp_url_field = _text_field("URL RTSP", "", 420, hint="rtsp://IP:8554/ruta")
         self.rtsp_transport_dropdown = _dropdown("Transporte RTSP", {"tcp": "TCP", "udp": "UDP"}, "tcp", width=140)
 
@@ -135,7 +133,6 @@ class ConnectionProfilesPanel:
         self.remote_row = ft.Row([self.remote_host_field, self.remote_port_field], wrap=True)
         self.serial_row = ft.Row([self.serial_device_field, self.baud_field], wrap=True)
         self.custom_row = ft.Row([self.custom_conn_field], wrap=True)
-        self.rtp_row = ft.Row([self.rtp_port_field], wrap=True)
         self.rtsp_row = ft.Row([self.rtsp_url_field, self.rtsp_transport_dropdown], wrap=True)
 
         body = ft.Column(
@@ -158,7 +155,6 @@ class ConnectionProfilesPanel:
                 ft.Divider(color="#333333"),
                 section("VÍDEO"),
                 self.video_mode_dropdown,
-                self.rtp_row,
                 self.rtsp_row,
                 ft.Divider(color="#333333"),
                 section("SUPERVISIÓN Y DIAGNÓSTICO"),
@@ -249,7 +245,6 @@ class ConnectionProfilesPanel:
         self.baud_field.value = str(m.baud_rate)
         self.custom_conn_field.value = m.connection_string
         self.video_mode_dropdown.value = v.mode
-        self.rtp_port_field.value = str(v.rtp_udp_port)
         self.rtsp_url_field.value = v.rtsp_url
         self.rtsp_transport_dropdown.value = v.rtsp_transport
         self.connect_timeout_field.value = f"{t.connect_timeout_s:g}"
@@ -270,7 +265,6 @@ class ConnectionProfilesPanel:
         self.serial_row.visible = transport == "serial"
         self.custom_row.visible = transport == "custom"
         mode = self.video_mode_dropdown.value
-        self.rtp_row.visible = mode == "rtp_udp"
         self.rtsp_row.visible = mode == "rtsp"
         try:
             self.conn_preview.value = "MAVLink: " + self._form_to_profile().mavlink_connection_string()
@@ -298,7 +292,6 @@ class ConnectionProfilesPanel:
             ),
             video=VideoSource(
                 mode=str(self.video_mode_dropdown.value or ""),
-                rtp_udp_port=self.rtp_port_field.value,
                 rtsp_url=self.rtsp_url_field.value,
                 rtsp_transport=str(self.rtsp_transport_dropdown.value or "tcp"),
             ),

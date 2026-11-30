@@ -50,10 +50,9 @@
           "type": "object",
           "properties": {
             "mode": {
-              "enum": ["rtp_udp", "rtsp", "none"],
-              "description": "rtp_udp (H.264 RTP described by a local SDP) is Desktop only; Android requires RTSP."
+              "enum": ["rtsp", "none"],
+              "description": "Every video source is RTSP (H.264/H.265). The former Desktop-only rtp_udp mode is migrated to rtsp when loaded."
             },
-            "rtp_udp_port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
             "rtsp_url": { "type": "string", "pattern": "^rtsps?://" },
             "rtsp_transport": { "enum": ["tcp", "udp"] }
           }
