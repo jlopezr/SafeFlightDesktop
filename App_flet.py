@@ -463,7 +463,7 @@ class SafeFlightApp:
             value=self.active_profile.mavlink_connection_string(),
             read_only=True,
             dense=True,
-            border_radius=10,
+            border=ft.OutlineInputBorder(border_radius=10),
             bgcolor="#1b1b1b",
             color="white",
         )

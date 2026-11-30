@@ -49,7 +49,7 @@ def _text_field(label: str, value="", width: Optional[int] = None, hint: str = "
         hint_text=hint or None,
         dense=True,
         width=width,
-        border_radius=8,
+        border=ft.OutlineInputBorder(border_radius=8),
         bgcolor=_FIELD_BG,
         color="white",
     )
