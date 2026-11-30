@@ -146,15 +146,15 @@ class App:
         entry["evidence"].append(name)
 
     def open_sidebar(self):
-        if "CONNECT" in self.texts():
+        if "CONECTAR" in self.texts():
             return
         btns = [e for e in self.els("Button") if e.window_text().startswith("Error displaying")]
         min(btns, key=lambda e: e.rectangle().left - e.rectangle().top).invoke()
         time.sleep(1.5)
 
     def open_telemetry_panel(self):
-        """Bottom-right icon button; the panel shows 'MODE: x / ARMED: y'."""
-        if any(t.startswith("MODE: ") and "ARMED" in t for t in self.texts()):
+        """Bottom-right icon button; the panel shows 'MODO: x / ARMADO: SÍ|NO'."""
+        if any(t.startswith("MODO: ") and "ARMADO" in t for t in self.texts()):
             return
         btns = [e for e in self.els("Button") if e.window_text().startswith("Error displaying")]
         max(btns, key=lambda e: e.rectangle().left + e.rectangle().top).invoke()
@@ -168,8 +168,8 @@ def hud_altitude(app):
 
 
 def armed(app):
-    t = app.wait_text(lambda s: s.startswith("MODE: ") and "ARMED" in s, 3)
-    return None if t is None else ("ARMED: True" in t), t
+    t = app.wait_text(lambda s: s.startswith("MODO: ") and "ARMADO" in s, 3)
+    return None if t is None else ("ARMADO: SÍ" in t), t
 
 
 def main() -> int:
@@ -199,7 +199,7 @@ def main() -> int:
         e = step("F-01", "Conexión al SITL con un perfil TCP desde la interfaz")
         app.open_sidebar()
         app.open_telemetry_panel()
-        app.invoke("CONNECT")
+        app.invoke("CONECTAR")
         ok = app.wait_text(lambda t: t.startswith("MAVLink: OK"), 90)
         done(e, bool(ok), ok or "sin heartbeat")
 
@@ -207,7 +207,7 @@ def main() -> int:
             "F-02", "Solo monitorización: pulsar TAKEOFF, LAND y RTL no tiene efecto en el vehículo"
         )
         status = app.wait_text(lambda t: t.startswith("SOLO MONITORIZACIÓN"), 10)
-        mode_before = app.wait_text(lambda t: t.startswith("MODE: ") and "ARMED" in t, 5)
+        mode_before = app.wait_text(lambda t: t.startswith("MODO: ") and "ARMADO" in t, 5)
         for name in ("TAKEOFF", "LAND", "RTL"):
             try:  # noqa: SIM105
                 app.find(name, "Button").invoke()  # disabled in the UI; tried anyway

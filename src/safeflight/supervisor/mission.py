@@ -10,6 +10,7 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
+from typing import Any, cast
 
 VIEW_SCHEMA = "safeflight.supervisor-view/2"
 
@@ -112,8 +113,11 @@ def read(snapshot: dict, *, now: datetime | None = None) -> dict:
         isinstance(snapshot, dict) and snapshot.get("schema") == VIEW_SCHEMA,
         "VIEW_SCHEMA_NOT_SUPPORTED",
     )
-    m = snapshot.get("mission")
-    need(isinstance(m, dict), "MISSION_EXTENSION_MISSING")
+    raw_mission = snapshot.get("mission")
+    need(isinstance(raw_mission, dict), "MISSION_EXTENSION_MISSING")
+    # ``need`` raises on invalid data but is intentionally not a TypeGuard.
+    # Make the validation boundary explicit for the remaining strict checks.
+    m = cast(dict[str, Any], raw_mission)
     need(m.get("schema") == SCHEMA, f"MISSION_SCHEMA_NOT_SUPPORTED: {m.get('schema')!r}")
     need(set(m) == MISSION_KEYS, f"MISSION_FIELDS: {sorted(set(m) ^ MISSION_KEYS)}")
     need(
@@ -165,6 +169,7 @@ def read(snapshot: dict, *, now: datetime | None = None) -> dict:
         )
         w = view.get(v["vehicle_id"])
         need(w is not None, f"VEHICLE_NOT_IN_VIEW: {v['vehicle_id']}")
+        assert w is not None
         need(type(v["sysid"]) is int and 1 <= v["sysid"] <= 255, f"SYSID: {v['vehicle_id']}")
         need(
             v["state"] in STATES and w.get("state") == v["state"],

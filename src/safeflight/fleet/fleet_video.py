@@ -100,7 +100,10 @@ class FleetVideo:
                 )
                 draw = ImageDraw.Draw(frame)
                 draw.text(
-                    (25, 30), f"{self.vehicle_id} | VIDEO SIMULADO", fill="white", font_size=28
+                    (25, 30),
+                    t("{vehicle_id} | VIDEO SIMULADO", vehicle_id=self.vehicle_id),
+                    fill="white",
+                    font_size=28,
                 )
                 draw.text((25, 85), self.source[4:], fill="cyan", font_size=24)
                 draw.text(

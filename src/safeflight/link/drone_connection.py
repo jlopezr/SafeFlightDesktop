@@ -1,8 +1,33 @@
-from dronekit import connect
+from typing import Protocol, cast
+
+from dronekit import Vehicle, connect
+
+
+class _DroneKitConnect(Protocol):
+    """Runtime contract of DroneKit's connect; its stub is too narrow for timeouts."""
+
+    def __call__(
+        self,
+        connection_string: str,
+        *,
+        baud: int,
+        wait_ready: bool,
+        heartbeat_timeout: float,
+        timeout: float,
+    ) -> Vehicle: ...
+
+
+_connect = cast(_DroneKitConnect, connect)
 
 
 class DroneConnection:
-    def __init__(self, connection_string, baud_rate=57600, heartbeat_timeout=30, timeout=90):
+    def __init__(
+        self,
+        connection_string,
+        baud_rate=57600,
+        heartbeat_timeout: float = 30,
+        timeout: float = 90,
+    ):
         self.connection_string = connection_string
         self.baud_rate = baud_rate
         self.heartbeat_timeout = heartbeat_timeout
@@ -17,7 +42,7 @@ class DroneConnection:
 
             # wait_ready=True es fundamental para el Cube Orange
             # Le da tiempo a descargar los parámetros y entender el estado del dron
-            self.vehicle = connect(
+            self.vehicle = _connect(
                 self.connection_string,
                 baud=self.baud_rate,
                 wait_ready=False,

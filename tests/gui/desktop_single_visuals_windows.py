@@ -161,7 +161,7 @@ def run(executable, output, source=None):
             shot("01-icons-rendered")
             report["steps"].append("three named icon buttons render without errors")
             click(LABELS[1])
-            wait(lambda: "CONNECT" in texts())
+            wait(lambda: "CONECTAR" in texts())
             assert any("monitoriz" in t.lower() for t in texts())
             # Scroll the sidebar itself: flight controls remain disabled and are never clicked.
             from pywinauto import mouse
@@ -190,23 +190,23 @@ def run(executable, output, source=None):
                     "LAND, RTL and trajectory controls did not scroll into the visible sidebar"
                 )
             names = texts()
-            assert all(label in names for label in ("CONNECT", "LAND", "RTL")), names
+            assert all(label in names for label in ("CONECTAR", "LAND", "RTL")), names
             assert any("TRAJECTORY" in t for t in names), names
             shot("02-controls-monitor")
             report["steps"].append(
                 "CONNECT, blocked monitor state, trajectory, LAND and RTL present"
             )
             click(LABELS[1])
-            wait(lambda: "CONNECT" not in texts())
+            wait(lambda: "CONECTAR" not in texts())
             click(LABELS[1])
-            wait(lambda: "CONNECT" in texts())
+            wait(lambda: "CONECTAR" in texts())
             report["steps"].append("sidebar hides and restores independently")
-            assert "DISARMED" not in texts()
+            assert "DESARMADO" not in texts()
             click(LABELS[2])
-            wait(lambda: "DISARMED" in texts())
+            wait(lambda: "DESARMADO" in texts())
             shot("03-telemetry-open")
             click(LABELS[2])
-            wait(lambda: "DISARMED" not in texts())
+            wait(lambda: "DESARMADO" not in texts())
             report["steps"].append("telemetry panel opens and closes independently")
             map_count = (
                 (output / "console.txt")

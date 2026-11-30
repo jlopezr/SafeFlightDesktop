@@ -9,7 +9,7 @@ The script never moves the mouse nor types: the profile is prepared in the
 isolated configuration before each launch and buttons are pressed through UI
 Automation "Invoke", so it can run while the desktop is in use.
 
-  R-01 RASPBERRY / CUBE (LAB) with video RTSP: CONNECT, telemetry, monitor-only state
+  R-01 RASPBERRY / CUBE (LAB) with video RTSP: CONECTAR, telemetry, monitor-only state
   R-02 RTSP live in the native player: the picture keeps advancing
   R-03 RTSP server down and up: "Sin señal" and automatic recovery (MAVLink unaffected)
   R-04 MAVLink and CommandGuard unaffected (no command sent by the GCS)
@@ -144,7 +144,7 @@ def main() -> int:
     try:
         s = Step(
             "R-01",
-            "Perfil RASPBERRY / CUBE (LAB) con vídeo RTSP: CONNECT, telemetría, solo monitorización",
+            "Perfil RASPBERRY / CUBE (LAB) con vídeo RTSP: CONECTAR, telemetría, solo monitorización",
         )
         prepare_profile("rtsp")
         gui = launch_app()
@@ -153,7 +153,7 @@ def main() -> int:
         src = gui.wait_text(lambda t: t.startswith("Fuente en uso: RTSP"), timeout=10)
         # The synthetic sender starts once the app is up, as in desktop_gui_validation.py.
         sim = g.TelemetrySimulator("127.0.0.1", MAVLINK_PORT, rate_hz=8, custom_mode=5).start()
-        gui.invoke("CONNECT")
+        gui.invoke("CONECTAR")
         ok = gui.wait_text(lambda t: t.startswith("MAVLink: OK"), timeout=120)
         guard = gui.wait_text(lambda t: t.startswith("SOLO MONITORIZACIÓN"), timeout=10)
         s.ok(

@@ -40,6 +40,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePosixPath
+from typing import TypeGuard
 
 from safeflight.i18n import t
 from safeflight.mission import mission_plan as mp
@@ -167,11 +168,11 @@ def mission_status(plan: mp.MissionPlan, assessment: SitlAssessment | None = Non
 
 
 # -- helpers -----------------------------------------------------------------------
-def _is_sha(value) -> bool:
+def _is_sha(value: object) -> TypeGuard[str]:
     return isinstance(value, str) and bool(_SHA256.match(value))
 
 
-def _is_time(value) -> bool:
+def _is_time(value: object) -> TypeGuard[str]:
     if not isinstance(value, str) or not value.endswith("Z"):
         return False
     try:
@@ -185,7 +186,7 @@ def _number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def _nonempty_str(value) -> bool:
+def _nonempty_str(value: object) -> TypeGuard[str]:
     return isinstance(value, str) and value.strip() != ""
 
 
@@ -276,7 +277,8 @@ def _assess(
         reject(t("Versión de esquema no soportada: {get!r}.", get=doc.get("schema_version")))
         return a
 
-    a.run_id = doc.get("run_id") if _nonempty_str(doc.get("run_id")) else ""
+    run_id = doc.get("run_id")
+    a.run_id = run_id if _nonempty_str(run_id) else ""
     if not a.run_id:
         reject(t("Falta run_id."))
     a.group_id = doc.get("group_id") if _nonempty_str(doc.get("group_id")) else None
@@ -285,7 +287,8 @@ def _assess(
     # Synthetic results go through the same checks (that is what fixtures test) and are
     # always labelled as such in the UI; the physical phase must refuse them.
     a.synthetic = doc.get("synthetic") is True
-    a.created_at = doc.get("created_at") if _is_time(doc.get("created_at")) else ""
+    created_at = doc.get("created_at")
+    a.created_at = created_at if _is_time(created_at) else ""
     if not a.created_at:
         reject(t("created_at debe ser una fecha ISO-8601 en UTC terminada en Z."))
     producer = doc.get("producer")
@@ -327,7 +330,7 @@ def _check_vehicle(vehicle, plan, a, reject):
             t(
                 "El resultado es de {vehicle} y la misión importada es de {value}.",
                 vehicle=a.vehicle,
-                value=plan.vehicle or "otro vehículo",
+                value=plan.vehicle or t("otro vehículo"),
             )
         )
 
@@ -346,6 +349,7 @@ def _check_mission(mission, plan, a, reject, pending):
         )
         return
     if source != plan.sha256:
+        assert isinstance(source, str)
         reject(
             t(
                 "El resultado corresponde a otra misión (sha256 {value}…, importada {value2}…).",
@@ -459,7 +463,12 @@ def _check_evidence(evidence, base_dir, a, reject, pending):
             reject(t("Evidencia mal formada."))
             continue
         rel, kind, digest = ev.get("path"), ev.get("kind"), ev.get("sha256")
-        if kind not in EVIDENCE_KINDS or not _is_sha(digest):
+        if (
+            not isinstance(rel, str)
+            or not isinstance(kind, str)
+            or kind not in EVIDENCE_KINDS
+            or not _is_sha(digest)
+        ):
             reject(t("Evidencia {rel!r}: kind o sha256 no válidos.", rel=rel))
             continue
         if base_dir is None:

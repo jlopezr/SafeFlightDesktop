@@ -8,17 +8,14 @@ applied immediately, MAVLink changes on the next connection).
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import flet as ft
 
 from safeflight.config.connection_profiles import (
     ConnectionProfile,
-    Diagnostics,
-    MavlinkEndpoint,
     ProfileStore,
     ProfileValidationError,
-    Timeouts,
-    VideoSource,
 )
 from safeflight.i18n import t
 
@@ -28,7 +25,7 @@ _KIND_LABELS = {
     "siyi_local": "SIYI LOCAL",
     "cellular_vpn": "5G / VPN",
     "sitl": t("SITL / SIMULACIÓN"),
-    "custom": "Personalizado",
+    "custom": t("Personalizado"),
 }
 _TRANSPORT_LABELS = {
     "udp_listen": t("UDP escucha (udpin)"),
@@ -91,8 +88,8 @@ class ConnectionProfilesPanel:
         self.profile_selector = _dropdown(
             t("Perfil"), {}, "", on_select=self._on_selector_change, width=300
         )
-        self.name_field = _text_field("Nombre", width=300)
-        self.kind_dropdown = _dropdown("Tipo", _KIND_LABELS, "custom", width=220)
+        self.name_field = _text_field(t("Nombre"), width=300)
+        self.kind_dropdown = _dropdown(t("Tipo"), _KIND_LABELS, "custom", width=220)
         self.notes_text = ft.Text("", size=11, color="#f0b429", selectable=True)
 
         self.transport_dropdown = _dropdown(
@@ -109,7 +106,7 @@ class ConnectionProfilesPanel:
         self.serial_device_field = _text_field(
             t("Dispositivo serie"), "", 220, hint="COM5 / /dev/ttyACM0"
         )
-        self.baud_field = _text_field("Baudios", "57600", 120)
+        self.baud_field = _text_field(t("Baudios"), "57600", 120)
         self.custom_conn_field = _text_field(
             t("Cadena de conexión"), "", 360, hint="udpin:0.0.0.0:14560"
         )
@@ -136,12 +133,12 @@ class ConnectionProfilesPanel:
 
         self.error_text = ft.Text("", color="#fb7185", size=12, selectable=True)
 
-        self.btn_new = ft.TextButton("Nuevo", on_click=self._new_profile)
-        self.btn_duplicate = ft.TextButton("Duplicar", on_click=self._duplicate_profile)
+        self.btn_new = ft.TextButton(t("Nuevo"), on_click=self._new_profile)
+        self.btn_duplicate = ft.TextButton(t("Duplicar"), on_click=self._duplicate_profile)
         self.btn_restore = ft.TextButton(
             t("Restaurar valores de fábrica"), on_click=self._restore_profile
         )
-        self.btn_delete = ft.TextButton("Eliminar", on_click=self._delete_profile)
+        self.btn_delete = ft.TextButton(t("Eliminar"), on_click=self._delete_profile)
         self.btn_cancel = ft.TextButton(t("Cerrar"), on_click=lambda e: self.close())
         self.btn_save = ft.Button(
             t("Guardar y seleccionar"), bgcolor="#28a745", color="white", on_click=self._save
@@ -302,38 +299,40 @@ class ConnectionProfilesPanel:
 
     def _form_to_profile(self) -> ConnectionProfile:
         existing = self.store.get(self._editing_id or "")
-        profile = ConnectionProfile(
-            id=self._editing_id or self.store.new_profile_id(),
-            name=str(self.name_field.value or ""),
-            kind=str(self.kind_dropdown.value or "custom"),
-            builtin=bool(existing.builtin) if existing else False,
-            notes=existing.notes if existing else "",
-            mavlink=MavlinkEndpoint(
-                transport=str(self.transport_dropdown.value or ""),
-                local_host=self.local_host_field.value,
-                local_port=self.local_port_field.value,
-                remote_host=self.remote_host_field.value,
-                remote_port=self.remote_port_field.value,
-                serial_device=self.serial_device_field.value,
-                baud_rate=self.baud_field.value,
-                connection_string=self.custom_conn_field.value,
-            ),
-            video=VideoSource(
-                mode=str(self.video_mode_dropdown.value or ""),
-                rtsp_url=self.rtsp_url_field.value,
-                rtsp_transport=str(self.rtsp_transport_dropdown.value or "tcp"),
-            ),
-            timeouts=Timeouts(
-                connect_timeout_s=self.connect_timeout_field.value,
-                heartbeat_timeout_s=self.heartbeat_timeout_field.value,
-                telemetry_stale_s=self.telemetry_stale_field.value,
-                video_stale_s=self.video_stale_field.value,
-                video_reconnect_interval_s=self.video_reconnect_field.value,
-            ),
-            diagnostics=Diagnostics(verbose_logging=bool(self.verbose_switch.value)),
-        )
-        profile.normalise()
-        return profile
+        # A Flet form is untyped input: all numeric controls arrive as text.
+        # Reuse the profile's parsing boundary so conversion and validation happen
+        # before this method returns a fully typed ConnectionProfile.
+        raw: dict[str, Any] = {
+            "id": self._editing_id or self.store.new_profile_id(),
+            "name": self.name_field.value or "",
+            "kind": self.kind_dropdown.value or "custom",
+            "builtin": bool(existing.builtin) if existing else False,
+            "notes": existing.notes if existing else "",
+            "mavlink": {
+                "transport": self.transport_dropdown.value or "",
+                "local_host": self.local_host_field.value,
+                "local_port": self.local_port_field.value,
+                "remote_host": self.remote_host_field.value,
+                "remote_port": self.remote_port_field.value,
+                "serial_device": self.serial_device_field.value,
+                "baud_rate": self.baud_field.value,
+                "connection_string": self.custom_conn_field.value,
+            },
+            "video": {
+                "mode": self.video_mode_dropdown.value or "",
+                "rtsp_url": self.rtsp_url_field.value,
+                "rtsp_transport": self.rtsp_transport_dropdown.value or "tcp",
+            },
+            "timeouts": {
+                "connect_timeout_s": self.connect_timeout_field.value,
+                "heartbeat_timeout_s": self.heartbeat_timeout_field.value,
+                "telemetry_stale_s": self.telemetry_stale_field.value,
+                "video_stale_s": self.video_stale_field.value,
+                "video_reconnect_interval_s": self.video_reconnect_field.value,
+            },
+            "diagnostics": {"verbose_logging": bool(self.verbose_switch.value)},
+        }
+        return ConnectionProfile.from_dict(raw)
 
     # ------------------------------------------------------------------
     def _on_selector_change(self, e) -> None:

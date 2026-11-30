@@ -8,16 +8,16 @@ class Trajectory:
         self.name = name
         self.points = []
 
-    def add_point(self, x, y, z=0, name=None):
+    def add_point(self, x: float, y: float, z: float = 0, name: str | None = None):
         newpoint = Point(x, y, z, name)
         self.points.append(newpoint)
         print(f"Point added '{self.name}': {newpoint}")
 
-    def calcular_distancia_total(self):
+    def calculate_total_distance(self):
         distancia = 0
-        for i in range(len(self.puntos) - 1):
-            p1 = self.puntos[i]
-            p2 = self.puntos[i + 1]
+        for i in range(len(self.points) - 1):
+            p1 = self.points[i]
+            p2 = self.points[i + 1]
             distancia += math.sqrt((p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2 + (p2.z - p1.z) ** 2)
         return distancia
 

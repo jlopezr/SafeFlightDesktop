@@ -27,6 +27,8 @@ uv run safeflight --fleet       # flota SITL, sin conexión/autorización autom�
 uv run safeflight --self-check  # verificación sin interfaz (JSON + código de salida)
 ```
 
+En inglés: `SAFEFLIGHT_LANG=en uv run safeflight` (ver [Idiomas](#idiomas-español-e-inglés)).
+
 ## Modo web (Docker)
 
 La misma `src/safeflight/app.py` servida al navegador (Flet web), sin vista de flota:
@@ -155,6 +157,31 @@ Perfiles en `connection_profiles.json` (ver [arquitectura](../architecture/deskt
 
 La [guía PowerShell para estudiantes](../operations/windows-student.md) distingue
 el main público, la rama local multidrón, build, pruebas GUI y publicación.
+
+## Idiomas (español e inglés)
+
+La interfaz está escrita en español y traducida al inglés. El texto en español es
+la clave: en el código se escribe `t("Despegar")` o, con valores,
+`t("Altura {alt:.1f} m", alt=alt)` (`safeflight.i18n`). Las traducciones están en
+`src/safeflight/locales/en.toml`, una línea por texto:
+
+```toml
+"Revocar" = "Revoke"
+"Motivo: {reason}" = "Reason: {reason}"
+```
+
+- **Idioma:** `SAFEFLIGHT_LANG=es|en`; si no está, el del sistema (español, catalán,
+  gallego y euskera → español; cualquier otro → inglés). Se elige al arrancar.
+- **Texto nuevo o modificado:** envolverlo en `t()` y añadir su línea a `en.toml`.
+  `tests/desktop/test_i18n.py` falla si falta una traducción, si sobra una que ya
+  no se usa o si una traducción pierde algún `{campo}`.
+- **Valores que se guardan o comparan** (p. ej. la clasificación `HISTÓRICA`): se
+  marcan con `N_()` y se traducen solo al mostrarlos, con `t(valor)`.
+- **Sin traducir:** los mensajes de consola y de los logs (`print`, auditoría), los
+  modos y mensajes de ArduPilot (GUIDED, RTL, HEARTBEAT…) y los identificadores de
+  los contratos.
+- **Pruebas:** el `conftest.py` de la raíz fija el español, porque los tests comparan
+  los textos originales.
 
 ## Consola de vuelo SITL
 

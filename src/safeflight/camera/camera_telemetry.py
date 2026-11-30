@@ -10,14 +10,34 @@ import json
 import math
 import re
 import struct
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from safeflight.camera.virtual_camera import CaptureError, utc
 
 MAX_TLOG_BYTES = 16 * 1024 * 1024
 MAX_FIELD_AGE_S = 3.0
 MAX_POSE_SKEW_S = 0.5
+
+
+class UnknownField(TypedDict):
+    classification: Literal["UNKNOWN"]
+    reason: str
+    message: str
+    age_s: NotRequired[float]
+
+
+class ObservedField(TypedDict):
+    classification: Literal["OBSERVED"]
+    message: str
+    received_utc: str
+    age_s: float
+    value: dict[str, Any]
+
+
+Field = UnknownField | ObservedField
 
 
 def _pinned_bytes(path, expected, limit):
@@ -93,11 +113,14 @@ def recorded_snapshot(path, expected_sha256, binding, *, at_utc):
     frames = list(_frames(_pinned_bytes(path, expected_sha256, MAX_TLOG_BYTES)))
     if not frames or cut < frames[0][0]:
         raise CaptureError("Replay cut precedes recorded telemetry")
-    latest = {}
+    latest: dict[str, tuple[float, Any]] = {}
     foreign = False
     previous = None
     regressions = []
     for received, message in frames:
+        # pymavlink returns a different dynamic class for every MAVLink message.
+        # The base ``MAVLink_message`` stub does not expose message-specific fields.
+        message = cast(Any, message)
         if previous is not None and received < previous and received <= cut:
             regressions.append(
                 dict(
@@ -124,16 +147,19 @@ def recorded_snapshot(path, expected_sha256, binding, *, at_utc):
         ):
             latest[kind] = (received, message)
 
-    def observed(kind, value):
+    def observed(kind: str, value: Callable[[Any], dict[str, Any]]) -> Field:
         row = latest.get(kind)
         if row is None:
-            return dict(classification="UNKNOWN", reason="MESSAGE_MISSING", message=kind)
+            return UnknownField(classification="UNKNOWN", reason="MESSAGE_MISSING", message=kind)
         age = cut - row[0]
         if age > MAX_FIELD_AGE_S:
-            return dict(
-                classification="UNKNOWN", reason="STALE_AT_REPLAY_CUT", message=kind, age_s=age
+            return UnknownField(
+                classification="UNKNOWN",
+                reason="STALE_AT_REPLAY_CUT",
+                message=kind,
+                age_s=age,
             )
-        return dict(
+        return ObservedField(
             classification="OBSERVED",
             message=kind,
             received_utc=datetime.fromtimestamp(row[0], UTC).isoformat(),
@@ -185,19 +211,20 @@ def recorded_snapshot(path, expected_sha256, binding, *, at_utc):
         problems.append("IDENTITY_NOT_CONFIRMED")
     if gps.get("value", {}).get("fix_type", 0) < 3:
         problems.append("GPS_NOT_VALID")
-    if position["classification"] != "OBSERVED":
-        problems.append("POSITION_UNAVAILABLE")
-    if attitude["classification"] != "OBSERVED":
-        problems.append("ATTITUDE_UNAVAILABLE")
-    if position.get("value"):
+    if position["classification"] == "OBSERVED":
         p = position["value"]
         if not -85 < p["latitude_deg"] < 85 or not -180 <= p["longitude_deg"] <= 180:
             problems.append("POSITION_OUT_OF_RANGE")
-    if attitude.get("value") and any(
-        not math.isfinite(attitude["value"][k]) for k in ("roll_rad", "pitch_rad", "yaw_rad")
-    ):
-        problems.append("ATTITUDE_NOT_FINITE")
-    if position.get("received_utc") and attitude.get("received_utc"):
+    else:
+        problems.append("POSITION_UNAVAILABLE")
+    if attitude["classification"] == "OBSERVED":
+        if any(
+            not math.isfinite(attitude["value"][k]) for k in ("roll_rad", "pitch_rad", "yaw_rad")
+        ):
+            problems.append("ATTITUDE_NOT_FINITE")
+    else:
+        problems.append("ATTITUDE_UNAVAILABLE")
+    if position["classification"] == "OBSERVED" and attitude["classification"] == "OBSERVED":
         if (
             abs((utc(position["received_utc"]) - utc(attitude["received_utc"])).total_seconds())
             > MAX_POSE_SKEW_S

@@ -115,6 +115,7 @@ def parse_observation(data):
             and set(ex) == EX_KEYS,
             "OBSERVATION_EXCHANGE_SCHEMA",
         )
+        assert ex is not None
         canonical = json.dumps(
             {k: v for k, v in doc.items() if k != "exchange"},
             sort_keys=True,

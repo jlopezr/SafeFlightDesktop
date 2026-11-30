@@ -18,6 +18,7 @@ from dronekit.mavlink import MAVConnection
 from pymavlink import mavutil
 
 from safeflight.i18n import t
+from safeflight.link.protocols import mavlink_constants
 
 
 def packet_source(message):
@@ -93,7 +94,7 @@ class FleetVehicle(Vehicle):
         self._handler.target_system = self._heartbeat_system
         wait_for(lambda: self._flightmode not in (None, "INITIALISING", "MAV"))
         self._master.mav.request_data_stream_send(
-            self._master.target_system, 1, mavutil.mavlink.MAV_DATA_STREAM_ALL, rate, 1
+            self._master.target_system, 1, mavlink_constants().MAV_DATA_STREAM_ALL, rate, 1
         )
         self.add_message_listener("HEARTBEAT", self.send_capabilities_request)
 
@@ -109,7 +110,7 @@ class FleetVehicle(Vehicle):
             self._master.mav.command_long_send(
                 self._master.target_system,
                 self._master.target_component,
-                mavutil.mavlink.MAV_CMD_NAV_TAKEOFF,
+                mavlink_constants().MAV_CMD_NAV_TAKEOFF,
                 0,
                 0,
                 0,
@@ -144,8 +145,11 @@ class IsolatedConnection:
     def route_error(self):
         if self.fault:
             return self.fault
+        handler = self.handler
+        if handler is None or handler.master is None:
+            return t("No se puede comprobar el destino efectivo de la conexión")
         try:
-            if self.handler.master.port.getpeername() != (self.endpoint.host, self.endpoint.port):
+            if handler.master.port.getpeername() != (self.endpoint.host, self.endpoint.port):
                 return t("El destino efectivo de la conexión cambió")
         except AttributeError, OSError:
             return t("No se puede comprobar el destino efectivo de la conexión")

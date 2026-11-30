@@ -18,7 +18,7 @@ import time
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -430,7 +430,7 @@ class NadirCamProvider:
         cache.mkdir(parents=True, exist_ok=True)
         image_path, metadata_path = target / "image.png", target / "metadata.json"
         cache_png, cache_info = cache / "image.png", cache / "receipt.json"
-        metadata = dict(
+        metadata: dict[str, Any] = dict(
             schema="safeflight.virtual-photograph/1",
             capture_id=capture_id,
             sample=sample_data,
@@ -457,9 +457,21 @@ class NadirCamProvider:
         )
         try:
             cached = False
+            cached_data: bytes | None = None
+            receipt: dict[str, str] | None = None
             if cache_png.is_file() and cache_info.is_file():
                 try:
-                    receipt = json.loads(cache_info.read_text(encoding="utf-8"))
+                    raw_receipt = json.loads(cache_info.read_text(encoding="utf-8"))
+                    if not isinstance(raw_receipt, dict):
+                        raise ValueError("Invalid cache receipt")
+                    rendered_at = raw_receipt.get("rendered_at_utc")
+                    image_sha256 = raw_receipt.get("image_sha256")
+                    if not isinstance(rendered_at, str) or not isinstance(image_sha256, str):
+                        raise ValueError("Invalid cache receipt")
+                    receipt = {
+                        "rendered_at_utc": rendered_at,
+                        "image_sha256": image_sha256,
+                    }
                     age = (requested - utc(receipt["rendered_at_utc"])).total_seconds()
                     cached_data = cache_png.read_bytes()
                     cached = (
@@ -469,7 +481,7 @@ class NadirCamProvider:
                     )
                 except ValueError, OSError, KeyError:
                     cached = False
-            if cached:
+            if cached and cached_data is not None and receipt is not None:
                 image_path.write_bytes(cached_data)
                 metadata.update(cache_hit=True, rendered_at_utc=receipt["rendered_at_utc"])
             else:
@@ -571,7 +583,7 @@ class NadirCamProvider:
                 sample.vehicle_id,
                 None,
                 str(metadata_path),
-                metadata["reason"],
+                str(metadata["reason"]),
             )
         except (OSError, ValueError, CaptureError) as exc:
             metadata.update(state="UNAVAILABLE", reason=str(exc))

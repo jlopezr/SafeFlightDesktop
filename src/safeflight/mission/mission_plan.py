@@ -36,7 +36,7 @@ AWAITING_FIELD_AUTH = "AWAITING_FIELD_AUTH"
 STATUS_LABELS = {
     PENDING: t("Pendiente de validación en simulación"),
     SIM_VALIDATED: t("Validada en simulación"),
-    REJECTED: "Rechazada",
+    REJECTED: t("Rechazada"),
     AWAITING_FIELD_AUTH: t("Pendiente de autorización física"),
 }
 
@@ -224,13 +224,14 @@ class MissionPlan:
     def path(self) -> list[tuple[float, float]]:
         """Home → positioned items in order (no return leg)."""
         points = [(self.home[0], self.home[1])] if self.home else []
-        return points + [i.position for i in self.waypoints]
+        return points + [i.position for i in self.waypoints if i.position is not None]
 
     def return_leg(self) -> list[tuple[float, float]]:
         """Last positioned point → home, when the mission ends with RTL."""
         if not (self.home and self.returns_home and self.waypoints):
             return []
-        return [self.waypoints[-1].position, (self.home[0], self.home[1])]
+        last = self.waypoints[-1].position
+        return [last, (self.home[0], self.home[1])] if last is not None else []
 
     def length_m(self) -> float:
         pts = self.path() + self.return_leg()[1:]
@@ -416,7 +417,7 @@ def _parse_items(plan, mission, error, warning):
                 t(
                     "Comando {name} no admitido para {value}.",
                     name=name,
-                    value=plan.vehicle or "este vehículo",
+                    value=plan.vehicle or t("este vehículo"),
                 ),
                 seq,
                 UNSUPPORTED,

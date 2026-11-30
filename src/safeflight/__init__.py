@@ -7,4 +7,4 @@ import collections.abc
 # package runs this before any safeflight module imports dronekit, so the import
 # order inside the modules does not matter.
 if not hasattr(collections, "MutableMapping"):
-    collections.MutableMapping = collections.abc.MutableMapping
+    setattr(collections, "MutableMapping", collections.abc.MutableMapping)  # noqa: B010 -- DroneKit compatibility.

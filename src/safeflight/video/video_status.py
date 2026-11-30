@@ -29,7 +29,7 @@ DISABLED = "disabled"
 
 LABELS = {
     LIVE: t("En directo"),
-    CONNECTING: "Conectando",
+    CONNECTING: t("Conectando"),
     NO_SIGNAL: t("Sin señal"),
     ERROR: t("Error de recepción"),
     DISABLED: t("Sin vídeo"),

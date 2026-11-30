@@ -105,3 +105,13 @@ def t(text: str, /, **values) -> str:
 def N_(text: str) -> str:
     """Mark a text for translation without translating it: it is translated where shown."""
     return text
+
+
+def apply_to_page(page) -> None:
+    """Give Flet's own widgets (date pickers, system dialogs) the interface language."""
+    import flet as ft
+
+    locales = {"es": ft.Locale("es", country_code="ES"), "en": ft.Locale("en", country_code="US")}
+    page.locale_configuration = ft.LocaleConfiguration(
+        supported_locales=list(locales.values()), current_locale=locales[language()]
+    )

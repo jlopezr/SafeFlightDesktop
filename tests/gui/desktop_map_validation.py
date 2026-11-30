@@ -115,7 +115,7 @@ def main() -> int:
             "M-02", "Dron con GPS 3D reciente: el mapa se centra en el dron (Seguir dron activo)"
         )
         sim = g.TelemetrySimulator("127.0.0.1", MAVLINK_PORT, rate_hz=8, custom_mode=5).start()
-        gui.invoke("CONNECT")
+        gui.invoke("CONECTAR")
         ok = gui.wait_text(lambda t: t.startswith("MAVLink: OK"), timeout=120)
         t = map_text(gui, lambda t: "posición del dron" in t, timeout=30)
         follow = "Seguir dron" in gui.texts()

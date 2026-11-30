@@ -168,7 +168,7 @@ class Fleet:
                 if session.fault:
                     return session.fault
                 link = manager.link
-                if not link or not link.is_connected or link.fault:
+                if not isinstance(link, IsolatedConnection) or not link.is_connected or link.fault:
                     return t("Enlace desconectado o ambiguo")
                 if link.route_error():
                     return link.route_error()

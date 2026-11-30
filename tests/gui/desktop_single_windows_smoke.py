@@ -48,7 +48,7 @@ def run(executable, output):
                     candidate = windows[0]
                     window = candidate
                     candidate.set_focus()
-                    if any(e.window_text() == "CONNECT" for e in candidate.descendants()):
+                    if any(e.window_text() == "CONECTAR" for e in candidate.descendants()):
                         ready = True
                         break
                 assert process.poll() is None, "Executable exited before rendering"
@@ -58,7 +58,7 @@ def run(executable, output):
             time.sleep(2)
             texts = [e.window_text() for e in window.descendants()]
             assert any("monitoriz" in t.casefold() for t in texts), "Monitor status not displayed"
-            assert any(t == "CONNECT" for t in texts), "Connection control missing"
+            assert any(t == "CONECTAR" for t in texts), "Connection control missing"
             window.capture_as_image().save(str(output / "single-monitor.png"))
             window.close()
             process.wait(20)

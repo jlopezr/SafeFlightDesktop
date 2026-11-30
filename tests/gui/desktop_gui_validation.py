@@ -194,7 +194,9 @@ class Gui:
         step.evidence(name)
 
     def open_sidebar_if_closed(self):
-        if "CONNECT" not in self.texts() and not any(t.startswith("ONLINE") for t in self.texts()):
+        if "CONECTAR" not in self.texts() and not any(
+            t.startswith("CONECTADO") for t in self.texts()
+        ):
             buttons = [
                 e for e in self.elements("Button") if e.window_text().startswith("Error displaying")
             ]
@@ -363,12 +365,12 @@ def main() -> int:
 
         # ---------------------------------------------------------------- 7
         s = Step(
-            "D-07", "CONNECT usa el endpoint del perfil (generador solo en el puerto del perfil)"
+            "D-07", "CONECTAR usa el endpoint del perfil (generador solo en el puerto del perfil)"
         )
         sim = TelemetrySimulator("127.0.0.1", MAVLINK_PORT, rate_hz=8, custom_mode=5).start()
-        gui.invoke("CONNECT")
+        gui.invoke("CONECTAR")
         ok = gui.wait_text(lambda t: t.startswith("MAVLink: OK"), timeout=60)
-        mode = gui.wait_text(lambda t: t == "MODE: LOITER", timeout=20)
+        mode = gui.wait_text(lambda t: t == "MODO: LOITER", timeout=20)
         sats = gui.wait_text(lambda t: t == "SAT: 12", timeout=20)
         if ok and mode and sats:
             s.ok(f"'{ok}', HUD '{mode}', '{sats}'")

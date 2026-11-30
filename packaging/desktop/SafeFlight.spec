@@ -17,6 +17,8 @@ IS_WIN = sys.platform.startswith("win")
 
 datas = [
     (os.path.join(ROOT, "assets"), "assets"),
+    # Interface translations, read with importlib.resources (safeflight.i18n).
+    (os.path.join(ROOT, "src", "safeflight", "locales"), os.path.join("safeflight", "locales")),
 ]
 binaries = []
 hiddenimports = []

@@ -1,6 +1,6 @@
 import math
 
-from pymavlink import mavutil
+from safeflight.link.protocols import mavlink_constants
 
 
 class KeyboardController:
@@ -41,7 +41,7 @@ class KeyboardController:
             0,
             target_system,
             target_comp,
-            mavutil.mavlink.MAV_FRAME_BODY_NED,
+            mavlink_constants().MAV_FRAME_BODY_NED,
             0b0000011111000111,
             0,
             0,
@@ -96,7 +96,7 @@ class KeyboardController:
         msg = self.vehicle.message_factory.command_long_encode(
             target_system,
             target_comp,
-            mavutil.mavlink.MAV_CMD_CONDITION_YAW,
+            mavlink_constants().MAV_CMD_CONDITION_YAW,
             0,
             0,
             0,

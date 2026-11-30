@@ -131,12 +131,18 @@ class LiveVideo:
         if self._player is None:
             self._create_player()
         else:
-            self._player.playlist = [fv.VideoMedia(self._url)]
+            url = self._url
+            if url is None:
+                return
+            self._player.playlist = [fv.VideoMedia(url)]
             self._update(self._player)
             self._load_pending = True  # reloaded on the next poll (async)
 
     def _create_player(self) -> None:
         self.tracker.attempt_started(self._generation)
+        url = self._url
+        if url is None:
+            return
 
         def on_error(e):
             self.tracker.failed(self._generation, str(e.data or ""))
@@ -147,7 +153,7 @@ class LiveVideo:
 
         self._player_transport = self._transport
         self._player = fv.Video(
-            playlist=[fv.VideoMedia(self._url)],
+            playlist=[fv.VideoMedia(url)],
             autoplay=True,
             muted=True,
             controls=None,
@@ -209,7 +215,9 @@ class LiveVideo:
         except Exception:  # not mounted yet or not answering
             position = None
         if position is not None and generation == self._generation:
-            self.tracker.position(generation, position.in_microseconds / 1_000_000)
+            microseconds = getattr(position, "in_microseconds", None)
+            if isinstance(microseconds, int | float):
+                self.tracker.position(generation, microseconds / 1_000_000)
         if generation == self._generation and self.tracker.needs_reconnect(
             self._reconnect_s, self._stale_s
         ):

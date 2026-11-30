@@ -222,12 +222,12 @@ class CommandGuard:
             None  # () -> (SimulationProvenance.Verdict, SimEvidence); SITL sessions only
         )
         self.sent_control: list[str] = []
-        self._route_token = None
-        self._route_check = None
-        self._route_system = None
-        self.heartbeat_allowed = lambda: True
-        self._transport_check = lambda: ""
-        self.flight_check = lambda kind, mode: ""
+        self._route_token: str | None = None
+        self._route_check: Callable[[], str] | None = None
+        self._route_system: tuple[int, int] | None = None
+        self.heartbeat_allowed: Callable[[], bool] = lambda: True
+        self._transport_check: Callable[[], str] = lambda: ""
+        self.flight_check: Callable[[str, str | None], str] = lambda kind, mode: ""
         self.validated_altitude_limit_m = None
 
     def bind_route(self, token, system, check):
@@ -543,7 +543,7 @@ class CommandGuard:
             self._record(
                 "AUTORIZADO", label + (f" {altitude:.1f} m" if altitude is not None else "")
             )
-        return Decision(True, "Autorizado", label)
+        return Decision(True, t("Autorizado"), label)
 
     def _build_predicate(self, kind, mode, altitude, snap: Snapshot, speed=None):
         if kind == SPEED:
@@ -586,6 +586,8 @@ class CommandGuard:
             if name not in REQUESTABLE_MODES:
                 return None, t("Modo {name} no permitido", name=name)
             mode_id = _mode_id(name)
+            if mode_id is None:
+                return None, t("Modo {name} sin identificador MAVLink", name=name)
             return (lambda m: _matches_mode(m, mode_id)), ""
         if kind == TAKEOFF:
             if (
@@ -650,13 +652,17 @@ class CommandGuard:
                     self._note_block("UDP_AMBIGUOUS:" + mtype)
                     continue
                 if self._route_check is not None:
+                    route_system = self._route_system
+                    if route_system is None:
+                        self._note_block("ROUTE:" + mtype)
+                        continue
                     target = getattr(msg, "target_system", None)
-                    component = getattr(msg, "target_component", self._route_system[1])
+                    component = getattr(msg, "target_component", route_system[1])
                     if (
                         self.state != AUTHORIZED
                         or self._route_error()
-                        or target != self._route_system[0]
-                        or component != self._route_system[1]
+                        or target != route_system[0]
+                        or component != route_system[1]
                     ):
                         self._note_block("ROUTE:" + mtype)
                         continue
@@ -672,9 +678,8 @@ class CommandGuard:
                     if permit.kind not in MOVEMENT_KINDS:
                         self._record("ENVIADO", f"{permit.description} ({mtype})")
                     continue
-                self._note_block(
-                    mtype if mtype != "COMMAND_LONG" else f"COMMAND_LONG:{msg.command}"
-                )
+                command = getattr(msg, "command", None)
+                self._note_block(mtype if mtype != "COMMAND_LONG" else f"COMMAND_LONG:{command}")
             return bytes(allowed)
 
     @staticmethod

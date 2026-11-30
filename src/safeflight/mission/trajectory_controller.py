@@ -1,7 +1,7 @@
 import math
 import time
 
-from pymavlink import mavutil
+from safeflight.link.protocols import mavlink_constants
 
 
 class TrajectoryController:
@@ -142,21 +142,21 @@ class TrajectoryController:
         target_component = self.vehicle._master.target_component
 
         type_mask = (
-            mavutil.mavlink.POSITION_TARGET_TYPEMASK_VX_IGNORE
-            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_VY_IGNORE
-            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_VZ_IGNORE
-            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_AX_IGNORE
-            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_AY_IGNORE
-            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_AZ_IGNORE
-            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_YAW_IGNORE
-            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_YAW_RATE_IGNORE
+            mavlink_constants().POSITION_TARGET_TYPEMASK_VX_IGNORE
+            | mavlink_constants().POSITION_TARGET_TYPEMASK_VY_IGNORE
+            | mavlink_constants().POSITION_TARGET_TYPEMASK_VZ_IGNORE
+            | mavlink_constants().POSITION_TARGET_TYPEMASK_AX_IGNORE
+            | mavlink_constants().POSITION_TARGET_TYPEMASK_AY_IGNORE
+            | mavlink_constants().POSITION_TARGET_TYPEMASK_AZ_IGNORE
+            | mavlink_constants().POSITION_TARGET_TYPEMASK_YAW_IGNORE
+            | mavlink_constants().POSITION_TARGET_TYPEMASK_YAW_RATE_IGNORE
         )
 
         msg = self.vehicle.message_factory.set_position_target_global_int_encode(
             0,
             target_system,
             target_component,
-            mavutil.mavlink.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
+            mavlink_constants().MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
             type_mask,
             lat_int,
             lon_int,

@@ -22,6 +22,8 @@ uv run safeflight
 uv run safeflight --fleet
 ```
 
+La interfaz está en español e inglés: sigue el idioma del sistema, o `SAFEFLIGHT_LANG=en` / `es` ([detalles](docs/development/desktop.md#idiomas-español-e-inglés)).
+
 Dependencias en [`pyproject.toml`](pyproject.toml): las de la aplicación y grupos
 opcionales (`uv sync --group <grupo>`):
 

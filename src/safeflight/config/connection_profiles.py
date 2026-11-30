@@ -474,7 +474,9 @@ class ProfileStore:
 
         self.profiles = profiles
         active = data.get("active_profile_id")
-        self.active_profile_id = active if active in seen else profiles[0].id
+        self.active_profile_id = (
+            active if isinstance(active, str) and active in seen else profiles[0].id
+        )
 
     def _migrate_rtp_video(self, raw: Any) -> Any:
         """RTP/UDP (SDP) video was removed: built-in profiles get their factory

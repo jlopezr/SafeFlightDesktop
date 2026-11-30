@@ -11,6 +11,7 @@ from safeflight.link import flight_conditions as fc
 from safeflight.link.drone_connection import DroneConnection
 from safeflight.link.heartbeat_monitor import HeartbeatMonitor
 from safeflight.link.keyboard_controller import KeyboardController
+from safeflight.link.protocols import mavlink_constants
 from safeflight.mission.trajectory_controller import TrajectoryController
 from safeflight.safety import command_guard as cg
 from safeflight.safety import simulation_provenance as sp
@@ -72,8 +73,8 @@ class DroneManager:
         mode="SIM",
         connection_string=None,
         baud_rate=57600,
-        heartbeat_timeout=30,
-        connect_timeout=90,
+        heartbeat_timeout: float = 30,
+        connect_timeout: float = 90,
     ):
         """Open the MAVLink link.
 
@@ -113,6 +114,9 @@ class DroneManager:
         print(f"[LINK] Conectando: {conn_str}")
         if self.link.connect():
             vehicle = self.link.vehicle
+            if vehicle is None:
+                self.link = None
+                return False
             # The command filter is installed before any controller exists.
             self.guard.install(vehicle._master)
             vehicle.add_message_listener("HEARTBEAT", self._on_heartbeat)
@@ -197,9 +201,7 @@ class DroneManager:
         if vehicle is None:
             return
         try:
-            from pymavlink import mavutil
-
-            mav = mavutil.mavlink
+            mav = mavlink_constants()
             vehicle.send_mavlink(
                 vehicle.message_factory.command_long_encode(
                     0,
@@ -260,7 +262,7 @@ class DroneManager:
         times = [self._position_rx.get(n) for n in ("GLOBAL_POSITION_INT", "GPS_RAW_INT")]
         if None in times:
             return None
-        return time.monotonic() - min(times)
+        return time.monotonic() - min(t for t in times if t is not None)
 
     def _on_command_ack(self, _vehicle, _name, msg):
         self.guard.on_command_ack(int(msg.command), int(msg.result))
@@ -269,12 +271,13 @@ class DroneManager:
             self._speed_ack.set()
 
     def snapshot(self) -> cg.Snapshot:
-        vehicle = self.link.vehicle if self.link else None
-        if vehicle is None or not self.link.is_connected:
+        link = self.link
+        vehicle = link.vehicle if link else None
+        if vehicle is None or link is None or not link.is_connected:
             return cg.Snapshot()
         gps = getattr(vehicle, "gps_0", None)
         try:
-            mode = vehicle.mode.name
+            mode = vehicle.mode.name if vehicle.mode else None
         except Exception:
             mode = None
         ident = self.identity or (None, None, None)
@@ -320,7 +323,9 @@ class DroneManager:
     def measured_speed(self):
         active = bool(self.trajectory_controller and self.trajectory_controller.is_active)
         fresh = self._velocity_at is not None and time.monotonic() - self._velocity_at <= 2
-        result = self.speed_monitor.observe(self._velocity, self.requested_speed_mps, active, fresh)
+        result: dict[str, object] = dict(
+            self.speed_monitor.observe(self._velocity, self.requested_speed_mps, active, fresh)
+        )
         result.update(
             applied_mps=self._applied_speed_mps,
             request_state=self.speed_request_state,
@@ -336,7 +341,11 @@ class DroneManager:
             return self._fail(decision.reason)
         self._speed_ack.clear()
         self._speed_ack_result = None
-        vehicle = self.link.vehicle
+        link = self.link
+        vehicle = link.vehicle if link else None
+        if vehicle is None:
+            self.speed_request_state = "REJECTED"
+            return self._fail(t("Enlace desconectado o ambiguo"))
         vehicle.send_mavlink(
             vehicle.message_factory.command_long_encode(
                 vehicle._master.target_system,
@@ -389,7 +398,9 @@ class DroneManager:
             return self._fail(decision.reason)
         vehicle.mode = VehicleMode(name)
         if not self._wait(
-            lambda: vehicle.mode.name == name, self.MODE_CHANGE_TIMEOUT_S, should_stop
+            lambda: vehicle.mode is not None and vehicle.mode.name == name,
+            self.MODE_CHANGE_TIMEOUT_S,
+            should_stop,
         ):
             return self._fail(
                 t(
@@ -433,7 +444,9 @@ class DroneManager:
             return self._fail(t("TAKEOFF repetido bloqueado: vehículo ya en vuelo"))
 
         self.home_location = vehicle.location.global_relative_frame
-        if vehicle.mode.name != "GUIDED" and not self.set_vehicle_mode("GUIDED", should_stop):
+        if (vehicle.mode is None or vehicle.mode.name != "GUIDED") and not self.set_vehicle_mode(
+            "GUIDED", should_stop
+        ):
             return False
 
         # An explicit ARM button may already have armed this same vehicle.
@@ -508,6 +521,8 @@ class DroneManager:
         if self.guard.state != cg.AUTHORIZED:
             return self._fail(t("Control por teclado bloqueado: sesión no autorizada"))
         if self.link and self.link.is_connected:
+            if self.kb_controller is None:
+                return False
             self.stop_active_controller()
             self.current_mode = self.MODE_MANUAL_KEYBOARD
             self.kb_controller.start()
@@ -521,14 +536,16 @@ class DroneManager:
         vehicle = self.link.vehicle if self.link else None
         if not vehicle or not self.trajectory_controller:
             return False
-        if vehicle.mode.name != "GUIDED":
-            print(f"No se puede activar trayectoria en modo {vehicle.mode.name}")
+        mode = vehicle.mode.name if vehicle.mode else None
+        if mode != "GUIDED":
+            print(f"No se puede activar trayectoria en modo {mode or 'UNKNOWN'}")
             return False
         if trajectory is None or not getattr(trajectory, "points", None):
             print("No hay trayectoria válida para seguir.")
             return False
         self.stop_active_controller()
-        if self.gps_position_age_s() is None or self.gps_position_age_s() > 2:
+        position_age = self.gps_position_age_s()
+        if position_age is None or position_age > 2:
             return self._fail(t("Posición antigua: no se prepara navegación"))
         if not self.trajectory_controller.hold_current_position():
             return self._fail(t("No se pudo solicitar posición actual antes de aplicar velocidad"))
@@ -612,7 +629,12 @@ class DroneManager:
         if self.trajectory_controller:
             self.trajectory_controller.stop()
         try:
-            guided = self.link and self.link.vehicle and self.link.vehicle.mode.name == "GUIDED"
+            guided = bool(
+                self.link
+                and self.link.vehicle
+                and self.link.vehicle.mode
+                and self.link.vehicle.mode.name == "GUIDED"
+            )
         except Exception:
             guided = False
         self.current_mode = self.MODE_GUIDED_STATIONARY if guided else self.MODE_IDLE

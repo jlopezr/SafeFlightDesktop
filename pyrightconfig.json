@@ -2,6 +2,6 @@
   "include": ["src/safeflight"],
   "exclude": ["build", "dist", ".venv", "android", "tests", "scripts"],
   "pythonVersion": "3.14",
-  "typeCheckingMode": "basic",
+  "typeCheckingMode": "standard",
   "reportMissingTypeStubs": "none"
 }

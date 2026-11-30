@@ -9,6 +9,7 @@ import math
 import re
 import time
 from datetime import UTC, datetime
+from typing import Any
 
 from safeflight.i18n import N_, t
 from safeflight.supervisor.mission import validate_mission
@@ -82,14 +83,14 @@ class SupervisorFleetAdapter:
                 raise ValueError(t("Snapshot externo repetido o anterior al mostrado"))
         if not isinstance(snapshot.get("vehicles"), list) or len(snapshot["vehicles"]) > 64:
             raise ValueError(t("Lista externa de vehículos inválida"))
-        prepared = {}
+        prepared: dict[str, dict[str, Any]] = {}
         for item in snapshot["vehicles"]:
             key = item["vehicle_id"]
             if key not in self.fleet.vehicles and key != "rover":
                 raise ValueError(t("Identidad externa no registrada: ") + key)
             if key in prepared:
                 raise ValueError(t("Identidad externa duplicada"))
-            data = dict(
+            data: dict[str, Any] = dict(
                 vehicle_id=key,
                 state=str(item.get("state", "UNKNOWN"))[:80],
                 trajectory=copy.deepcopy(item.get("trajectory", [])),
@@ -109,6 +110,7 @@ class SupervisorFleetAdapter:
                 if point.get("alt") is not None:
                     number(point["alt"])
             if version2:
+                assert created is not None
                 updated = timestamp(item.get("timestamp", snapshot["timestamp"]))
                 if updated > created + 1:
                     raise ValueError(t("Vehículo posterior al snapshot externo"))
@@ -190,13 +192,14 @@ class SupervisorFleetAdapter:
             before, after = self.observation.get("replay_clock"), observation.get("replay_clock")
             if bool(before) != bool(after) or (
                 before
+                and after
                 and any(
                     before[k] != after[k]
                     for k in ("event_origin_utc", "replay_origin_utc", "speed")
                 )
             ):
                 raise ValueError("REPLAY_CLOCK_CHANGED_IN_SESSION")
-            if before and timestamp(after["event_utc"]) <= timestamp(before["event_utc"]):
+            if before and after and timestamp(after["event_utc"]) <= timestamp(before["event_utc"]):
                 raise ValueError("REPLAY_EVENT_NOT_ADVANCING")
         # Commit only after validating the entire snapshot. No local session mutates.
         if observation:
@@ -272,6 +275,8 @@ class SupervisorFleetAdapter:
         clock = result.get("replay_clock") or {}
         for e in result["vehicles"]:
             data = self.external_view(e["view_id"])
+            if data is None:
+                raise ValueError("OBSERVATION_VIEW_MISSING_EXTERNAL_STATE")
             e.update(
                 state=data["state"],
                 position=data["position"],
