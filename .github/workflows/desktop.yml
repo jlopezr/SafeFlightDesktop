@@ -70,11 +70,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
+      # Python 3.14 (.python-version) and the locked dependencies (uv.lock).
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements*.txt
+          enable-cache: true
 
       - name: System libraries (Linux)
         if: runner.os == 'Linux'
@@ -89,14 +88,12 @@ jobs:
         run: docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt -r requirements-build.txt
+        run: uv sync --locked
 
       - name: Build, test and package
         env:
           SAFEFLIGHT_GEOMETRY_REPORT: build/test-results/geometry-portability.json
-        run: python build.py --target desktop
+        run: uv run --locked python build.py --target desktop
 
       - name: Upload package and build report
         if: always()

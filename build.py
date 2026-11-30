@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Single build entry point for SafeFlight.
 
-    python build.py                    # SafeFlight Desktop for this OS
-    python build.py --target desktop   # same, explicit
-    python build.py --target android   # SafeFlight Android debug APK (Gradle)
-    python build.py --target all       # every target buildable on this host
-    python build.py --clean            # remove intermediate outputs (keeps dist/artifacts), then exit
-    python build.py --skip-tests       # package without tests (NOT validated)
+    uv run python build.py                    # SafeFlight Desktop for this OS
+    uv run python build.py --target desktop   # same, explicit
+    uv run python build.py --target android   # SafeFlight Android debug APK (Gradle)
+    uv run python build.py --target all       # every target buildable on this host
+    uv run python build.py --clean            # remove intermediate outputs (keeps dist/artifacts), then exit
+    uv run python build.py --skip-tests       # package without tests (NOT validated)
+
+Dependencies come from pyproject.toml / uv.lock (`uv sync` installs the runtime
+and the default dev and build groups into .venv).
 
 Desktop packages are produced for the host operating system only:
 PyInstaller does not cross-compile, so Windows, macOS and Linux packages are
@@ -139,14 +142,14 @@ def write_report(name: str, report: Dict[str, object]) -> Path:
 # ---------------------------------------------------------------------------
 def check_desktop_environment(skip_tests: bool) -> None:
     step("Desktop: environment")
-    if sys.version_info < (3, 11):
-        raise BuildError(f"Python >= 3.11 required (found {platform.python_version()})")
+    if sys.version_info[:2] != (3, 14):
+        raise BuildError(f"Python 3.14 required, as in pyproject.toml (found {platform.python_version()})")
     modules = DESKTOP_REQUIRED_MODULES + ([] if skip_tests else ["pytest"])
     missing = [m for m in modules if importlib.util.find_spec(m) is None]
     if missing:
         raise BuildError(
             "missing Python packages: " + ", ".join(missing)
-            + "\n  install with: python -m pip install -r requirements.txt -r requirements-build.txt"
+            + "\n  install with: uv sync   (then run: uv run python build.py)"
         )
     client = flet_client_archive()
     log(f"Python {platform.python_version()} on {host_platform()}-{host_arch()}")

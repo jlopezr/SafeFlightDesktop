@@ -50,3 +50,11 @@ def test_junit_summary(tmp_path):
     xml.write_text('<testsuites><testsuite tests="5" failures="1" errors="0" skipped="1"/>'
                    '<testsuite tests="2" failures="0" errors="0" skipped="0"/></testsuites>', encoding="utf-8")
     assert build.junit_summary([xml]) == {"tests": 7, "failures": 1, "errors": 0, "skipped": 1, "passed": 5}
+
+
+def test_pyproject_matches_version_file_and_python():
+    import tomllib
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["version"] == (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    assert project["requires-python"] == "==3.14.*"
+    assert (ROOT / ".python-version").read_text(encoding="utf-8").strip() == "3.14"

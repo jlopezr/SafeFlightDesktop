@@ -4,20 +4,38 @@ Aplicación de escritorio para supervisar vehículos ArduPilot y ejecutar recorr
 
 La fuente Windows de referencia está en `C:\Users\joelm\Development\SafeFlightDesktop\candidate`, rama local `main` tras la consolidación. El directorio padre, los clones de compilación y los EXE no son fuentes alternativas de desarrollo. main parte del historial público e incorpora selectivamente el multidrón y las correcciones visuales de la consolidación local `828a8bc`. Las referencias originales se conservan para recuperación; no se unen ni reescriben las dos historias independientes.
 
-## Inicio Windows
+## Inicio
 
-CPython 3.12 x64 y Git; entorno comprobado 3.12.1/Flet 0.82.0 (`requirements.txt` fija ya Flet 1.1.4, aún sin comprobar en Windows):
+Requisitos: Git y [uv](https://docs.astral.sh/uv/getting-started/installation/)
+(Windows: `winget install astral-sh.uv`; macOS: `brew install uv`). uv instala
+Python 3.14 (fijado en `.python-version`) y las versiones exactas de `uv.lock`
+en `.venv`; no hace falta instalar Python aparte. Los mismos comandos sirven en
+Windows, macOS y Linux:
 
 ```powershell
 Set-Location C:\Users\joelm\Development\SafeFlightDesktop\candidate
 git switch main
-py -3.12 -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-build.txt -c requirements-windows-py312.lock.txt
-& .\.venv\Scripts\python.exe App_flet.py --self-check
-& .\.venv\Scripts\python.exe App_flet.py
+uv sync                                  # Python 3.14 + dependencias (grupos dev y build)
+uv run python App_flet.py --self-check
+uv run python App_flet.py
 # Cerrar la ventana individual antes de abrir flota:
-& .\.venv\Scripts\python.exe App_flet.py --fleet
+uv run python App_flet.py --fleet
 ```
+
+Dependencias en [`pyproject.toml`](pyproject.toml): las de la aplicación y grupos
+opcionales (`uv sync --group <grupo>`):
+
+| Grupo | Para qué | Por defecto |
+|---|---|---|
+| `dev` | pytest | sí |
+| `build` | PyInstaller (`build.py`) | sí |
+| `web` | `flet-web`, cliente del navegador (Docker y modo web) | no |
+| `web-tests` | Playwright para las pruebas web (junto con `web`) | no |
+| `gui-windows` | pywinauto para `tests/gui/` (solo Windows) | no |
+| `camera` | Motor externo de fotografía nadir, en su propio entorno ([guía](docs/VIRTUAL_NADIR_CAMERA.md)) | no |
+
+Python 3.14 con Flet 1.1.4 está comprobado en macOS (tests, app, paquete y
+web en Docker); en Windows queda pendiente de comprobar.
 
 La apertura no conecta ni autoriza automáticamente. Las instrucciones para CONNECT, laboratorio y órdenes de vuelo están diferenciadas en los manuales. No ejecutar demostraciones de control contra hardware físico.
 
@@ -50,8 +68,8 @@ Esta rama incorpora un proveedor de fotografías con motor externo fijado y dos 
 ## Tests y empaquetado
 
 ```powershell
-& .\.venv\Scripts\python.exe -m pytest tests\desktop tests\fleet tests\camera -q
-& .\.venv\Scripts\python.exe build.py --target desktop
+uv run pytest -q
+uv run python build.py --target desktop
 ```
 
 La publicación anterior cd82787 obtuvo 384 pruebas correctas y una RTSP omitida. La versión d3d4d9f se compiló con 509 correctas y nueve omitidas en Windows, y 96 tests de cámara Linux. La campaña de cámara inicial obtuvo 451 correctas y nueve omitidas en Windows. La incorporación posterior de paneles añade pruebas de álbum/misión/controles; sus [evidencias actuales](docs/evaluation/camera-supervisor-integration-20261129/REPORT.md) distinguen 96 tests de cámara Linux, los focalizados Windows y la regresión/build final de cada commit. Revisar los resultados del build propio. El paquete está en `dist/desktop/windows-x64/SafeFlightDesktop`, con ZIP/reporte en `dist/artifacts`. El informe conserva el commit y hashes de **esa** compilación. Conservar `_internal`; no redistribuir solo el EXE. Un EXE histórico no se convierte en un build del HEAD actual al cambiar de rama.

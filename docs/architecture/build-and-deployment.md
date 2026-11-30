@@ -3,11 +3,11 @@
 ## 1. Punto único de entrada
 
 ```bash
-python build.py                    # Desktop para el SO anfitrión
-python build.py --target android   # APK de depuración (Gradle)
-python build.py --target all       # todo lo compilable en este anfitrión
-python build.py --skip-tests       # empaqueta sin pruebas: resultado NO validado
-python build.py --clean            # borra intermedios (build/pyinstaller, dist/desktop, build/test-*);
+uv run python build.py                    # Desktop para el SO anfitrión
+uv run python build.py --target android   # APK de depuración (Gradle)
+uv run python build.py --target all       # todo lo compilable en este anfitrión
+uv run python build.py --skip-tests       # empaqueta sin pruebas: resultado NO validado
+uv run python build.py --clean            # borra intermedios (build/pyinstaller, dist/desktop, build/test-*);
                                    # conserva dist/artifacts (paquetes e informes como evidencia)
 ```
 
@@ -19,7 +19,7 @@ en CI). Ver [ADR-0003](../adr/ADR-0003-desktop-packaging.md) y [ADR-0007](../adr
 
 ```mermaid
 flowchart LR
-    A[Comprobar entorno<br/>Python ≥3.11, paquetes,<br/>cliente Flet del SO] --> B[pytest<br/>tests/desktop]
+    A[Comprobar entorno<br/>Python 3.14, paquetes,<br/>cliente Flet del SO] --> B[pytest<br/>tests/desktop]
     B --> C[PyInstaller<br/>packaging/desktop/*.spec]
     C --> D[Smoke test<br/>ejecutable --self-check]
     D --> E[Archivo<br/>.zip / .tar.gz / .dmg]
@@ -59,7 +59,7 @@ flowchart TB
     D & A --> REL[Release en BORRADOR<br/>con artefactos e informes]
 ```
 
-* Mismos comandos en local y en CI (`python build.py`).
+* Mismos comandos en local y en CI (`uv sync --locked` y `uv run python build.py`); Python 3.14 y las versiones exactas salen de `.python-version` y `uv.lock`.
 * Filtros de rutas: un cambio solo en `android/` no recompila Desktop y viceversa;
   `shared/` dispara ambos.
 * En Linux, el servidor RTSP de pruebas se arranca con Docker para ejecutar también
@@ -71,14 +71,14 @@ flowchart TB
 
 | Job | Runner | Toolchain | Artefacto |
 |---|---|---|---|
-| Desktop Windows | `windows-2025` | Python 3.12 | `SafeFlightDesktop-<v>-windows-x64.zip` |
-| Desktop Linux | `ubuntu-24.04` | Python 3.12, `libgl1 libgles2 libegl1 libglib2.0-0t64 libgtk-3-0t64 libmpv2 libsecret-1-0 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0` | `…-linux-x64.tar.gz` |
-| Desktop macOS Apple Silicon | `macos-15` (arm64) | Python 3.12 | `…-macos-arm64.zip` + `.dmg` |
-| Desktop macOS Intel | `macos-15-intel` (x64) | Python 3.12 | `…-macos-x64.zip` + `.dmg` |
+| Desktop Windows | `windows-2025` | uv, Python 3.14 | `SafeFlightDesktop-<v>-windows-x64.zip` |
+| Desktop Linux | `ubuntu-24.04` | uv, Python 3.14, `libgl1 libgles2 libegl1 libglib2.0-0t64 libgtk-3-0t64 libmpv2 libsecret-1-0 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0` | `…-linux-x64.tar.gz` |
+| Desktop macOS Apple Silicon | `macos-15` (arm64) | uv, Python 3.14 | `…-macos-arm64.zip` + `.dmg` |
+| Desktop macOS Intel | `macos-15-intel` (x64) | uv, Python 3.14 | `…-macos-x64.zip` + `.dmg` |
 | Android | `ubuntu-24.04` | Temurin JDK 17, SDK 36, build-tools 35.0.0 | `SafeFlight-Android-<v>-debug.apk` |
 
 Acciones en sus versiones mayores vigentes (todas con runtime Node 24): `checkout@v7`,
-`setup-python@v7`, `upload-artifact@v7`, `download-artifact@v8`, `setup-java@v6`,
+`astral-sh/setup-uv@v10`, `upload-artifact@v7`, `download-artifact@v8`, `setup-java@v6`,
 `android-actions/setup-android@v4`, `gradle/actions/setup-gradle@v6`,
 `softprops/action-gh-release@v3`.
 
@@ -86,14 +86,14 @@ Comprobaciones realizadas **sin** ejecutar GitHub Actions:
 
 | Comprobación | Método | Resultado |
 |---|---|---|
-| Dependencias instalables por plataforma | `uv pip compile --only-binary :all:` para Windows x64, Linux x64 (glibc 2.39), macOS 15 arm64 y x64 | Todas resuelven con *wheels* |
+| Dependencias instalables por plataforma | `uv.lock` exportado y `uv pip compile --only-binary :all:` con Python 3.14 para Windows x64, Linux x64 (manylinux 2.28) y macOS arm64/x64 | Todas resuelven con *wheels* (pymavlink 2.4.50: la 2.4.49 solo tenía código fuente); el grupo `camera` pide macOS ≥ 14 |
 | Requisito de macOS | Etiquetas de los *wheels* | macOS ≥ 14 (`numpy` arm64, vía matplotlib; el cliente Flet 1.1 pide 12); `LSMinimumSystemVersion` = 14.0 |
 | Cliente Flet por plataforma | Desde Flet 1.0 el *wheel* `flet-desktop` no lo incluye: `build.py` descarga el del *release* oficial (`build/flet-client/<versión>/`) y el paquete lo lleva en `flet_desktop/app/` | Publicado para Windows, macOS y Linux x64/arm64 |
 | Compilación Linux | `python build.py` en un contenedor `ubuntu:24.04` | Ver [test-log.md](../evaluation/test-log.md) T-17 |
 | Sintaxis de *workflows* | Análisis YAML | Correcta |
 
 Solo verificable tras el primer *push* autorizado: ejecución real en los runners, caché de
-pip/Gradle, `hdiutil`/`ditto` en macOS, subida de artefactos y el borrador de *release*.
+uv/Gradle, `hdiutil`/`ditto` en macOS, subida de artefactos y el borrador de *release*.
 
 ### 4.2 Workflow heredado de Docker Hub
 
@@ -114,6 +114,6 @@ no lo necesita para compilar ni distribuir.
 ## 6. Ciclo de desarrollo
 
 1. Editar código en VS Code.
-2. `python build.py` (o `--target android`).
+2. `uv run python build.py` (o `--target android`).
 3. Revisar el resumen: ruta del artefacto, pruebas, *smoke test* y `validated`.
 4. Si falla, el mensaje `BUILD FAILED` y el campo `error` del informe indican el paso.

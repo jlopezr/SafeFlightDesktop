@@ -4,7 +4,7 @@
 
 | Aspecto | Decisión |
 |---|---|
-| Lenguaje | Python 3.12 (mínimo 3.11 por `numpy 2.4`) |
+| Lenguaje | Python 3.14, con uv (`pyproject.toml` + `uv.lock`) |
 | Interfaz | Flet 1.1 (Flutter) con `flet-map`, `flet-charts` y `flet-video` |
 | Punto de entrada | `App_flet.py` → `ft.run(main)`; `--self-check` para verificación sin interfaz |
 | MAVLink | DroneKit 2.9.2 sobre pymavlink 2.4.49 |

@@ -138,10 +138,12 @@ def test_unsupported_message_wire_header_cannot_invent_or_hide_a_sender(pair,sou
     fleet,peers=pair
     a,b=fleet.vehicles.values()
     authorize(fleet,'drone_01');authorize(fleet,'drone_02')
-    # ID 345 is absent from the pinned dialect: its decoded object reports 0/0.
-    # This frame is deliberately not trusted as decoded or CRC-verified telemetry.
-    raw=bytes([0xfd,1,0,0,1,source,1,89,1,0,0,0,0])
-    unknown=mav.MAVLink_unknown(345,raw)
+    # A message ID absent from the installed dialect (pymavlink 2.4.50 added 345,
+    # so it is looked up): its decoded object reports 0/0. This frame is
+    # deliberately not trusted as decoded or CRC-verified telemetry.
+    msgid=next(i for i in range(300,0x10000) if i not in mav.mavlink_map)
+    raw=bytes([0xfd,1,0,0,1,source,1,msgid&0xff,(msgid>>8)&0xff,msgid>>16,0,0,0])
+    unknown=mav.MAVLink_unknown(msgid,raw)
     assert unknown.get_srcSystem()==0 and packet_source(unknown)==(source,1)
     peers[0].sock.sendto(raw,peers[0].target)
     time.sleep(.3)

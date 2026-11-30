@@ -1,17 +1,24 @@
 # SafeFlight served to a web browser (same App_flet.py, Flet web mode).
 # Single session: only one browser tab can own the UI at a time (models/SingleSession.py).
-FROM python:3.12-slim
+FROM python:3.14-slim
+
+COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/uv
 
 WORKDIR /app
 
 # Wheels bundle their native libraries (Pillow, numpy): no apt packages.
-# flet-web is the browser client; fastapi/uvicorn from requirements.txt serve it.
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt flet-web==1.1.4
+# Runtime dependencies from uv.lock plus the web group (flet-web, the browser
+# client; fastapi/uvicorn from the runtime dependencies serve it).
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --locked --no-default-groups --group web --no-cache
 
 COPY . .
 
-ENV PYTHONUNBUFFERED=1 \
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
     FLET_FORCE_WEB_SERVER=true \
     FLET_SERVER_IP=0.0.0.0 \
     FLET_SERVER_PORT=8550

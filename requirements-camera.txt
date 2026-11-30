@@ -1,7 +1,0 @@
-# Optional isolated environment for the flat external nadir renderer, not bundled.
-# Its source must be obtained separately; no upstream code is redistributed.
-requests==2.32.5
-Pillow==12.0.0
-numpy==2.2.6
-opencv-python-headless==4.12.0.88
-pyproj==3.7.2

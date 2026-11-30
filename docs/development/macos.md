@@ -74,12 +74,12 @@ Las fuentes de prueba están en el repositorio. En otra ventana de Terminal:
 ```bash
 git clone -b feature/multiplatform-android https://github.com/Joowww/SafeFlightDesktop.git
 cd SafeFlightDesktop
-python3 -m venv .venv && source .venv/bin/activate
-python -m pip install pymavlink==2.4.49 av==19.0.2 numpy==2.4.2
+brew install uv        # si no está: instala Python 3.14 y las dependencias por su cuenta
+uv sync
 ```
 
 * **Telemetría MAVLink sintética** (ArduCopter simulado, nunca ejecuta comandos):
-  `python scripts/mavlink_test_sender.py --target 127.0.0.1:14560`
+  `uv run python scripts/mavlink_test_sender.py --target 127.0.0.1:14560`
 * **Vídeo RTSP**, una de estas opciones:
   * Docker Desktop: `docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d`
     → `rtsp://127.0.0.1:18554/test`
@@ -127,9 +127,8 @@ direcciones o datos que no deban compartirse.
 ## 8. Compilar desde el código (opcional)
 
 ```bash
-python3.12 -m venv .venv && source .venv/bin/activate
-python -m pip install -r requirements.txt -r requirements-build.txt
-python build.py        # dist/artifacts/SafeFlightDesktop-<versión>-macos-<arch>.zip
+uv sync                    # Python 3.14 y dependencias de uv.lock
+uv run python build.py     # dist/artifacts/SafeFlightDesktop-<versión>-macos-<arch>.zip
 ```
 
 ## 9. Problemas conocidos

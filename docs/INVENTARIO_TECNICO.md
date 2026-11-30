@@ -83,9 +83,8 @@ La tabla identifica función, entradas/salidas, dependencias directas relevantes
 
 | Componente | Función, entradas/salidas y estado |
 |---|---|
-| requirements-camera.txt | Entorno opcional independiente para el motor plano externo; no añadir al entorno Flet existente |
-| requirements.txt | Dependencias runtime fijadas; Python/Flet (con flet-video)/MAVLink. `pip install -r` no genera un EXE |
-| requirements-build.txt / requirements-windows-py312.lock.txt | PyInstaller/pytest y constraints transitivos Windows del entorno comprobado |
+| pyproject.toml | Dependencias de la app (Flet con flet-video, MAVLink…) y grupos `dev`, `build`, `web`, `web-tests`, `gui-windows` y `camera` (este en su propio entorno); Python 3.14. `uv sync` no genera un EXE |
+| uv.lock / .python-version | Versiones exactas, directas y transitivas, para Windows, macOS y Linux; versión de Python para uv |
 | VERSION | Versión de producto utilizada por build.py y Android; 0.3.0 no identifica por sí sola un commit |
 | assets/ | Iconos |
 | shared/schemas/ | Esquemas de perfiles y resultado SITL compartidos |

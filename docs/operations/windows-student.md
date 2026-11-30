@@ -1,7 +1,9 @@
 # Clonar, compilar y probar en Windows
 
-Requisitos: Windows x64, Git y CPython 3.12 de Windows. La versión comprobada es
-3.12.1. No usar el Python de WSL para generar el EXE. No se necesita conocer las
+Requisitos: Windows x64, Git y [uv](https://docs.astral.sh/uv/getting-started/installation/)
+(`winget install astral-sh.uv`). uv instala Python 3.14 por su cuenta. Python 3.14
+con Flet 1.1.4 está pendiente de comprobar en Windows (la última validación fue con
+3.12.1 y Flet 0.82). No usar WSL para generar el EXE. No se necesita conocer las
 rutas del equipo donde se preparó la entrega.
 
 ## Obtener exactamente esta revisión
@@ -20,16 +22,14 @@ La revisión integrada conserva el historial público e incorpora la consolidaci
 ## Entorno e instalación
 
 ```powershell
-py -3.12 -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-build.txt -c requirements-windows-py312.lock.txt
-& .\.venv\Scripts\python.exe -m pip check
-& .\.venv\Scripts\python.exe App_flet.py --self-check
+uv sync                                   # .venv con Python 3.14 (grupos dev y build)
+uv run python App_flet.py --self-check
 ```
 
-Las dependencias directas y transitivas quedan restringidas por el lock de Windows
-Python 3.12, derivado del entorno previamente validado. Otros sistemas operativos
-necesitan su propio conjunto de versiones. El cliente Flet y las bibliotecas de
-vídeo se instalan como paquetes; el EXE debe generarse en Windows.
+`pyproject.toml` declara las dependencias y `uv.lock` fija todas las versiones,
+directas y transitivas, para Windows, macOS y Linux a la vez. El cliente Flet (con
+las bibliotecas de vídeo) lo descarga `build.py` del *release* oficial de Flet al
+empaquetar; el EXE debe generarse en Windows.
 
 ## Ejecutar desde fuente
 
@@ -88,7 +88,7 @@ Para automatizar solo apertura, configuración y vídeos simulados, sin SITL ni
 conexión MAVLink, instalar el controlador de pruebas y usar directorios nuevos:
 
 ```powershell
-& .\.venv\Scripts\python.exe -m pip install pywinauto==0.6.9 -c requirements-windows-py312.lock.txt
+uv sync --group gui-windows
 & .\.venv\Scripts\python.exe tests\gui\desktop_single_windows_smoke.py --executable $exe --output build\gui-single
 & .\.venv\Scripts\python.exe tests\gui\desktop_fleet_windows_smoke.py --executable $exe --output build\gui-fleet
 ```

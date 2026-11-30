@@ -11,11 +11,11 @@ local test sources:
 No vehicle, Raspberry Pi or autopilot is contacted and no flight command is
 sent. The scenario uses an isolated configuration and log directory.
 
-Requirements: Windows, `pip install pywinauto==0.6.9`, a packaged build in
+Requirements: Windows, `uv sync --group gui-windows` (pywinauto), a packaged build in
 dist/desktop/windows-x64 and, for the video steps, the Docker RTSP test server.
 While it runs (about 3 minutes) the script briefly takes keyboard focus.
 
-    python tests/gui/desktop_gui_validation.py
+    uv run python tests/gui/desktop_gui_validation.py
 
 Results: build/gui-evidence/report.json and numbered screenshots.
 """

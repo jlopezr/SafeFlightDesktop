@@ -1,0 +1,66 @@
+# SafeFlight Desktop: dependencies for uv (https://docs.astral.sh/uv/).
+#
+#   uv sync                      runtime + dev + build (default groups) into .venv
+#   uv run python App_flet.py    run the app
+#   uv run python build.py       test and package
+#
+# uv.lock pins every transitive version for Windows, macOS and Linux.
+# The application is not an installable package (package = false).
+
+[project]
+name = "safeflight-desktop"
+version = "0.3.0"  # keep equal to VERSION (tests/desktop/test_build_script.py)
+description = "Ground control station for the SafeFlight drone (Flet desktop/web)."
+requires-python = "==3.14.*"
+dependencies = [
+    # UI (Flet desktop client; flet-video plays RTSP natively with libmpv)
+    "flet==1.1.4",
+    "flet-charts==1.1.4",
+    "flet-map==1.1.4",
+    "flet-desktop==1.1.4",
+    "flet-video==1.1.4",
+    # API
+    "fastapi==0.135.1",
+    "uvicorn==0.41.0",
+    # Data / science
+    "matplotlib==3.10.8",
+    "pillow==13.0.0",
+    # MAVLink / drones
+    "dronekit==2.9.2",
+    "future==1.0.0",
+    "pymavlink==2.4.50",
+    # Utilities
+    "requests==2.32.5",
+    "python-dotenv==1.2.1",
+    "qrcode==8.2",
+    "keyboard==0.13.5",
+    "rich==14.3.3",
+    "cookiecutter==2.7.1",
+]
+
+[dependency-groups]
+# Tests (pytest; tests/ui_video also needs Docker and a display).
+dev = ["pytest==8.4.2"]
+# Packaging with build.py (PyInstaller).
+build = ["pyinstaller==6.22.3"]
+# Web mode: browser client served by Flet (Dockerfile, docs/operations/multidrone-windows.md).
+web = ["flet-web==1.1.4"]
+# Browser tests of the web mode (tests/gui/desktop_fleet_validation.py); with `web`.
+web-tests = ["playwright==1.65.2"]
+# Windows GUI validation of the packaged app (tests/gui/).
+gui-windows = ["pywinauto==0.6.9; sys_platform == 'win32'"]
+# External flat nadir renderer (docs/VIRTUAL_NADIR_CAMERA.md). Its source is
+# obtained separately; install this group in its own environment:
+#   uv venv --python 3.14 ../camera-runtime-env
+#   uv pip install --python ../camera-runtime-env --group camera --group dev
+camera = [
+    "requests==2.32.5",
+    "pillow==13.0.0",
+    "numpy==2.5.5",
+    "opencv-python-headless==4.13.0.92",
+    "pyproj==3.7.2",
+]
+
+[tool.uv]
+package = false
+default-groups = ["dev", "build"]

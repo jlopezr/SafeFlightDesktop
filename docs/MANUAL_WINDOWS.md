@@ -13,7 +13,7 @@ revisión que incluya este panel; verificar build-report.
 
 ## Requisitos y revisión de solo lectura
 
-Windows 11 x64, Git y CPython 3.12. La versión probada es 3.12.1. PyInstaller no genera un EXE Windows desde Python Linux/WSL.
+Windows 11 x64, Git y [uv](https://docs.astral.sh/uv/getting-started/installation/) (`winget install astral-sh.uv`). uv instala Python 3.14 (`.python-version`) y las versiones exactas de `uv.lock`; no hace falta instalar Python aparte. Python 3.14 con Flet 1.1.4 está comprobado en macOS; en Windows queda pendiente de comprobar (la última validación Windows fue con 3.12.1 y Flet 0.82). PyInstaller no genera un EXE Windows desde Linux/WSL.
 
 ```powershell
 Set-Location C:\Users\joelm\Development\SafeFlightDesktop\candidate
@@ -29,19 +29,17 @@ En el repositorio principal se espera `main`, estado corto vacío y `origin` con
 ## Instalación
 
 ```powershell
-py -3.12 -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-build.txt -c requirements-windows-py312.lock.txt
-& .\.venv\Scripts\python.exe -m pip check
-& .\.venv\Scripts\python.exe App_flet.py --self-check
+uv sync                                   # crea .venv con Python 3.14 (grupos dev y build)
+uv run python App_flet.py --self-check
 ```
 
-Se espera salida 0 y diagnóstico de recursos/dependencias correcto. Estos comandos instalan software o diagnostican; no abren MAVLink. Las herramientas GUI de prueba necesitan además:
+Se espera salida 0 y diagnóstico de recursos/dependencias correcto. Estos comandos instalan software o diagnostican; no abren MAVLink. `uv sync` deja `.venv\Scripts\python.exe`, que es el intérprete de los comandos siguientes. Las herramientas GUI de prueba necesitan además el grupo `gui-windows`:
 
 ```powershell
-& .\.venv\Scripts\python.exe -m pip install pywinauto==0.6.9 -c requirements-windows-py312.lock.txt
+uv sync --group gui-windows
 ```
 
-El entorno ya disponible del equipo está en `..\environments\windows-final-py312`; no se redistribuye como sustituto del lock. Un clon nuevo debe preparar su entorno.
+El entorno antiguo del equipo (`..\environments\windows-final-py312`, Python 3.12) no sirve para esta revisión. Un clon nuevo prepara el suyo con `uv sync`.
 
 ## Arranque y datos locales
 

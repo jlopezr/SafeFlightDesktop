@@ -23,23 +23,26 @@ con el titular. No se modificó el repositorio original ni se enviaron cambios.
 La integración usa su CLI como proceso externo y comprueba su salida; no se
 presenta como una API estable del autor.
 
-`requirements-camera.txt` fija las dependencias del motor plano en un entorno
-independiente. No instalarlo encima del entorno Flet existente: usa otra versión
-de Pillow/OpenCV. La variante de relieve terrain_cam.py exige además rasterio,
-pero no se usa ni se acredita en esta demo.
+El grupo `camera` de `pyproject.toml` fija las dependencias del motor plano
+(OpenCV, numpy, pyproj, Pillow, requests) con las versiones de `uv.lock`. Se instala
+en un entorno propio, no en el `.venv` de la app: el motor es un proceso externo y
+la app no necesita OpenCV. Las versiones se subieron para Python 3.14 (OpenCV
+4.12 → 4.13, numpy 2.2 → 2.5, Pillow 12 → 13) y no se han probado aún con el motor
+real. La variante de relieve terrain_cam.py exige además rasterio, pero no se usa
+ni se acredita en esta demo.
 
-Desde la raíz de esta rama, Linux/WSL con CPython 3.12:
+Desde la raíz de esta rama, Linux/WSL con [uv](https://docs.astral.sh/uv/):
 
 ```bash
 git clone --config core.autocrlf=false https://github.com/jlopezr/nadir-cam.git ../nadir-cam-runtime
 git -C ../nadir-cam-runtime checkout --detach f814059d8dabe4ffa02aedc064b3b6b50d924754
-python3.12 -m venv ../camera-runtime-env
-../camera-runtime-env/bin/python -m pip install -r requirements-camera.txt pytest==8.4.2
+uv venv --python 3.14 ../camera-runtime-env
+uv pip install --python ../camera-runtime-env --group camera --group dev
 ../camera-runtime-env/bin/python scripts/virtual_camera_demo.py \
   --engine-script ../nadir-cam-runtime/nadir_cam.py --output ../captures-grid
 ```
 
-En Windows, crear el entorno con `py -3.12 -m venv ..\camera-runtime-env` y usar
+En Windows, los mismos comandos `uv` crean el entorno; usar
 `& ..\camera-runtime-env\Scripts\python.exe` en lugar del intérprete anterior.
 El proveedor conserva la ruta del Python del venv, sin resolver su symlink al
 intérprete del sistema. El renderizado externo se ha ejecutado en Linux/WSL;

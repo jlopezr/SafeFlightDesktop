@@ -49,12 +49,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      # build.py only needs the standard library for Android: no project dependencies.
+      - uses: astral-sh/setup-uv@v10
 
       - name: Unit tests, lint and debug APK
-        run: python build.py --target android
+        run: uv run --no-project python build.py --target android
 
       - name: Upload APK and build report
         if: always()

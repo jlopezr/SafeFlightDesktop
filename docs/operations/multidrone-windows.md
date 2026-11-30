@@ -4,12 +4,12 @@ Rama de desarrollo: `feature/desktop-multidrone-stabilization`, base Desktop SIT
 
 ## Abrir desde código en Windows
 
-Desde un clon local, con Python **3.12** de Windows:
+Desde un clon local, con [uv](https://docs.astral.sh/uv/) (instala Python 3.14 y
+las dependencias de `uv.lock` en `.venv`):
 
 ```powershell
 Set-Location C:\Projects\SafeFlightDesktop
-py -3.12 -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+uv sync
 $env:SAFEFLIGHT_CONFIG_DIR = Join-Path $PWD 'build\fleet-config'
 $env:SAFEFLIGHT_LOG_DIR = Join-Path $PWD 'build\fleet-logs'
 & .\.venv\Scripts\python.exe -B .\App_flet.py --fleet
@@ -39,9 +39,8 @@ Seleccionar un vehículo cambia los controles y la configuración editable, no l
 Desde WSL, en el worktree, preparar un entorno local si hace falta:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt pytest
-.venv/bin/python scripts/fleet_synthetic.py
+uv sync
+uv run python scripts/fleet_synthetic.py
 ```
 
 En otro terminal Windows o WSL:
@@ -57,17 +56,17 @@ Conectar cada dron desde su selección. Deben verse dos marcadores, dos vídeos 
 Para automatizar las pruebas de lógica y sockets:
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m pytest tests/fleet tests/desktop -q
+uv run pytest tests/fleet tests/desktop -q
 ```
 
 La prueba web real de controles/capturas necesita dependencias de desarrollo y ambos servicios de prueba encendidos:
 
 ```bash
-.venv/bin/python -m pip install flet-web==1.1.4 fastapi==0.135.1 playwright
-.venv/bin/python -m playwright install chromium
-.venv/bin/python scripts/fleet_ui.py --web --synthetic --config build/fleet-ui-config
+uv sync --group web --group web-tests
+uv run playwright install chromium
+uv run python scripts/fleet_ui.py --web --synthetic --config build/fleet-ui-config
 # En otro terminal:
-.venv/bin/python tests/gui/desktop_fleet_validation.py
+uv run python tests/gui/desktop_fleet_validation.py
 ```
 
 ## Demostración reproducible: dos ArduCopter SITL

@@ -28,7 +28,7 @@ flowchart LR
   O --> F
 ```
 
-Windows comprobado: CPython 3.12.1, Flet/flet-map/flet-charts/flet-desktop 0.82.0, DroneKit 2.9.2, pymavlink 2.4.49, PyAV 19.0.2, PyInstaller 6.22.3. Las versiones completas están en `requirements-windows-py312.lock.txt`. La aplicación y sus entornos no se confunden con los clones usados para compilar.
+Entorno actual: Python 3.14, Flet 1.1.4 (con flet-video), DroneKit 2.9.2, pymavlink 2.4.50 y PyInstaller 6.22.3, instalados con uv; las versiones completas están en `uv.lock`. Comprobado en macOS; la última validación en Windows fue con CPython 3.12.1, Flet 0.82.0, pymavlink 2.4.49 y PyAV 19.0.2. La aplicación y sus entornos no se confunden con los clones usados para compilar.
 
 ## Modos y estructura
 

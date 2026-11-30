@@ -2,24 +2,29 @@
 
 ## Requisitos
 
-* Python 3.12 (mínimo 3.11).
-* Windows 10/11, macOS 11+ o Linux x64 con GTK 3 (Ubuntu 22.04+).
-* Linux: `sudo apt install libgl1 libgles2 libegl1 libglib2.0-0 libgtk-3-0 libmpv2 libsecret-1-0 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0` (cliente Flet y OpenCV).
+* [uv](https://docs.astral.sh/uv/getting-started/installation/). Instala Python 3.14
+  (`.python-version`) y las versiones exactas de `uv.lock`; no hace falta instalar Python aparte.
+* Windows 10/11, macOS 14+ o Linux x64 con GTK 3 (Ubuntu 22.04+).
+* Linux: `sudo apt install libgl1 libgles2 libegl1 libglib2.0-0 libgtk-3-0 libmpv2 libsecret-1-0 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0` (cliente Flet y su reproductor de vídeo).
 
 ## Entorno
 
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
-python -m pip install -r requirements.txt -r requirements-build.txt
+uv sync                          # .venv con la app y los grupos dev (pytest) y build (PyInstaller)
+uv sync --group web              # además flet-web, para el modo web sin Docker
 ```
+
+`pyproject.toml` declara las dependencias de la app y los grupos (`dev`, `build`,
+`web`, `web-tests`, `gui-windows`, `camera`); `uv.lock` fija todas las versiones
+para Windows, macOS y Linux. Para cambiar una versión: editar `pyproject.toml`,
+`uv lock` y `uv sync`, y subir `pyproject.toml` y `uv.lock` juntos.
 
 ## Ejecutar desde código
 
 ```bash
-python App_flet.py               # interfaz individual
-python App_flet.py --fleet       # flota SITL, sin conexión/autorización automática
-python App_flet.py --self-check  # verificación sin interfaz (JSON + código de salida)
+uv run python App_flet.py               # interfaz individual
+uv run python App_flet.py --fleet       # flota SITL, sin conexión/autorización automática
+uv run python App_flet.py --self-check  # verificación sin interfaz (JSON + código de salida)
 ```
 
 ## Modo web (Docker)
@@ -36,12 +41,12 @@ docker compose up -d --build     # http://localhost:8550
 * Puertos: 8550/tcp (web) y 14560/udp (MAVLink); el vídeo se pide por RTSP. `.env` opcional
   con `SIM_conn_str` / `REAL_conn_str`.
 * Los perfiles se guardan dentro del contenedor y se pierden al recrearlo.
-* `flet-web` solo se instala en la imagen; el paquete de escritorio no lo incluye.
+* La imagen instala con `uv sync --locked` la app y el grupo `web` (`flet-web`); el paquete de escritorio no lo incluye.
 
 ## Compilar
 
 ```bash
-python build.py                  # pruebas + paquete + smoke test + informe
+uv run python build.py           # pruebas + paquete + smoke test + informe
 ```
 
 El resumen final muestra la ruta del artefacto en `dist/artifacts/` y si el paquete
@@ -50,8 +55,8 @@ está `validated`.
 ## Pruebas
 
 ```bash
-python -m pytest                 # tests/desktop y tests/fleet
-python -m pytest -m "not integration"   # sin sockets locales
+uv run pytest                    # tests/desktop, tests/fleet y tests/camera
+uv run pytest -m "not integration"      # sin sockets locales
 ```
 
 | Fichero | Cubre |
@@ -66,7 +71,7 @@ python -m pytest -m "not integration"   # sin sockets locales
 ## Vídeo en la app real (macOS)
 
 ```bash
-.venv/bin/python -m pytest tests/ui_video          # ≈1 min; abre ventanas, no tocar
+uv run pytest tests/ui_video                       # ≈1 min; abre ventanas, no tocar
 ```
 
 Fuera del `pytest` normal porque necesita pantalla y Docker. Arranca el servidor RTSP
@@ -88,10 +93,10 @@ no pinta el vídeo ni crea reproductores.
 ## Validación de la interfaz (Windows)
 
 ```bash
-python -m pip install pywinauto==0.6.9          # solo para esta validación
+uv sync --group gui-windows                      # pywinauto, solo para esta validación
 docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d
-python build.py                                  # genera el ejecutable a validar
-python tests/gui/desktop_gui_validation.py       # ≈3 min; toma el foco del teclado
+uv run python build.py                           # genera el ejecutable a validar
+uv run python tests/gui/desktop_gui_validation.py   # ≈3 min; toma el foco del teclado
 ```
 
 Recorre 12 pasos sobre el ejecutable empaquetado (crear/duplicar/seleccionar perfiles,
