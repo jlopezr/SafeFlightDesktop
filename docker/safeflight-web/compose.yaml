@@ -1,0 +1,22 @@
+# SafeFlight in web mode (Flet web server). From the repository root:
+#   docker compose up -d --build        (root compose.yaml includes this file)
+# Paths are relative to this folder; the image is built from the repository root.
+services:
+  safeflight:
+    build:
+      context: ../..
+      dockerfile: docker/safeflight-web/Dockerfile
+    image: safeflight-web
+    container_name: safeflight-web
+    restart: unless-stopped
+    ports:
+      - "8550:8550"           # Web UI (open http://localhost:8550, one tab only)
+      - "14560:14560/udp"     # MAVLink in (SITL/drone); stop this to use the desktop app on 14560
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - path: ../../.env      # optional: SIM_CONN_STR / REAL_CONN_STR overrides
+        required: false
+    network_mode: bridge
+    volumes:
+      - ../../assets:/app/assets  # assets externos sin rebuild

@@ -6,7 +6,7 @@ client exposes its accessibility tree) and real keyboard input, using only
 local test sources:
 
   * scripts/mavlink/mavlink_test_sender.py  - synthetic ArduCopter telemetry (UDP)
-  * scripts/rtsp-test-server         - RTSP test server (Docker, port 18554)
+  * docker/rtsp-test-server         - RTSP test server (Docker, port 18554)
 
 No vehicle, Raspberry Pi or autopilot is contacted and no flight command is
 sent. The scenario uses an isolated configuration and log directory.

@@ -81,7 +81,7 @@ uv sync
 * **Telemetría MAVLink sintética** (ArduCopter simulado, nunca ejecuta comandos):
   `uv run python scripts/mavlink/mavlink_test_sender.py --target 127.0.0.1:14560`
 * **Vídeo RTSP**, una de estas opciones:
-  * Docker Desktop: `docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d`
+  * Docker Desktop: `docker compose -f docker/rtsp-test-server/compose.yaml up -d`
     → `rtsp://127.0.0.1:18554/test`
   * Homebrew: `brew install mediamtx ffmpeg`, ejecutar `mediamtx` y, en otra terminal,
     `ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=30 -c:v libx264 -preset ultrafast -tune zerolatency -f rtsp rtsp://127.0.0.1:8554/test`

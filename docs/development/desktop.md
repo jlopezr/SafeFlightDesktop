@@ -34,7 +34,7 @@ En inglés: `SAFEFLIGHT_LANG=en uv run safeflight` (ver [Idiomas](#idiomas-espa�
 La misma `src/safeflight/app.py` servida al navegador (Flet web), sin vista de flota:
 
 ```bash
-docker compose up -d --build     # http://localhost:8550
+docker compose up -d --build     # http://localhost:8550 (compose.yaml de la raíz → docker/safeflight-web/)
 ```
 
 * **Una sola pestaña.** El enlace MAVLink y el vídeo son globales del proceso: la primera
@@ -127,7 +127,7 @@ no pinta el vídeo ni crea reproductores.
 
 ```bash
 uv sync --group gui-windows                      # pywinauto, solo para esta validación
-docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d
+docker compose -f docker/rtsp-test-server/compose.yaml up -d
 uv run python build.py                           # genera el ejecutable a validar
 uv run python tests/gui/desktop_gui_validation.py   # ≈3 min; toma el foco del teclado
 ```
@@ -143,7 +143,7 @@ y deja `build/gui-evidence/report.json` con capturas. Método: [ADR-0009](../adr
 | `scripts/mavlink/mavlink_test_sender.py --target 127.0.0.1:14560` | Telemetría ArduCopter sintética hacia el perfil SITL |
 | `scripts/mavlink/mavlink_test_sender.py --serve 14551` | Modo servidor para clientes `udp_connect` |
 | `scripts/mavlink/mavlink_test_sender.py --drop-after 10 --drop-for 8` | Escenario de pérdida de enlace |
-| `docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d` | Servidor RTSP en `rtsp://127.0.0.1:18554/test` |
+| `docker compose -f docker/rtsp-test-server/compose.yaml up -d` | Servidor RTSP en `rtsp://127.0.0.1:18554/test` |
 | `scripts/mavlink/generate_mavlink_vectors.py` | Regenerar los vectores del contrato |
 
 El generador de telemetría nunca ejecuta comandos: descarta lo que recibe y solo

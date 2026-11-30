@@ -41,7 +41,7 @@ RTSP_TRANSPORTS = ("tcp", "udp")
 # Historical default used by SafeFlight up to v0.2 (SITL and 5G).
 LEGACY_MAVLINK_PORT = 14560
 LEGACY_RTSP_URL = "rtsp://192.168.144.30:8554/raspicam"
-# scripts/rtsp-test-server (MediaMTX test pattern), used by the SITL profile.
+# docker/rtsp-test-server (MediaMTX test pattern), used by the SITL profile.
 TEST_RTSP_URL = "rtsp://127.0.0.1:18554/test"
 
 _PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,47}$")
@@ -378,7 +378,7 @@ def default_profiles() -> list[ConnectionProfile]:
             builtin=True,
             notes=(
                 t(
-                    "ArduPilot SITL o el generador de pruebas scripts/mavlink/mavlink_test_sender.py enviando a UDP 14560. Vídeo: servidor RTSP de pruebas (scripts/rtsp-test-server)."
+                    "ArduPilot SITL o el generador de pruebas scripts/mavlink/mavlink_test_sender.py enviando a UDP 14560. Vídeo: servidor RTSP de pruebas (docker/rtsp-test-server)."
                 )
             ),
             mavlink=MavlinkEndpoint(

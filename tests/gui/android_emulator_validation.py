@@ -4,7 +4,7 @@
 Drives the debug APK through `adb` and `uiautomator` and uses local test
 sources only: the synthetic MAVLink generator in server mode (UDP 14551,
 reached from the emulator as 10.0.2.2) and the RTSP test server
-(scripts/rtsp-test-server, rtsp://10.0.2.2:18554/test). No vehicle is
+(docker/rtsp-test-server, rtsp://10.0.2.2:18554/test). No vehicle is
 contacted and flight commands remain disabled in the app.
 
     python tests/gui/android_emulator_validation.py [--serial emulator-5554] [--apk path]

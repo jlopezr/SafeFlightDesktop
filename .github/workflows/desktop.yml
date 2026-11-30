@@ -21,6 +21,7 @@ on:
       - "tests/camera/**"
       - "shared/**"
       - "scripts/**"
+      - "docker/rtsp-test-server/**"
       - ".github/workflows/desktop.yml"
   pull_request:
     paths:
@@ -37,6 +38,7 @@ on:
       - "tests/camera/**"
       - "shared/**"
       - "scripts/**"
+      - "docker/rtsp-test-server/**"
       - ".github/workflows/desktop.yml"
   workflow_dispatch:
   workflow_call:
@@ -83,7 +85,7 @@ jobs:
 
       - name: RTSP test server (Linux only, enables the RTSP receiver test)
         if: runner.os == 'Linux'
-        run: docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d
+        run: docker compose -f docker/rtsp-test-server/compose.yaml up -d
 
       - name: Install dependencies
         run: uv sync --locked

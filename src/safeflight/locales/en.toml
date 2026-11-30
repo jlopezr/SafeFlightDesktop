@@ -56,7 +56,7 @@
 "Archivo de estado del supervisor TFG" = "TFG supervisor status file"
 "ArduCopter: la misión no empieza con TAKEOFF; en tierra no despegará en AUTO." = "ArduCopter: the mission does not start with TAKEOFF; on the ground it will not take off in AUTO."
 "ArduCopter: la misión no termina con RTL ni LAND; quedará en vuelo al acabar." = "ArduCopter: the mission does not end with RTL or LAND; it will stay airborne when it finishes."
-"ArduPilot SITL o el generador de pruebas scripts/mavlink/mavlink_test_sender.py enviando a UDP 14560. Vídeo: servidor RTSP de pruebas (scripts/rtsp-test-server)." = "ArduPilot SITL or the test generator scripts/mavlink/mavlink_test_sender.py sending to UDP 14560. Video: RTSP test server (scripts/rtsp-test-server)."
+"ArduPilot SITL o el generador de pruebas scripts/mavlink/mavlink_test_sender.py enviando a UDP 14560. Vídeo: servidor RTSP de pruebas (docker/rtsp-test-server)." = "ArduPilot SITL or the test generator scripts/mavlink/mavlink_test_sender.py sending to UDP 14560. Video: RTSP test server (docker/rtsp-test-server)."
 "Armado externo inválido" = "Invalid external armed state"
 "Asignar trayectoria" = "Assign trajectory"
 "Autopiloto del resultado no soportado: {get!r} (se espera ArduPilot)." = "Unsupported autopilot in the result: {get!r} (ArduPilot expected)."

@@ -99,9 +99,11 @@ SafeFlightDesktop/
 │   ├── config/                          perfiles, rutas, logs, sesión
 │   └── ui/                              flota, vídeo nativo, editor de perfiles
 ├── scripts/                             herramientas por área: sitl/, mavlink/, camera/, mission/,
-│                                        evidence/, rtsp-test-server/ y fleet_ui.py
+│                                        evidence/ y fleet_ui.py
+├── docker/                              un contenedor por carpeta: safeflight-web/ (modo web, una sola pestaña),
+│                                        rtsp-test-server/ (vídeo de prueba), sitl/ (ArduCopter SITL)
+├── compose.yaml                         `docker compose up` en la raíz: incluye docker/safeflight-web
 ├── assets/                              iconos
-├── Dockerfile, docker-compose.yml       modo web (una sola pestaña) en contenedor
 ├── android/                             SafeFlight Android (proyecto Gradle independiente)
 ├── shared/                              contratos: esquemas, protocolo, vectores, ejemplos
 ├── packaging/desktop/                   especificación y lanzador de PyInstaller

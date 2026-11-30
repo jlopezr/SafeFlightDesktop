@@ -103,7 +103,7 @@
       "name": "SITL / SIMULACIÓN",
       "kind": "sitl",
       "builtin": true,
-      "notes": "ArduPilot SITL o el generador de pruebas scripts/mavlink/mavlink_test_sender.py enviando a UDP 14560. Vídeo: servidor RTSP de pruebas (scripts/rtsp-test-server).",
+      "notes": "ArduPilot SITL o el generador de pruebas scripts/mavlink/mavlink_test_sender.py enviando a UDP 14560. Vídeo: servidor RTSP de pruebas (docker/rtsp-test-server).",
       "mavlink": {
         "transport": "udp_listen",
         "local_host": "0.0.0.0",

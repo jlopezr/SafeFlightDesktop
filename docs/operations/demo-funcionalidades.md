@@ -11,7 +11,7 @@ Lista de funcionalidades con una demostración para cada una. Requisitos de cada
 
 ```bash
 uv sync
-docker compose -f scripts/rtsp-test-server/docker-compose.yml up -d   # vídeo de prueba en rtsp://127.0.0.1:18554/test
+docker compose -f docker/rtsp-test-server/compose.yaml up -d   # vídeo de prueba en rtsp://127.0.0.1:18554/test
 ```
 
 ## 1. Vista individual (`uv run safeflight`)
