@@ -31,12 +31,8 @@ import traceback
 from pathlib import Path
 from types import SimpleNamespace
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import flet as ft  # noqa: E402
-import screen  # noqa: E402
+import flet as ft
+import screen
 
 RTSP_URL = os.environ.get("UI_VIDEO_RTSP_URL", "rtsp://127.0.0.1:18554/test")
 CONTAINER = os.environ.get("UI_VIDEO_RTSP_CONTAINER", "safeflight-rtsp-test")

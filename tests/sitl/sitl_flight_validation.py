@@ -25,24 +25,17 @@ Report: build/sitl-evidence/report.json
 from __future__ import annotations
 
 import argparse
-import collections
-import collections.abc
 import json
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-if not hasattr(collections, "MutableMapping"):
-    collections.MutableMapping = collections.abc.MutableMapping
+# VehicleMode through drone_manager: the safeflight package patches DroneKit first.
+from safeflight.link.drone_manager import DroneManager, VehicleMode
+from safeflight.safety import command_guard as cg
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
-from dronekit import VehicleMode  # noqa: E402
-
-from safeflight.link.drone_manager import DroneManager  # noqa: E402
-from safeflight.safety import command_guard as cg  # noqa: E402
 
 OUT = ROOT / "build" / "sitl-evidence"
 steps = []

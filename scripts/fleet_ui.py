@@ -6,11 +6,14 @@ or authorise. --config isolates test settings from normal user settings.
 
 import argparse
 import os
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+import flet as ft
+
+from safeflight.fleet.fleet import Fleet, VehicleConfig
+from safeflight.link.isolated_connection import Endpoint
+from safeflight.ui.fleet_app import FleetApp
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--web", action="store_true")
 parser.add_argument("--synthetic", action="store_true")
@@ -20,11 +23,6 @@ args = parser.parse_args()
 if args.config:
     os.environ["SAFEFLIGHT_CONFIG_DIR"] = str(args.config.resolve())
     os.environ["SAFEFLIGHT_LOG_DIR"] = str(args.config.resolve() / "logs")
-import flet as ft  # noqa: E402
-
-from safeflight.fleet.fleet import Fleet, VehicleConfig  # noqa: E402
-from safeflight.link.isolated_connection import Endpoint  # noqa: E402
-from safeflight.ui.fleet_app import FleetApp  # noqa: E402
 
 fleet = None
 if args.synthetic:

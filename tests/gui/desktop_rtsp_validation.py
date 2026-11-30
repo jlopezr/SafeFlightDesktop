@@ -30,13 +30,10 @@ import sys
 import time
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-import desktop_gui_validation as g  # noqa: E402
-from desktop_gui_validation import Step  # noqa: E402
+import desktop_gui_validation as g
+from desktop_gui_validation import Step
 
-sys.path.insert(0, str(g.ROOT))
-from safeflight.config.connection_profiles import ProfileStore  # noqa: E402
+from safeflight.config.connection_profiles import ProfileStore
 
 PROFILE_ID = "raspberry-lab"
 MAVLINK_PORT = 14560

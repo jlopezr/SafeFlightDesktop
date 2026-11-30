@@ -32,13 +32,10 @@ import sys
 import time
 from pathlib import Path
 
+import desktop_gui_validation as g
+import desktop_map_validation as mv
+from desktop_gui_validation import Step
 from pywinauto import Desktop, mouse
-
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-import desktop_gui_validation as g  # noqa: E402
-import desktop_map_validation as mv  # noqa: E402
-from desktop_gui_validation import Step  # noqa: E402
 
 FIXTURES = g.ROOT / "tests" / "desktop" / "fixtures" / "missions"
 SITL = g.ROOT / "tests" / "desktop" / "fixtures" / "sitl"

@@ -37,6 +37,7 @@ from PIL import ImageGrab
 from pywinauto import Desktop, keyboard
 
 ROOT = Path(__file__).resolve().parents[2]
+# Run as a plain script (python tests/gui/...): the MAVLink simulator lives in scripts/.
 sys.path.insert(0, str(ROOT / "scripts" / "mavlink"))
 
 from mavlink_test_sender import TelemetrySimulator  # noqa: E402

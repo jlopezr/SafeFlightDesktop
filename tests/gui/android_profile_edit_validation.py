@@ -20,11 +20,8 @@ import html
 import json
 import sys
 import time
-from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-import android_emulator_validation as a  # noqa: E402
+import android_emulator_validation as a
 
 
 def preseed_without_video(dev):

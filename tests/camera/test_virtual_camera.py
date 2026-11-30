@@ -19,10 +19,7 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
-from safeflight.camera.virtual_camera import (  # noqa: E402
+from safeflight.camera.virtual_camera import (
     CameraBinding,
     CaptureError,
     MapSource,
@@ -34,6 +31,8 @@ from safeflight.camera.virtual_camera import (  # noqa: E402
     load_pinned_replay,
     sha256,
 )
+
+ROOT = Path(__file__).resolve().parents[2]
 
 NOW = datetime(2026, 11, 29, 12, tzinfo=UTC)
 BINDINGS = {"drone_01": CameraBinding(1, "link-one"), "drone_02": CameraBinding(2, "link-two")}

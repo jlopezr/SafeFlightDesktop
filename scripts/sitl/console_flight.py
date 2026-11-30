@@ -27,15 +27,9 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Iterable
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-
-from safeflight.link.drone_manager import DroneManager  # noqa: E402
-from safeflight.safety import command_guard as cg  # noqa: E402
+from safeflight.link.drone_manager import DroneManager
+from safeflight.safety import command_guard as cg
 
 # Same checklist as the SITL variant of the app's authorisation dialog (src/safeflight/app.py).
 SITL_CHECKLIST = (

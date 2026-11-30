@@ -25,13 +25,11 @@ import json
 import sys
 from pathlib import Path
 
+from safeflight.mission import mission_plan as mp
+from safeflight.mission import sitl_result as sr
+from safeflight.safety import sitl_trust as st
+
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
-
-from safeflight.mission import mission_plan as mp  # noqa: E402
-from safeflight.mission import sitl_result as sr  # noqa: E402
-from safeflight.safety import sitl_trust as st  # noqa: E402
 
 VECTOR = ROOT / "shared" / "examples" / "sitl-receipt.test-vector.json"
 

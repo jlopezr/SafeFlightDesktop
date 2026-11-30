@@ -25,10 +25,8 @@ import sys
 import time
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-import desktop_gui_validation as g  # noqa: E402
-from desktop_gui_validation import Step  # noqa: E402
+import desktop_gui_validation as g
+from desktop_gui_validation import Step
 
 MAVLINK_PORT = 14572
 WORK = g.ROOT / "build" / "gui-map-test"
