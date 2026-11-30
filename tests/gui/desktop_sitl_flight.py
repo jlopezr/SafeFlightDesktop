@@ -35,7 +35,12 @@ from pywinauto import Desktop, keyboard
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from safeflight.config.connection_profiles import ConnectionProfile, MavlinkEndpoint, ProfileStore, VideoSource  # noqa: E402
+from safeflight.config.connection_profiles import (
+    ConnectionProfile,
+    MavlinkEndpoint,
+    ProfileStore,
+    VideoSource,
+)  # noqa: E402
 
 TITLE = "SafeFlight Desktop"
 OUT = ROOT / "build" / "gui-sitl-evidence"
@@ -58,9 +63,19 @@ def done(entry, ok, detail):
 
 class App:
     def __init__(self, exe: Path):
-        env = {**os.environ, "SAFEFLIGHT_CONFIG_DIR": str(WORK / "config"), "SAFEFLIGHT_LOG_DIR": str(WORK / "logs")}
-        self.proc = subprocess.Popen([str(exe)], cwd=exe.parent, env=env, stdout=subprocess.DEVNULL,
-                                     stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+        env = {
+            **os.environ,
+            "SAFEFLIGHT_CONFIG_DIR": str(WORK / "config"),
+            "SAFEFLIGHT_LOG_DIR": str(WORK / "logs"),
+        }
+        self.proc = subprocess.Popen(
+            [str(exe)],
+            cwd=exe.parent,
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
         deadline = time.monotonic() + 60
         self.win = None
         while time.monotonic() < deadline and self.win is None:
@@ -92,7 +107,7 @@ class App:
                     t = e.window_text()
                 except Exception:
                     continue
-                if (t.startswith(name) if prefix else t == name):
+                if t.startswith(name) if prefix else t == name:
                     return e
             time.sleep(0.4)
         raise LookupError(name)
@@ -170,10 +185,17 @@ def main() -> int:
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
     store = ProfileStore(config_dir=WORK / "config", environ={}).load()
-    store.upsert(ConnectionProfile(id="sitl-tcp", name="SITL TCP 5760", kind="sitl",
-                                   mavlink=MavlinkEndpoint(transport="tcp_client", remote_host="127.0.0.1",
-                                                           remote_port=5760),
-                                   video=VideoSource(mode="none")))
+    store.upsert(
+        ConnectionProfile(
+            id="sitl-tcp",
+            name="SITL TCP 5760",
+            kind="sitl",
+            mavlink=MavlinkEndpoint(
+                transport="tcp_client", remote_host="127.0.0.1", remote_port=5760
+            ),
+            video=VideoSource(mode="none"),
+        )
+    )
     store.select("sitl-tcp")
     store.save()
     app = App(exe)
@@ -185,12 +207,14 @@ def main() -> int:
         ok = app.wait_text(lambda t: t.startswith("MAVLink: OK"), 90)
         done(e, bool(ok), ok or "sin heartbeat")
 
-        e = step("F-02", "Solo monitorización: pulsar TAKEOFF, LAND y RTL no tiene efecto en el vehículo")
+        e = step(
+            "F-02", "Solo monitorización: pulsar TAKEOFF, LAND y RTL no tiene efecto en el vehículo"
+        )
         status = app.wait_text(lambda t: t.startswith("SOLO MONITORIZACIÓN"), 10)
         mode_before = app.wait_text(lambda t: t.startswith("MODE: ") and "ARMED" in t, 5)
         for name in ("TAKEOFF", "LAND", "RTL"):
             try:
-                app.find(name, "Button").invoke()   # disabled in the UI; tried anyway
+                app.find(name, "Button").invoke()  # disabled in the UI; tried anyway
             except Exception:
                 pass
             time.sleep(1)
@@ -198,13 +222,21 @@ def main() -> int:
         is_armed, after = armed(app)
         app.shot("F-02-monitorizacion.png", e)
         unchanged = (after or "").split()[1:2] == (mode_before or "").split()[1:2]
-        done(e, bool(status) and is_armed is False and unchanged,
-             f"'{status}'; antes {mode_before!r}; después {after!r}")
+        done(
+            e,
+            bool(status) and is_armed is False and unchanged,
+            f"'{status}'; antes {mode_before!r}; después {after!r}",
+        )
 
         e = step("F-03", "Diálogo de autorización: SYSID incorrecto rechazado; correcto aceptado")
         app.invoke("Autorizar control…")
-        checklist = ("Piloto con mando RC", "Zona despejada", "Comprobaciones pre-arm",
-                     "Failsafes del autopiloto", "Autorizo esta sesión")
+        checklist = (
+            "Piloto con mando RC",
+            "Zona despejada",
+            "Comprobaciones pre-arm",
+            "Failsafes del autopiloto",
+            "Autorizo esta sesión",
+        )
         for label in checklist:
             app.find(label, "CheckBox", prefix=True).toggle()
         app.type_into("Escribe el SYSID del vehículo", "7")
@@ -245,16 +277,19 @@ def main() -> int:
         app.invoke("Revocar")
         status = app.wait_text(lambda t: t.startswith("SOLO MONITORIZACIÓN"), 10)
         try:
-            app.find("TAKEOFF", "Button").invoke()   # disabled in the UI; tried anyway
+            app.find("TAKEOFF", "Button").invoke()  # disabled in the UI; tried anyway
         except Exception:
             pass
         time.sleep(8)
         is_armed, after = armed(app)
-        done(e, bool(status) and is_armed is False,
-             f"'{status}'; tras pulsar TAKEOFF: {after!r}")
+        done(e, bool(status) and is_armed is False, f"'{status}'; tras pulsar TAKEOFF: {after!r}")
 
         e = step("F-07", "Cerrar la ventana")
-        [b for b in app.els("Button") if b.window_text() == "Cerrar" and b.rectangle().top < app.win.rectangle().top + 60][0].invoke()
+        [
+            b
+            for b in app.els("Button")
+            if b.window_text() == "Cerrar" and b.rectangle().top < app.win.rectangle().top + 60
+        ][0].invoke()
         try:
             app.proc.wait(timeout=30)
             done(e, True, f"código de salida {app.proc.returncode}")
@@ -267,10 +302,25 @@ def main() -> int:
         if app.proc.poll() is None:
             subprocess.run(["taskkill", "/PID", str(app.proc.pid), "/T", "/F"], capture_output=True)
     logs = sorted((WORK / "logs").glob("*.log"))
-    audit = [l for p in logs for l in p.read_text(encoding="utf-8", errors="replace").splitlines() if "[CMD]" in l]
-    (OUT / "report.json").write_text(json.dumps({"date": time.strftime("%Y-%m-%d %H:%M:%S"), "exe": exe.name,
-                                                 "steps": steps, "command_audit": audit},
-                                                indent=2, ensure_ascii=False), encoding="utf-8")
+    audit = [
+        l
+        for p in logs
+        for l in p.read_text(encoding="utf-8", errors="replace").splitlines()
+        if "[CMD]" in l
+    ]
+    (OUT / "report.json").write_text(
+        json.dumps(
+            {
+                "date": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "exe": exe.name,
+                "steps": steps,
+                "command_audit": audit,
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
     passed = sum(s["result"] == "PASS" for s in steps)
     print(f"\n{passed}/{len(steps)} steps passed. Report: {OUT / 'report.json'}")
     return 0 if passed == len(steps) else 1

@@ -48,6 +48,7 @@ def run(tmp_path, key):
         receipt = st.make_receipt(with_key or key, document["run_id"], data)
         (d / st.RECEIPT_FILE).write_text(json.dumps(receipt), encoding="utf-8")
         return d / "result.json"
+
     sign()
     return d, sign, doc
 
@@ -97,18 +98,21 @@ def test_forged_key_id_with_wrong_key_still_fails_hmac(run, copter, key):
     d, sign, doc = run
     other = os.urandom(32)
     r = st.make_receipt(other, doc["run_id"], (d / "result.json").read_bytes())
-    r["key_id"] = st.key_id(key)                 # pretend it was made with the trusted key
+    r["key_id"] = st.key_id(key)  # pretend it was made with the trusted key
     write_receipt(d, r)
     a = check(d / "result.json", copter, key)
     assert not a.provenance_verified and "HMAC no válido" in a.provenance_note
 
 
 # 3. result.json modified after the receipt --------------------------------------------------------
-@pytest.mark.parametrize("edit", [
-    lambda b: b.replace(b'"pass"', b'"fail"', 1),
-    lambda b: b + b" ",                          # one trailing byte
-    lambda b: b.replace(b"\n", b"\r\n"),          # line endings
-])
+@pytest.mark.parametrize(
+    "edit",
+    [
+        lambda b: b.replace(b'"pass"', b'"fail"', 1),
+        lambda b: b + b" ",  # one trailing byte
+        lambda b: b.replace(b"\n", b"\r\n"),  # line endings
+    ],
+)
 def test_modified_result_is_not_verified(run, copter, key, edit):
     d, sign, doc = run
     (d / "result.json").write_bytes(edit((d / "result.json").read_bytes()))
@@ -130,16 +134,19 @@ def test_resigning_requires_the_key(run, copter, key):
 
 
 # 4. tampered receipt -----------------------------------------------------------------------------------
-@pytest.mark.parametrize("tamper,reason", [
-    (lambda r: r.update(hmac_sha256="0" * 64), "HMAC no válido"),
-    (lambda r: r.update(hmac_sha256=r["hmac_sha256"].upper()), "mal formado"),
-    (lambda r: r.update(schema_version=2), "no soportado"),
-    (lambda r: r.update(algorithm="HMAC-SHA1"), "no soportado"),
-    (lambda r: r.update(extra="x"), "mal formado"),
-    (lambda r: r.pop("key_id"), "mal formado"),
-    (lambda r: r.update(result_sha256="f" * 64), "no coincide"),
-    (lambda r: r.update(key_id="nothex"), "mal formado"),
-])
+@pytest.mark.parametrize(
+    "tamper,reason",
+    [
+        (lambda r: r.update(hmac_sha256="0" * 64), "HMAC no válido"),
+        (lambda r: r.update(hmac_sha256=r["hmac_sha256"].upper()), "mal formado"),
+        (lambda r: r.update(schema_version=2), "no soportado"),
+        (lambda r: r.update(algorithm="HMAC-SHA1"), "no soportado"),
+        (lambda r: r.update(extra="x"), "mal formado"),
+        (lambda r: r.pop("key_id"), "mal formado"),
+        (lambda r: r.update(result_sha256="f" * 64), "no coincide"),
+        (lambda r: r.update(key_id="nothex"), "mal formado"),
+    ],
+)
 def test_tampered_receipt_is_not_verified(run, copter, key, tamper, reason):
     d, sign, doc = run
     r = receipt_of(d)
@@ -161,8 +168,8 @@ def test_receipt_of_another_run_is_not_verified(run, copter, key):
     d, sign, doc = run
     receipt_run_0001 = receipt_of(d)
     doc["run_id"] = "run-0002"
-    sign()                                        # new result and receipt for run-0002
-    write_receipt(d, receipt_run_0001)            # ... but the receipt of run-0001 next to it
+    sign()  # new result and receipt for run-0002
+    write_receipt(d, receipt_run_0001)  # ... but the receipt of run-0001 next to it
     a = check(d / "result.json", copter, key)
     assert not a.provenance_verified and "otra ejecución" in a.provenance_note
 
@@ -186,11 +193,15 @@ def test_modified_evidence_rejects_even_with_valid_receipt(run, copter, key):
 def test_synthetic_result_with_valid_receipt_never_validates(copter):
     """The shipped synthetic fixture carries a receipt made with the public test key."""
     d = FIXTURES / "sitl" / "arducopter_pass"
-    ok, _ = st.verify_receipt(st.TEST_VECTOR_KEY, (d / st.RECEIPT_FILE).read_bytes(),
-                              "synthetic-arducopter_pass", (d / "result.json").read_bytes())
-    assert ok                                     # the receipt itself is authentic...
+    ok, _ = st.verify_receipt(
+        st.TEST_VECTOR_KEY,
+        (d / st.RECEIPT_FILE).read_bytes(),
+        "synthetic-arducopter_pass",
+        (d / "result.json").read_bytes(),
+    )
+    assert ok  # the receipt itself is authentic...
     a = check(d / "result.json", copter, st.TEST_VECTOR_KEY)
-    assert a.outcome == sr.SYNTHETIC_PASS         # ...but synthetic never validates
+    assert a.outcome == sr.SYNTHETIC_PASS  # ...but synthetic never validates
     assert sr.mission_status(copter, a) == mp.PENDING
 
 
@@ -212,7 +223,9 @@ def test_without_receipt_the_result_stays_unverified(run, copter, key):
 
 def test_web_mode_cannot_verify(run, copter, key):
     d, sign, doc = run
-    a = sr.assess((d / "result.json").read_bytes(), copter, None, "result.json", st.make_verifier(key))
+    a = sr.assess(
+        (d / "result.json").read_bytes(), copter, None, "result.json", st.make_verifier(key)
+    )
     assert not a.provenance_verified
 
 
@@ -250,7 +263,9 @@ def test_public_test_vector_key_cannot_be_configured(tmp_path):
 
 def test_key_material_never_appears_in_notes(run, copter, key, tmp_path):
     d, sign, doc = run
-    notes = [check(d / "result.json", copter, k).provenance_note for k in (key, os.urandom(32), None)]
+    notes = [
+        check(d / "result.json", copter, k).provenance_note for k in (key, os.urandom(32), None)
+    ]
     path = tmp_path / "k.key"
     path.write_text(key.hex(), encoding="ascii")
     notes.append(st.load_key(path)[1])
@@ -276,7 +291,12 @@ def test_published_vector_is_reproduced():
     assert __import__("hashlib").sha256(result).hexdigest() == v["result_sha256"]
     assert st.message(v["run_id"], v["result_sha256"]).hex() == v["message_hex"]
     assert st.message(v["run_id"], v["result_sha256"]) == (
-        b"safeflight.sitl-receipt/1\n" + v["run_id"].encode() + b"\n" + v["result_sha256"].encode() + b"\n")
+        b"safeflight.sitl-receipt/1\n"
+        + v["run_id"].encode()
+        + b"\n"
+        + v["result_sha256"].encode()
+        + b"\n"
+    )
     assert st.sign(k, v["run_id"], v["result_sha256"]) == v["hmac_sha256"]
     assert st.key_id(k) == v["key_id"]
     assert st.make_receipt(k, v["run_id"], result) == v["receipt"]

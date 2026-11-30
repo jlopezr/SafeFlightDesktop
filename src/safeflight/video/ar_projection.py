@@ -38,8 +38,8 @@ from safeflight.config.app_paths import user_config_dir
 
 FILE_NAME = "ar_camera.json"
 EARTH_RADIUS_M = 6371000.0
-MIN_FORWARD_M = 0.5     # points closer than this along the camera axis are not drawn
-MIN_GROUND_M = 2.0      # HOME/waypoint under the vehicle: no meaningful projection
+MIN_FORWARD_M = 0.5  # points closer than this along the camera axis are not drawn
+MIN_GROUND_M = 2.0  # HOME/waypoint under the vehicle: no meaningful projection
 ATTITUDE_TOLERANCE_DEG = 5.0  # roll that a frame-fixed camera model does not account for
 
 
@@ -62,8 +62,10 @@ class CameraModel:
     def describe(self) -> str:
         state = "calibrada" if self.calibrated else "SIN CALIBRAR"
         mount = "con gimbal estabilizado" if self.stabilized else "fija al dron"
-        return (f"Cámara {state}, {mount}: FOV {self.hfov_deg:.0f}×{self.vfov_deg:.0f}°, "
-                f"inclinación {self.mount_pitch_deg:+.0f}° ({self.name})")
+        return (
+            f"Cámara {state}, {mount}: FOV {self.hfov_deg:.0f}×{self.vfov_deg:.0f}°, "
+            f"inclinación {self.mount_pitch_deg:+.0f}° ({self.name})"
+        )
 
 
 DEFAULT_CAMERA = CameraModel()
@@ -93,9 +95,9 @@ def load_camera(config_dir=None) -> tuple:
 class Projection:
     x: int
     y: int
-    distance_m: float        # 3D distance
-    ground_m: float          # horizontal distance
-    depression_deg: float    # angle below the horizon as seen from the camera (>0 = below)
+    distance_m: float  # 3D distance
+    ground_m: float  # horizontal distance
+    depression_deg: float  # angle below the horizon as seen from the camera (>0 = below)
     approximate: bool
     reason: Optional[str] = None  # why it is approximate
 
@@ -124,15 +126,32 @@ def accuracy(camera: CameraModel, attitude) -> Optional[str]:
     return None
 
 
-def project(vehicle_lat, vehicle_lon, vehicle_alt, heading_deg, target_lat, target_lon, target_alt,
-            width, height, camera: CameraModel = DEFAULT_CAMERA, attitude=None) -> Optional[Projection]:
+def project(
+    vehicle_lat,
+    vehicle_lon,
+    vehicle_alt,
+    heading_deg,
+    target_lat,
+    target_lon,
+    target_alt,
+    width,
+    height,
+    camera: CameraModel = DEFAULT_CAMERA,
+    attitude=None,
+) -> Optional[Projection]:
     """Pixel position of the target, or None when it is behind the camera or out of frame.
 
     With a frame-fixed camera and known attitude, the vehicle pitch is added to the mount pitch.
     """
-    if None in (vehicle_lat, vehicle_lon, heading_deg, target_lat, target_lon) or width <= 0 or height <= 0:
+    if (
+        None in (vehicle_lat, vehicle_lon, heading_deg, target_lat, target_lon)
+        or width <= 0
+        or height <= 0
+    ):
         return None
-    east, north, up = enu_offset(vehicle_lat, vehicle_lon, vehicle_alt, target_lat, target_lon, target_alt)
+    east, north, up = enu_offset(
+        vehicle_lat, vehicle_lon, vehicle_alt, target_lat, target_lon, target_alt
+    )
     ground = math.hypot(east, north)
     if ground < MIN_GROUND_M:
         return None
@@ -159,7 +178,7 @@ def project(vehicle_lat, vehicle_lon, vehicle_alt, heading_deg, target_lat, targ
     return Projection(
         x=int(round(x)),
         y=int(round(y)),
-        distance_m=math.sqrt(ground ** 2 + up ** 2),
+        distance_m=math.sqrt(ground**2 + up**2),
         ground_m=ground,
         depression_deg=math.degrees(math.atan2(-up, ground)),
         approximate=reason is not None,
@@ -167,7 +186,9 @@ def project(vehicle_lat, vehicle_lon, vehicle_alt, heading_deg, target_lat, targ
     )
 
 
-def marker_radii(projection: Projection, base_scale: float, min_r: int, max_r: int, min_ry: int) -> tuple:
+def marker_radii(
+    projection: Projection, base_scale: float, min_r: int, max_r: int, min_ry: int
+) -> tuple:
     """Ellipse radii of a ground marker: size by distance, flattened by the viewing angle."""
     rx = int(max(min_r, min(max_r, base_scale / max(1.0, projection.distance_m))))
     ry = max(min_ry, int(rx * abs(math.sin(math.radians(projection.depression_deg)))))
@@ -175,4 +196,8 @@ def marker_radii(projection: Projection, base_scale: float, min_r: int, max_r: i
 
 
 def distance_label(projection: Projection) -> str:
-    return f"~{projection.distance_m:.0f} m" if projection.approximate else f"{projection.distance_m:.0f} m"
+    return (
+        f"~{projection.distance_m:.0f} m"
+        if projection.approximate
+        else f"{projection.distance_m:.0f} m"
+    )

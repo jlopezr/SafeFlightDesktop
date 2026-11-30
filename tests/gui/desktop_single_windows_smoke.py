@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Open/close a built single-vehicle Windows UI without connecting or flying."""
+
 import argparse
 import hashlib
 import json
@@ -10,55 +11,78 @@ import time
 from pywinauto import Desktop
 
 
-def run(executable,output):
-    executable,output=executable.resolve(),output.resolve()
-    assert not Desktop(backend='uia').windows(title='SafeFlight Desktop')
-    output.mkdir(parents=True,exist_ok=False)
-    config=output/'config';config.mkdir()
-    env={**os.environ,'ENV_MODE':'dev','SAFEFLIGHT_CONFIG_DIR':str(config),'SAFEFLIGHT_LOG_DIR':str(output/'logs')}
-    for name in ('SIM_conn_str','REAL_conn_str'):
-        env.pop(name,None)
-    report=dict(native_windows=True,entrypoint='SafeFlightDesktop.exe',flight_requested=False,
-                executable_sha256=hashlib.sha256(executable.read_bytes()).hexdigest(),completed=False)
-    process=None;window=None
-    with (output/'console.txt').open('w') as console:
+def run(executable, output):
+    executable, output = executable.resolve(), output.resolve()
+    assert not Desktop(backend="uia").windows(title="SafeFlight Desktop")
+    output.mkdir(parents=True, exist_ok=False)
+    config = output / "config"
+    config.mkdir()
+    env = {
+        **os.environ,
+        "ENV_MODE": "dev",
+        "SAFEFLIGHT_CONFIG_DIR": str(config),
+        "SAFEFLIGHT_LOG_DIR": str(output / "logs"),
+    }
+    for name in ("SIM_conn_str", "REAL_conn_str"):
+        env.pop(name, None)
+    report = dict(
+        native_windows=True,
+        entrypoint="SafeFlightDesktop.exe",
+        flight_requested=False,
+        executable_sha256=hashlib.sha256(executable.read_bytes()).hexdigest(),
+        completed=False,
+    )
+    process = None
+    window = None
+    with (output / "console.txt").open("w") as console:
         try:
-            process=subprocess.Popen([str(executable)],env=env,stdout=console,stderr=console)
-            deadline=time.monotonic()+60
-            ready=False
-            while time.monotonic()<deadline:
-                windows=Desktop(backend='uia').windows(title='SafeFlight Desktop')
+            process = subprocess.Popen([str(executable)], env=env, stdout=console, stderr=console)
+            deadline = time.monotonic() + 60
+            ready = False
+            while time.monotonic() < deadline:
+                windows = Desktop(backend="uia").windows(title="SafeFlight Desktop")
                 if windows:
-                    candidate=windows[0]
-                    window=candidate
+                    candidate = windows[0]
+                    window = candidate
                     candidate.set_focus()
-                    if any(e.window_text()=='CONNECT' for e in candidate.descendants()):
-                        ready=True;break
-                assert process.poll() is None,'Executable exited before rendering'
-                time.sleep(.2)
-            assert ready,'Single-vehicle UI did not render its CONNECT control'
-            window.set_focus();time.sleep(2)
-            texts=[e.window_text() for e in window.descendants()]
-            assert any('monitoriz' in t.casefold() for t in texts),'Monitor status not displayed'
-            assert any(t=='CONNECT' for t in texts),'Connection control missing'
-            window.capture_as_image().save(str(output/'single-monitor.png'))
-            window.close();process.wait(20)
+                    if any(e.window_text() == "CONNECT" for e in candidate.descendants()):
+                        ready = True
+                        break
+                assert process.poll() is None, "Executable exited before rendering"
+                time.sleep(0.2)
+            assert ready, "Single-vehicle UI did not render its CONNECT control"
+            window.set_focus()
+            time.sleep(2)
+            texts = [e.window_text() for e in window.descendants()]
+            assert any("monitoriz" in t.casefold() for t in texts), "Monitor status not displayed"
+            assert any(t == "CONNECT" for t in texts), "Connection control missing"
+            window.capture_as_image().save(str(output / "single-monitor.png"))
+            window.close()
+            process.wait(20)
             console.flush()
-            assert '[LINK] Conectando' not in (output/'console.txt').read_text()
-            report.update(completed=True,monitor_displayed=True,connection_requested=False,exit_code=process.returncode)
+            assert "[LINK] Conectando" not in (output / "console.txt").read_text()
+            report.update(
+                completed=True,
+                monitor_displayed=True,
+                connection_requested=False,
+                exit_code=process.returncode,
+            )
         finally:
             if process and process.poll() is None:
                 if window:
-                    try:window.close()
-                    except Exception:pass
-                process.terminate();process.wait(10)
-            (output/'report.json').write_text(json.dumps(report,indent=2)+'\n')
-    print(json.dumps(report,indent=2))
+                    try:
+                        window.close()
+                    except Exception:
+                        pass
+                process.terminate()
+                process.wait(10)
+            (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))
 
 
-if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--executable',type=Path,required=True)
-    parser.add_argument('--output',type=Path,required=True)
-    args=parser.parse_args()
-    run(args.executable,args.output)
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--executable", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    run(args.executable, args.output)

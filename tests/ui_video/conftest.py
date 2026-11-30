@@ -44,7 +44,9 @@ def rtsp_server():
     """Starts (or reuses) the RTSP test server; left running afterwards."""
     if not _docker_ok():
         pytest.skip("Docker is not available: the RTSP test server cannot start")
-    subprocess.run(["docker", "compose", "-f", str(COMPOSE), "up", "-d"], capture_output=True, timeout=300)
+    subprocess.run(
+        ["docker", "compose", "-f", str(COMPOSE), "up", "-d"], capture_output=True, timeout=300
+    )
     subprocess.run(["docker", "start", CONTAINER], capture_output=True, timeout=60)
     deadline = time.monotonic() + 60
     while not _port_open(RTSP_PORT):
@@ -80,12 +82,14 @@ def flet_client_pids() -> set:
 @pytest.fixture
 def scenario_env(tmp_path):
     env = dict(os.environ)
-    env.update({
-        "SAFEFLIGHT_CONFIG_DIR": str(tmp_path / "config"),
-        "SAFEFLIGHT_LOG_DIR": str(tmp_path / "logs"),
-        "SIM_conn_str": f"udpin:0.0.0.0:{free_udp_port()}",
-        "UI_VIDEO_UDP_BASE": str(free_udp_port()),
-        "ENV_MODE": "dev",
-        "PYTHONUNBUFFERED": "1",
-    })
+    env.update(
+        {
+            "SAFEFLIGHT_CONFIG_DIR": str(tmp_path / "config"),
+            "SAFEFLIGHT_LOG_DIR": str(tmp_path / "logs"),
+            "SIM_conn_str": f"udpin:0.0.0.0:{free_udp_port()}",
+            "UI_VIDEO_UDP_BASE": str(free_udp_port()),
+            "ENV_MODE": "dev",
+            "PYTHONUNBUFFERED": "1",
+        }
+    )
     return env

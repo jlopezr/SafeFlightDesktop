@@ -28,18 +28,41 @@ import android_emulator_validation as a  # noqa: E402
 
 
 def preseed_without_video(dev):
-    doc = {"schema_version": 1, "active_profile_id": "sitl", "profiles": [
-        {"id": "sitl", "name": "SITL / SIMULACIÓN", "kind": "sitl", "builtin": True,
-         "video": {"mode": "none", "rtsp_url": "rtsp://10.0.2.2:18554/test", "rtsp_transport": "tcp"}}]}
+    doc = {
+        "schema_version": 1,
+        "active_profile_id": "sitl",
+        "profiles": [
+            {
+                "id": "sitl",
+                "name": "SITL / SIMULACIÓN",
+                "kind": "sitl",
+                "builtin": True,
+                "video": {
+                    "mode": "none",
+                    "rtsp_url": "rtsp://10.0.2.2:18554/test",
+                    "rtsp_transport": "tcp",
+                },
+            }
+        ],
+    }
     value = html.escape(json.dumps(doc, ensure_ascii=False))
-    xml = "\n".join(["<?xml version='1.0' encoding='utf-8' standalone='yes' ?>", "<map>",
-                     f'    <string name="connection_profiles_json">{value}</string>', "</map>", ""])
+    xml = "\n".join(
+        [
+            "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>",
+            "<map>",
+            f'    <string name="connection_profiles_json">{value}</string>',
+            "</map>",
+            "",
+        ]
+    )
     local = a.OUT / "prefs-novideo.xml"
     local.write_text(xml, encoding="utf-8")
     dev.shell("am", "force-stop", a.PACKAGE)
     dev.adb("push", str(local), "/data/local/tmp/safeflight.xml")
-    dev.shell(f"run-as {a.PACKAGE} sh -c 'mkdir -p shared_prefs && "
-              "cp /data/local/tmp/safeflight.xml shared_prefs/safeflight.xml'")
+    dev.shell(
+        f"run-as {a.PACKAGE} sh -c 'mkdir -p shared_prefs && "
+        "cp /data/local/tmp/safeflight.xml shared_prefs/safeflight.xml'"
+    )
     dev.launch()
 
 
@@ -91,10 +114,15 @@ def main() -> int:
         dev.go("Conexión")
         before = profiles(dev)
 
-        e = step("P-01", "Editar el perfil SITL en la interfaz (UDP hacia remoto 10.0.2.2:14551) y guardar")
+        e = step(
+            "P-01",
+            "Editar el perfil SITL en la interfaz (UDP hacia remoto 10.0.2.2:14551) y guardar",
+        )
         dev.tap("SITL / SIMULACIÓN")
         dev.tap("UDP hacia remoto")
-        pos = positions(dev, ["Guardar", "Restablecer configuración"], ["IP remota", "Puerto remoto"])
+        pos = positions(
+            dev, ["Guardar", "Restablecer configuración"], ["IP remota", "Puerto remoto"]
+        )
         replace_text(dev, pos["IP remota"], "10.0.2.2")
         replace_text(dev, pos["Puerto remoto"], "14551")
         dev.hide_ime()
@@ -103,7 +131,11 @@ def main() -> int:
         saved = profiles(dev)
         m = saved["sitl"]["mavlink"]
         e["evidence"].append(dev.screenshot("P-01-guardado.png"))
-        if m["transport"] == "udp_connect" and m["remote_host"] == "10.0.2.2" and m["remote_port"] == 14551:
+        if (
+            m["transport"] == "udp_connect"
+            and m["remote_host"] == "10.0.2.2"
+            and m["remote_port"] == 14551
+        ):
             passed(e, "guardado en SharedPreferences: udp_connect 10.0.2.2:14551")
         else:
             failed(e, f"guardado: {m}")
@@ -114,8 +146,11 @@ def main() -> int:
         e["evidence"].append(dev.screenshot("P-02-dialogo.png"))
         dev.tap("Cancelar", settle=2)
         after_cancel = profiles(dev)
-        passed(e, f"diálogo '{dialog}'; perfiles idénticos tras Cancelar") if dialog and after_cancel == saved \
-            else failed(e, f"dialog={dialog}, cambiado={after_cancel != saved}")
+        passed(
+            e, f"diálogo '{dialog}'; perfiles idénticos tras Cancelar"
+        ) if dialog and after_cancel == saved else failed(
+            e, f"dialog={dialog}, cambiado={after_cancel != saved}"
+        )
 
         e = step("P-03", "Restablecer configuración → Restablecer: SITL vuelve a fábrica")
         tap_xy(dev, pos["Restablecer configuración"])
@@ -124,20 +159,31 @@ def main() -> int:
         after_reset = profiles(dev)
         m = after_reset["sitl"]["mavlink"]
         e["evidence"].append(dev.screenshot("P-03-restablecido.png"))
-        passed(e, f"SITL: {m['transport']} {m['local_host']}:{m['local_port']}, heartbeat GCS={m['send_gcs_heartbeat']}") \
-            if m["transport"] == "udp_listen" and m["local_port"] == 14550 else failed(e, f"SITL tras restablecer: {m}")
+        passed(
+            e,
+            f"SITL: {m['transport']} {m['local_host']}:{m['local_port']}, heartbeat GCS={m['send_gcs_heartbeat']}",
+        ) if m["transport"] == "udp_listen" and m["local_port"] == 14550 else failed(
+            e, f"SITL tras restablecer: {m}"
+        )
 
         e = step("P-04", "Los demás perfiles no cambian")
         others = [pid for pid in before if pid != "sitl"]
         changed = [pid for pid in others if after_reset.get(pid) != before[pid]]
-        passed(e, f"sin cambios: {others}") if others and not changed and "raspberry-lab" in others \
-            else failed(e, f"perfiles={others}, cambiados={changed}")
+        passed(
+            e, f"sin cambios: {others}"
+        ) if others and not changed and "raspberry-lab" in others else failed(
+            e, f"perfiles={others}, cambiados={changed}"
+        )
     except Exception as exc:
-        a.results[-1].update(result="FAIL", detail=f"{type(exc).__name__}: {exc}") if a.results else None
+        a.results[-1].update(
+            result="FAIL", detail=f"{type(exc).__name__}: {exc}"
+        ) if a.results else None
         print(f"  FAIL {type(exc).__name__}: {exc}")
     ok = sum(1 for r in a.results if r["result"] == "PASS")
-    (a.OUT / "report.json").write_text(json.dumps({"device": f"API {sdk}", "steps": a.results}, indent=2,
-                                                  ensure_ascii=False), encoding="utf-8")
+    (a.OUT / "report.json").write_text(
+        json.dumps({"device": f"API {sdk}", "steps": a.results}, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
     print(f"\n{ok}/{len(a.results)} steps passed. Report: {a.OUT / 'report.json'}")
     return 0 if a.results and ok == len(a.results) else 1
 

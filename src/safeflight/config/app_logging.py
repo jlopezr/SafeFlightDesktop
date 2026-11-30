@@ -54,7 +54,9 @@ class _TeeStream:
                 pass
 
     def isatty(self) -> bool:
-        return bool(self._original is not None and getattr(self._original, "isatty", lambda: False)())
+        return bool(
+            self._original is not None and getattr(self._original, "isatty", lambda: False)()
+        )
 
     @property
     def encoding(self) -> str:

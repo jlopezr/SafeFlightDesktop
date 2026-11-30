@@ -87,16 +87,22 @@ class LiveVideo:
         self.player_slot = ft.Container(expand=True, bgcolor="black", alignment=ft.Alignment.CENTER)
         # Opaque layer over a paused player when there is no source.
         self._cover = ft.Container(bgcolor="black", visible=False)
-        self.control = ft.Stack(expand=True, fit=ft.StackFit.EXPAND,
-                                controls=[self.player_slot, self._cover, *overlays])
+        self.control = ft.Stack(
+            expand=True, fit=ft.StackFit.EXPAND, controls=[self.player_slot, self._cover, *overlays]
+        )
 
     # -- source ---------------------------------------------------------------------
     @property
     def playing_source(self) -> bool:
         return bool(self._url) and not self._web
 
-    def set_source(self, url: Optional[str], rtsp_transport: str = "tcp",
-                   reconnect_s: float = 1.0, stale_s: float = 2.0) -> None:
+    def set_source(
+        self,
+        url: Optional[str],
+        rtsp_transport: str = "tcp",
+        reconnect_s: float = 1.0,
+        stale_s: float = 2.0,
+    ) -> None:
         """Play ``url`` (RTSP) or nothing (``None``). Call once :attr:`control` is on the page."""
         self._generation += 1
         self._url = url or None
@@ -104,11 +110,15 @@ class LiveVideo:
         self._reconnect_s = max(0.2, float(reconnect_s))
         self._stale_s = float(stale_s)
         protocol = f"RTSP/{rtsp_transport.upper()}" if self.playing_source else None
-        self.tracker.set_source(self._generation, protocol, self._url if self.playing_source else None)
+        self.tracker.set_source(
+            self._generation, protocol, self._url if self.playing_source else None
+        )
 
         if self._web:
             self.player_slot.content = (
-                ft.Text(WEB_NOTICE, color="#9ca3af", size=12, text_align=ft.TextAlign.CENTER) if self._url else None
+                ft.Text(WEB_NOTICE, color="#9ca3af", size=12, text_align=ft.TextAlign.CENTER)
+                if self._url
+                else None
             )
             self._update(self.player_slot)
             return
@@ -176,7 +186,11 @@ class LiveVideo:
     @property
     def transport_pending_restart(self) -> bool:
         """True when the profile's RTSP transport differs from the one the player was created with."""
-        return self._player is not None and self.playing_source and self._transport != self._player_transport
+        return (
+            self._player is not None
+            and self.playing_source
+            and self._transport != self._player_transport
+        )
 
     async def poll_once(self) -> None:
         """Apply a pending source change, read the playback position and reconnect when needed."""
@@ -195,7 +209,9 @@ class LiveVideo:
             position = None
         if position is not None and generation == self._generation:
             self.tracker.position(generation, position.in_microseconds / 1_000_000)
-        if generation == self._generation and self.tracker.needs_reconnect(self._reconnect_s, self._stale_s):
+        if generation == self._generation and self.tracker.needs_reconnect(
+            self._reconnect_s, self._stale_s
+        ):
             await self._reload()
 
     async def run(self, stopped: Callable[[], bool]) -> None:

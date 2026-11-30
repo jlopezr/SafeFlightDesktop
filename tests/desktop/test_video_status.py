@@ -107,7 +107,9 @@ def test_events_of_previous_source_are_ignored(tracker, clock):
     tracker.failed(1, REFUSED)
     tracker.position(1, 5.0)
     snap = tracker.snapshot()
-    assert snap.state == vs.CONNECTING and snap.source == "rtsp://10.0.0.1/cam" and snap.attempts == 1
+    assert (
+        snap.state == vs.CONNECTING and snap.source == "rtsp://10.0.0.1/cam" and snap.attempts == 1
+    )
 
 
 def test_timeouts_without_picture_become_no_signal(tracker):
@@ -115,14 +117,17 @@ def test_timeouts_without_picture_become_no_signal(tracker):
     assert tracker.snapshot().state == vs.NO_SIGNAL
 
 
-@pytest.mark.parametrize("message,state", [
-    (REFUSED, vs.ERROR),
-    ("method DESCRIBE failed: 404 Not Found", vs.ERROR),
-    ("method DESCRIBE failed: 401 Unauthorized", vs.ERROR),
-    ("Connection timed out", vs.NO_SIGNAL),
-    ("No route to host", vs.ERROR),
-    (GENERIC, vs.ERROR),
-])
+@pytest.mark.parametrize(
+    "message,state",
+    [
+        (REFUSED, vs.ERROR),
+        ("method DESCRIBE failed: 404 Not Found", vs.ERROR),
+        ("method DESCRIBE failed: 401 Unauthorized", vs.ERROR),
+        ("Connection timed out", vs.NO_SIGNAL),
+        ("No route to host", vs.ERROR),
+        (GENERIC, vs.ERROR),
+    ],
+)
 def test_player_error_messages(message, state):
     assert vs.classify_error(message)[0] == state
 

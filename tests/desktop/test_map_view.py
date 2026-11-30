@@ -18,15 +18,18 @@ def test_recent_3d_fix_is_accepted():
     assert vehicle_position(41.27, 1.98, fix_type=3, position_age_s=0.4) == (41.27, 1.98)
 
 
-@pytest.mark.parametrize("lat,lon,fix,age", [
-    (None, 1.0, 3, 0.1),          # no position yet
-    (41.0, 1.0, 2, 0.1),          # 2D fix
-    (41.0, 1.0, None, 0.1),       # fix unknown
-    (41.0, 1.0, 3, 5.0),          # stale position messages
-    (41.0, 1.0, 3, None),         # position messages not received yet
-    (95.0, 1.0, 3, 0.1),          # out of range
-    (float("nan"), 1.0, 3, 0.1),
-])
+@pytest.mark.parametrize(
+    "lat,lon,fix,age",
+    [
+        (None, 1.0, 3, 0.1),  # no position yet
+        (41.0, 1.0, 2, 0.1),  # 2D fix
+        (41.0, 1.0, None, 0.1),  # fix unknown
+        (41.0, 1.0, 3, 5.0),  # stale position messages
+        (41.0, 1.0, 3, None),  # position messages not received yet
+        (95.0, 1.0, 3, 0.1),  # out of range
+        (float("nan"), 1.0, 3, 0.1),
+    ],
+)
 def test_untrustworthy_positions_are_rejected(lat, lon, fix, age):
     assert vehicle_position(lat, lon, fix, age) is None
 
@@ -61,12 +64,15 @@ def test_clear_returns_to_world_view(tmp_path):
     assert MapViewStore(tmp_path).load().initial_view() == WORLD_VIEW
 
 
-@pytest.mark.parametrize("content", [
-    "{ not json",
-    json.dumps({"schema_version": 99, "initial_view": {"lat": 1, "lon": 1, "zoom": 5}}),
-    json.dumps({"schema_version": 1, "initial_view": {"lat": 200, "lon": 1, "zoom": 5}}),
-    json.dumps({"schema_version": 1, "initial_view": {"lat": 1}}),
-])
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{ not json",
+        json.dumps({"schema_version": 99, "initial_view": {"lat": 1, "lon": 1, "zoom": 5}}),
+        json.dumps({"schema_version": 1, "initial_view": {"lat": 200, "lon": 1, "zoom": 5}}),
+        json.dumps({"schema_version": 1, "initial_view": {"lat": 1}}),
+    ],
+)
 def test_invalid_file_falls_back_to_world_view(tmp_path, content):
     (tmp_path / "map_view.json").write_text(content, encoding="utf-8")
     store = MapViewStore(tmp_path).load()
@@ -92,8 +98,8 @@ def test_first_trustworthy_position_centres_once_even_without_follow():
 def test_follow_recentres_only_after_significant_movement():
     f = MapFollower(follow=True)
     f.update((41.0, 2.0))
-    assert f.update((41.0001, 2.0)) is None       # ~11 m
-    assert f.update((41.0005, 2.0)) is not None   # ~55 m
+    assert f.update((41.0001, 2.0)) is None  # ~11 m
+    assert f.update((41.0005, 2.0)) is not None  # ~55 m
 
 
 def test_manual_gesture_stops_follow_and_reenabling_recentres():
@@ -126,7 +132,7 @@ def test_position_age_ignores_heartbeat(monkeypatch):
     dm = DroneManager()
     assert dm.gps_position_age_s() is None
     dm._on_position_message(None, "GLOBAL_POSITION_INT", None)
-    assert dm.gps_position_age_s() is None          # GPS_RAW_INT (fix) still missing
+    assert dm.gps_position_age_s() is None  # GPS_RAW_INT (fix) still missing
     dm._on_position_message(None, "GPS_RAW_INT", None)
     now[0] = 101.0
     assert dm.gps_position_age_s() == 1.0

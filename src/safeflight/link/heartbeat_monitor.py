@@ -1,4 +1,3 @@
-
 import threading
 import time
 
@@ -35,10 +34,7 @@ class HeartbeatMonitor:
                     self.latency = time_since_last
 
                     if time_since_last > self.timeout:
-                        print(
-                            f"DEBUG: Latencia crítica: "
-                            f"{time_since_last:.2f}s"
-                        )
+                        print(f"DEBUG: Latencia crítica: {time_since_last:.2f}s")
                         self.is_alive = False
                         on_loss_callback()
                         break

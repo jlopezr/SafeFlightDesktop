@@ -40,8 +40,10 @@ def check_plan(path: Path, expect_vehicle):
     print(f"{'OK  ' if ok else 'FAIL'} {path}")
     print(f"     {plan.summary()} · firmwareType {plan.firmware} · vehicleType {plan.vehicle_type}")
     print(f"     sha256 {plan.sha256}")
-    print(f"     estado: {mp.STATUS_LABELS[plan.status]}"
-          + (f" · {mp.REJECTION_LABELS[plan.rejection_kind]}" if plan.rejection_kind else ""))
+    print(
+        f"     estado: {mp.STATUS_LABELS[plan.status]}"
+        + (f" · {mp.REJECTION_LABELS[plan.rejection_kind]}" if plan.rejection_kind else "")
+    )
     if expect_vehicle and plan.vehicle != expect_vehicle:
         print(f"     error: se esperaba {expect_vehicle}")
     for issue in plan.issues:
@@ -56,7 +58,9 @@ def check_result(path: Path, plan, key_file):
     print(f"\nresultado {path}")
     print(f"     {sr.OUTCOME_LABELS[a.outcome]}  [{a.outcome}]")
     print(f"     estado de la misión: {mp.STATUS_LABELS[status]}")
-    print(f"     run_id {a.run_id or '?'} · {a.vehicle or '?'} {a.vehicle_id} · sintético={a.synthetic}")
+    print(
+        f"     run_id {a.run_id or '?'} · {a.vehicle or '?'} {a.vehicle_id} · sintético={a.synthetic}"
+    )
     print(f"     procedencia: {a.provenance_note} · {key_note}")
     print(f"     result.json sha256 {a.result_sha256}")
     for ev in a.evidence:
@@ -76,7 +80,7 @@ def check_result(path: Path, plan, key_file):
 
 def check_vector():
     v = json.loads(VECTOR.read_text(encoding="utf-8"))
-    key = bytes.fromhex(v["key_hex"])                      # public test key, not a secret
+    key = bytes.fromhex(v["key_hex"])  # public test key, not a secret
     result = bytes.fromhex(v["result_bytes_hex"])
     receipt = st.make_receipt(key, v["run_id"], result)
     checks = {
@@ -98,9 +102,11 @@ def main(argv=None) -> int:
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(errors="replace")
-        except (AttributeError, ValueError):
+        except AttributeError, ValueError:
             pass
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     p.add_argument("plans", nargs="*", type=Path)
     p.add_argument("--expect-vehicle", choices=[mp.ARDUCOPTER, mp.ARDUROVER])
     p.add_argument("--result", type=Path, help="result.json for the (single) plan")

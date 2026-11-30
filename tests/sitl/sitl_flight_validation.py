@@ -49,7 +49,13 @@ steps = []
 
 
 def step(sid, text):
-    entry = {"id": sid, "description": text, "result": "FAIL", "detail": "", "t": time.strftime("%H:%M:%S")}
+    entry = {
+        "id": sid,
+        "description": text,
+        "result": "FAIL",
+        "detail": "",
+        "t": time.strftime("%H:%M:%S"),
+    }
     steps.append(entry)
     print(f"\n[{sid}] {text}", flush=True)
     return entry
@@ -88,7 +94,9 @@ def main() -> int:
     alt_trace = []
     try:
         e = step("S0", f"Conexión a SITL ({args.connect}) e identidad del vehículo")
-        assert m.setup_drone(connection_string=args.connect, heartbeat_timeout=30, connect_timeout=60)
+        assert m.setup_drone(
+            connection_string=args.connect, heartbeat_timeout=30, connect_timeout=60
+        )
         v = m.link.vehicle
         wait(lambda: m.identity is not None, 10)
         version = str(v.version)
@@ -96,7 +104,10 @@ def main() -> int:
 
         e = step("S0b", "Autopiloto listo para armar (GPS/EKF), sin comandos")
         ready = wait(lambda: v.is_armable and v.gps_0.fix_type >= 3, 120)
-        (ok if ready else fail)(e, f"is_armable={v.is_armable}, fix={v.gps_0.fix_type}, sats={v.gps_0.satellites_visible}")
+        (ok if ready else fail)(
+            e,
+            f"is_armable={v.is_armable}, fix={v.gps_0.fix_type}, sats={v.gps_0.satellites_visible}",
+        )
         if not ready:
             return 1
 
@@ -117,7 +128,9 @@ def main() -> int:
         if not d:
             return 1
 
-        e = step("S3", f"GUIDED → ARM → TAKEOFF {args.altitude:.0f} m (secuencia del botón TAKEOFF)")
+        e = step(
+            "S3", f"GUIDED → ARM → TAKEOFF {args.altitude:.0f} m (secuencia del botón TAKEOFF)"
+        )
         t0 = time.monotonic()
         took_off = m.arm_and_takeoff_safe(args.altitude, mode="GUIDED")
         alt = v.location.global_relative_frame.alt
@@ -132,23 +145,35 @@ def main() -> int:
         for _ in range(20):
             a = v.location.global_relative_frame.alt
             samples.append(a)
-            alt_trace.append({"t": round(time.monotonic() - t0, 1), "alt": round(a, 2), "phase": "hover"})
+            alt_trace.append(
+                {"t": round(time.monotonic() - t0, 1), "alt": round(a, 2), "phase": "hover"}
+            )
             time.sleep(0.5)
         spread = max(samples) - min(samples)
         stable = all(abs(a - args.altitude) < 1.0 for a in samples) and v.armed
-        (ok if stable else fail)(e, f"altitud {min(samples):.2f}–{max(samples):.2f} m (variación {spread:.2f} m)")
+        (ok if stable else fail)(
+            e, f"altitud {min(samples):.2f}–{max(samples):.2f} m (variación {spread:.2f} m)"
+        )
 
-        e = step("S5", "LAND (botón LAND), LAND duplicado rechazado, aterrizaje y desarmado automático")
+        e = step(
+            "S5", "LAND (botón LAND), LAND duplicado rechazado, aterrizaje y desarmado automático"
+        )
         landed_cmd = m.land()
         duplicate = m.land()
         down = wait(lambda: not v.armed, 90)
         alt = v.location.global_relative_frame.alt
         if landed_cmd and not duplicate and "ya está en land" in m.last_error.lower() and down:
-            ok(e, f"modo {v.mode.name}, desarmado, altitud {alt:.2f} m; duplicado: '{m.last_error}'")
+            ok(
+                e,
+                f"modo {v.mode.name}, desarmado, altitud {alt:.2f} m; duplicado: '{m.last_error}'",
+            )
         else:
             fail(e, f"land={landed_cmd} dup={duplicate} ({m.last_error}) disarmed={not v.armed}")
 
-        e = step("S6", "Segundo despegue, pérdida de enlace simulada, rechazo de órdenes y RTL de emergencia")
+        e = step(
+            "S6",
+            "Segundo despegue, pérdida de enlace simulada, rechazo de órdenes y RTL de emergencia",
+        )
         time.sleep(2.5)
         if not m.arm_and_takeoff_safe(4.0, mode="GUIDED"):
             fail(e, f"segundo despegue: {m.last_error}")
@@ -165,18 +190,25 @@ def main() -> int:
         home = wait(lambda: not v.armed, 180)
         alt = v.location.global_relative_frame.alt
         if suspended and not movement and not takeoff and rtl and home:
-            ok(e, f"suspendida={suspended}; VELOCITY='{movement.reason}'; TAKEOFF='{takeoff.reason}'; "
-                  f"RTL aceptado y aterrizado (alt {alt:.2f} m, desarmado)")
+            ok(
+                e,
+                f"suspendida={suspended}; VELOCITY='{movement.reason}'; TAKEOFF='{takeoff.reason}'; "
+                f"RTL aceptado y aterrizado (alt {alt:.2f} m, desarmado)",
+            )
         else:
-            fail(e, f"suspended={suspended} movement={bool(movement)} takeoff={bool(takeoff)} rtl={rtl} "
-                    f"disarmed={not v.armed} err={m.last_error}")
+            fail(
+                e,
+                f"suspended={suspended} movement={bool(movement)} takeoff={bool(takeoff)} rtl={rtl} "
+                f"disarmed={not v.armed} err={m.last_error}",
+            )
 
         e = step("S7", "Revocar sesión: vuelta a solo monitorización")
         m.guard.revoke("Fin de la validación SITL")
         v.armed = True
         time.sleep(4)
         (ok if m.guard.state == cg.MONITOR and not v.armed else fail)(
-            e, f"estado {m.guard.state}, armado={v.armed}")
+            e, f"estado {m.guard.state}, armado={v.armed}"
+        )
     except Exception as exc:
         steps[-1].update(result="FAIL", detail=f"{type(exc).__name__}: {exc}")
         print(f"  FAIL {exc}")
@@ -187,9 +219,16 @@ def main() -> int:
             m.health.stop()
         if m.link:
             m.link.disconnect()
-    report = {"date": time.strftime("%Y-%m-%d %H:%M:%S"), "connection": args.connect,
-              "steps": steps, "audit": audit, "altitude_trace": alt_trace}
-    (OUT / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    report = {
+        "date": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "connection": args.connect,
+        "steps": steps,
+        "audit": audit,
+        "altitude_trace": alt_trace,
+    }
+    (OUT / "report.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     passed = sum(s["result"] == "PASS" for s in steps)
     print(f"\n{passed}/{len(steps)} steps passed. Report: {OUT / 'report.json'}")
     return 0 if passed == len(steps) else 1

@@ -45,7 +45,9 @@ LEGACY_RTSP_URL = "rtsp://192.168.144.30:8554/raspicam"
 TEST_RTSP_URL = "rtsp://127.0.0.1:18554/test"
 
 _PROFILE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,47}$")
-_HOSTNAME_RE = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?)*$")
+_HOSTNAME_RE = re.compile(
+    r"^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?)*$"
+)
 _CONTROL_CHARS = ("\n", "\r", "\t", "\x00")
 
 # Numeric limits (min, max) for every timeout field.
@@ -171,9 +173,15 @@ class ConnectionProfile:
         for attr in ("local_port", "remote_port", "baud_rate"):
             try:
                 setattr(m, attr, int(getattr(m, attr)))
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 errors.append(f"mavlink.{attr} must be an integer")
-        for attr in ("transport", "local_host", "remote_host", "serial_device", "connection_string"):
+        for attr in (
+            "transport",
+            "local_host",
+            "remote_host",
+            "serial_device",
+            "connection_string",
+        ):
             setattr(m, attr, str(getattr(m, attr) or "").strip())
         v = self.video
         v.mode = str(v.mode or "").strip()
@@ -182,7 +190,7 @@ class ConnectionProfile:
         for attr in TIMEOUT_LIMITS:
             try:
                 setattr(self.timeouts, attr, float(getattr(self.timeouts, attr)))
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 errors.append(f"timeouts.{attr} must be a number")
         self.diagnostics.verbose_logging = bool(self.diagnostics.verbose_logging)
         self.id = self.id.strip()
@@ -238,7 +246,11 @@ def valid_rtsp_url(url: str) -> bool:
         port = parts.port
     except ValueError:
         return False
-    return parts.scheme in ("rtsp", "rtsps") and bool(parts.hostname) and (port is None or 1 <= port <= 65535)
+    return (
+        parts.scheme in ("rtsp", "rtsps")
+        and bool(parts.hostname)
+        and (port is None or 1 <= port <= 65535)
+    )
 
 
 def redact_url(url: str) -> str:
@@ -319,7 +331,9 @@ def default_profiles() -> List[ConnectionProfile]:
                 "Valores PROVISIONALES: verificar la IP de la Raspberry y el "
                 "reenvío MAVLink en la red SIYI antes de usar."
             ),
-            mavlink=MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT),
+            mavlink=MavlinkEndpoint(
+                transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT
+            ),
             video=VideoSource(mode="rtsp", rtsp_url=LEGACY_RTSP_URL, rtsp_transport="tcp"),
             timeouts=Timeouts(),
         ),
@@ -333,7 +347,9 @@ def default_profiles() -> List[ConnectionProfile]:
                 "Vídeo RTSP desde MediaMTX en la Raspberry. URL PROVISIONAL: poner "
                 "la dirección de la Raspberry en la VPN antes de usar."
             ),
-            mavlink=MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT),
+            mavlink=MavlinkEndpoint(
+                transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT
+            ),
             video=VideoSource(mode="rtsp", rtsp_url=LEGACY_RTSP_URL, rtsp_transport="tcp"),
             timeouts=Timeouts(),
         ),
@@ -346,8 +362,12 @@ def default_profiles() -> List[ConnectionProfile]:
                 "Raspberry Pi del laboratorio (172.16.15.85) con Cube Orange en /dev/ttyACM0 a 57600. MAVProxy reenvía MAVLink a este equipo. Verificar la IP del equipo antes de conectar; primera conexión siempre en SOLO MONITORIZACIÓN. Vídeo RTSP "
                 "desde MediaMTX en la Raspberry (docs/operations/raspberry-rtsp)."
             ),
-            mavlink=MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT),
-            video=VideoSource(mode="rtsp", rtsp_url="rtsp://172.16.15.85:8554/cam", rtsp_transport="tcp"),
+            mavlink=MavlinkEndpoint(
+                transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT
+            ),
+            video=VideoSource(
+                mode="rtsp", rtsp_url="rtsp://172.16.15.85:8554/cam", rtsp_transport="tcp"
+            ),
             timeouts=Timeouts(),
         ),
         ConnectionProfile(
@@ -360,7 +380,9 @@ def default_profiles() -> List[ConnectionProfile]:
                 "scripts/mavlink/mavlink_test_sender.py enviando a UDP 14560. Vídeo: "
                 "servidor RTSP de pruebas (scripts/rtsp-test-server)."
             ),
-            mavlink=MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT),
+            mavlink=MavlinkEndpoint(
+                transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT
+            ),
             video=VideoSource(mode="rtsp", rtsp_url=TEST_RTSP_URL, rtsp_transport="tcp"),
             timeouts=Timeouts(),
         ),
@@ -515,7 +537,7 @@ class ProfileStore:
                     data = json.load(handle)
                 url = data.get("rtsp_url", "")
                 return url if valid_rtsp_url(url) else None
-            except (OSError, ValueError, TypeError, AttributeError):
+            except OSError, ValueError, TypeError, AttributeError:
                 continue
         return None
 

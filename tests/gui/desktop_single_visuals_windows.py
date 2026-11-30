@@ -1,4 +1,5 @@
 """Native Windows regression for the three single-view icon controls; never connects MAVLink."""
+
 import argparse
 import hashlib
 import json
@@ -13,21 +14,36 @@ from pywinauto import Desktop
 import win32gui
 import win32con
 
-LABELS = ("Intercambiar mapa y vídeo", "Mostrar u ocultar controles", "Mostrar u ocultar telemetría")
+LABELS = (
+    "Intercambiar mapa y vídeo",
+    "Mostrar u ocultar controles",
+    "Mostrar u ocultar telemetría",
+)
 
 
 def run(executable, output, source=None):
     assert sys.platform == "win32"
-    output = output.resolve(); output.mkdir(parents=True, exist_ok=False)
-    config = output / "config"; config.mkdir()
+    output = output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    config = output / "config"
+    config.mkdir()
     report = dict(completed=False, flight_requested=False, connection_requested=False, steps=[])
-    env = {**os.environ, "ENV_MODE": "dev", "PYTHONUNBUFFERED": "1", "SAFEFLIGHT_CONFIG_DIR": str(config), "SAFEFLIGHT_LOG_DIR": str(output / "logs")}
+    env = {
+        **os.environ,
+        "ENV_MODE": "dev",
+        "PYTHONUNBUFFERED": "1",
+        "SAFEFLIGHT_CONFIG_DIR": str(config),
+        "SAFEFLIGHT_LOG_DIR": str(output / "logs"),
+    }
     for key in ("SIM_conn_str", "REAL_conn_str"):
         env.pop(key, None)
-    command = [str(executable.resolve())] if executable else [sys.executable, "-B", str(source.resolve())]
+    command = (
+        [str(executable.resolve())] if executable else [sys.executable, "-B", str(source.resolve())]
+    )
     if executable:
         report["executable_sha256"] = hashlib.sha256(executable.read_bytes()).hexdigest()
-    process = None; window = None
+    process = None
+    window = None
 
     def wait(predicate, seconds=20):
         deadline = time.monotonic() + seconds
@@ -36,7 +52,7 @@ def run(executable, output, source=None):
             value = predicate()
             if value:
                 return value
-            time.sleep(.2)
+            time.sleep(0.2)
         raise TimeoutError("Native visual condition timed out")
 
     def texts():
@@ -45,7 +61,8 @@ def run(executable, output, source=None):
             values.append(control.window_text())
             try:
                 value = control.iface_value.CurrentValue
-                if isinstance(value, str): values.append(value)
+                if isinstance(value, str):
+                    values.append(value)
             except Exception:
                 pass
         return values
@@ -67,8 +84,10 @@ def run(executable, output, source=None):
         if win32gui.IsIconic(hwnd):
             win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
         win32gui.ShowWindow(hwnd, win32con.SW_MAXIMIZE)
-        try: win32gui.SetForegroundWindow(hwnd)
-        except Exception: pass
+        try:
+            win32gui.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
         window.set_focus()
         if win32gui.GetForegroundWindow() != hwnd:
             Desktop(backend="win32").window(handle=hwnd).set_focus()
@@ -84,8 +103,14 @@ def run(executable, output, source=None):
         control = controls[0]
         if label in LABELS:
             children = control.descendants(control_type="Button")
-            report.setdefault("icon_accessibility", {})[label] = [dict(kind=c.element_info.control_type,
-                name=c.window_text(), rectangle=str(c.rectangle())) for c in control.descendants()]
+            report.setdefault("icon_accessibility", {})[label] = [
+                dict(
+                    kind=c.element_info.control_type,
+                    name=c.window_text(),
+                    rectangle=str(c.rectangle()),
+                )
+                for c in control.descendants()
+            ]
             assert len(children) == 1, (label, report["icon_accessibility"])
             return children[0]
         return control
@@ -101,10 +126,12 @@ def run(executable, output, source=None):
             control.iface_invoke.Invoke()
         except Exception:
             control.click_input()
-        time.sleep(.4); clean()
+        time.sleep(0.4)
+        clean()
 
     def shot(name):
-        restore(); time.sleep(.3)
+        restore()
+        time.sleep(0.3)
         # Never label an unrelated foreground window as application evidence.
         if win32gui.GetForegroundWindow() != window.handle:
             report.setdefault("unavailable_screenshots", []).append(name)
@@ -119,68 +146,128 @@ def run(executable, output, source=None):
         try:
             assert not Desktop(backend="uia").windows(title="SafeFlight Desktop")
             process = subprocess.Popen(command, cwd=output, env=env, stdout=log, stderr=log)
+
             def ready():
                 nonlocal window
                 windows = Desktop(backend="uia").windows(title="SafeFlight Desktop")
                 if windows:
-                    window = windows[0]; restore()
+                    window = windows[0]
+                    restore()
                     return all(label in texts() for label in LABELS)
                 return False
-            wait(ready, 60); clean(); shot("01-icons-rendered")
+
+            wait(ready, 60)
+            clean()
+            shot("01-icons-rendered")
             report["steps"].append("three named icon buttons render without errors")
-            click(LABELS[1]); wait(lambda: "CONNECT" in texts())
+            click(LABELS[1])
+            wait(lambda: "CONNECT" in texts())
             assert any("monitoriz" in t.lower() for t in texts())
             # Scroll the sidebar itself: flight controls remain disabled and are never clicked.
             from pywinauto import mouse
+
             rect = window.rectangle()
             shot("02-connect-monitor")
             for _ in range(25):
                 names = texts()
                 land = button("LAND").rectangle()
-                trajectory = next((c.rectangle() for c in window.descendants() if c.window_text() == "TRAJECTORY COMMANDS"), None)
-                if land.top > rect.top+40 and trajectory and trajectory.bottom < rect.bottom-30: break
-                direction = 1 if land.top < rect.top+40 else -1
+                trajectory = next(
+                    (
+                        c.rectangle()
+                        for c in window.descendants()
+                        if c.window_text() == "TRAJECTORY COMMANDS"
+                    ),
+                    None,
+                )
+                if land.top > rect.top + 40 and trajectory and trajectory.bottom < rect.bottom - 30:
+                    break
+                direction = 1 if land.top < rect.top + 40 else -1
                 restore()
-                mouse.scroll(coords=(rect.left+160, rect.top+500), wheel_dist=direction)
-                time.sleep(.4)
-            else: raise AssertionError("LAND, RTL and trajectory controls did not scroll into the visible sidebar")
+                mouse.scroll(coords=(rect.left + 160, rect.top + 500), wheel_dist=direction)
+                time.sleep(0.4)
+            else:
+                raise AssertionError(
+                    "LAND, RTL and trajectory controls did not scroll into the visible sidebar"
+                )
             names = texts()
             assert all(label in names for label in ("CONNECT", "LAND", "RTL")), names
             assert any("TRAJECTORY" in t for t in names), names
-            shot("02-controls-monitor"); report["steps"].append("CONNECT, blocked monitor state, trajectory, LAND and RTL present")
-            click(LABELS[1]); wait(lambda: "CONNECT" not in texts())
-            click(LABELS[1]); wait(lambda: "CONNECT" in texts())
+            shot("02-controls-monitor")
+            report["steps"].append(
+                "CONNECT, blocked monitor state, trajectory, LAND and RTL present"
+            )
+            click(LABELS[1])
+            wait(lambda: "CONNECT" not in texts())
+            click(LABELS[1])
+            wait(lambda: "CONNECT" in texts())
             report["steps"].append("sidebar hides and restores independently")
             assert "DISARMED" not in texts()
-            click(LABELS[2]); wait(lambda: "DISARMED" in texts()); shot("03-telemetry-open")
-            click(LABELS[2]); wait(lambda: "DISARMED" not in texts())
+            click(LABELS[2])
+            wait(lambda: "DISARMED" in texts())
+            shot("03-telemetry-open")
+            click(LABELS[2])
+            wait(lambda: "DISARMED" not in texts())
             report["steps"].append("telemetry panel opens and closes independently")
-            map_count = (output / "console.txt").read_text(encoding="utf-8", errors="replace").count("VISTA PRINCIPAL: MAPA")
-            click(LABELS[0]); log.flush()
-            wait(lambda: "VISTA PRINCIPAL: VIDEO" in (output / "console.txt").read_text(encoding="utf-8", errors="replace"))
+            map_count = (
+                (output / "console.txt")
+                .read_text(encoding="utf-8", errors="replace")
+                .count("VISTA PRINCIPAL: MAPA")
+            )
+            click(LABELS[0])
+            log.flush()
+            wait(
+                lambda: (
+                    "VISTA PRINCIPAL: VIDEO"
+                    in (output / "console.txt").read_text(encoding="utf-8", errors="replace")
+                )
+            )
             shot("04-video-main")
             click(LABELS[0])
-            wait(lambda: (output / "console.txt").read_text(encoding="utf-8", errors="replace").count("VISTA PRINCIPAL: MAPA") > map_count)
+            wait(
+                lambda: (
+                    (output / "console.txt")
+                    .read_text(encoding="utf-8", errors="replace")
+                    .count("VISTA PRINCIPAL: MAPA")
+                    > map_count
+                )
+            )
             report["steps"].append("map and video swap in both directions")
-            clean(); report["control_texts"] = texts()
-            window.close(); process.wait(20); log.flush()
+            clean()
+            report["control_texts"] = texts()
+            window.close()
+            process.wait(20)
+            log.flush()
             assert process.returncode == 0
-            assert "[LINK] Conectando" not in (output / "console.txt").read_text(encoding="utf-8", errors="replace")
+            assert "[LINK] Conectando" not in (output / "console.txt").read_text(
+                encoding="utf-8", errors="replace"
+            )
             report.update(completed=True, exit_code=process.returncode)
         except Exception as exc:
             report["error"] = f"{type(exc).__name__}: {exc}"
             if window:
-                report["observations"] = [dict(name=c.window_text(), kind=c.element_info.control_type,
-                    rectangle=str(c.rectangle()), parent_kind=c.parent().element_info.control_type)
-                    for c in window.descendants() if c.window_text()]
+                report["observations"] = [
+                    dict(
+                        name=c.window_text(),
+                        kind=c.element_info.control_type,
+                        rectangle=str(c.rectangle()),
+                        parent_kind=c.parent().element_info.control_type,
+                    )
+                    for c in window.descendants()
+                    if c.window_text()
+                ]
             if window:
-                try: shot("failure")
-                except Exception: pass
+                try:
+                    shot("failure")
+                except Exception:
+                    pass
             raise
         finally:
             if process and process.poll() is None and window:
-                window.close(); process.wait(20)
-            (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False)+"\n", encoding="utf-8")
+                window.close()
+                process.wait(20)
+            (output / "report.json").write_text(
+                json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
     print(json.dumps(report, ensure_ascii=True))
 
 

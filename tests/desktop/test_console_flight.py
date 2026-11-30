@@ -5,7 +5,9 @@ from types import SimpleNamespace
 
 from conftest import ROOT
 
-spec = importlib.util.spec_from_file_location("console_flight", ROOT / "scripts" / "sitl" / "console_flight.py")
+spec = importlib.util.spec_from_file_location(
+    "console_flight", ROOT / "scripts" / "sitl" / "console_flight.py"
+)
 console = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(console)
 
@@ -16,7 +18,9 @@ class Guard:
 
     def authorize_simulation(self, confirmations, typed):
         self.calls.append(("sim", list(confirmations), typed))
-        return SimpleNamespace(reason="ok", __bool__=lambda self: True) if typed == "1" else _denied()
+        return (
+            SimpleNamespace(reason="ok", __bool__=lambda self: True) if typed == "1" else _denied()
+        )
 
     def authorize(self, *args, **kwargs):  # the hardware path must never be used
         raise AssertionError("hardware authorisation requested")
@@ -28,15 +32,23 @@ def _denied():
 
         def __bool__(self):
             return False
+
     return Denied()
 
 
 def manager(verified=True, armed=False):
-    verdict = SimpleNamespace(verified=verified, system=(1, 1), reasons=[] if verified else ["origen remoto"],
-                              status="SITL_VERIFIED" if verified else "UNVERIFIED")
+    verdict = SimpleNamespace(
+        verified=verified,
+        system=(1, 1),
+        reasons=[] if verified else ["origen remoto"],
+        status="SITL_VERIFIED" if verified else "UNVERIFIED",
+    )
     evidence = SimpleNamespace(sim_speedup=1.0, prearm_ok=True, fs_gcs_enable=1.0)
-    return SimpleNamespace(guard=Guard(), provenance=lambda: (verdict, evidence),
-                           snapshot=lambda: SimpleNamespace(armed=armed))
+    return SimpleNamespace(
+        guard=Guard(),
+        provenance=lambda: (verdict, evidence),
+        snapshot=lambda: SimpleNamespace(armed=armed),
+    )
 
 
 def answers(*values):
@@ -47,8 +59,13 @@ def answers(*values):
 def test_pynput_keys_map_to_the_app_keyboard_controller_names():
     key = lambda name: SimpleNamespace(name=name)  # noqa: E731
     char = lambda c: SimpleNamespace(char=c)  # noqa: E731
-    assert [console.key_name(key(n)) for n in ("up", "down", "left", "right", "esc")] == \
-        ["up", "down", "left", "right", "esc"]
+    assert [console.key_name(key(n)) for n in ("up", "down", "left", "right", "esc")] == [
+        "up",
+        "down",
+        "left",
+        "right",
+        "esc",
+    ]
     assert [console.key_name(char(c)) for c in "adwsADWS"] == list("adwsadws")
     assert console.key_name(char("x")) is None and console.key_name(key("space")) is None
 
@@ -75,7 +92,9 @@ def test_unverified_vehicle_stays_in_monitoring():
 
 def test_wrong_sysid_is_refused_by_the_guard():
     m = manager()
-    assert not console.authorize(m, answers(*["s"] * len(console.SITL_CHECKLIST), "7"), lambda s: None)
+    assert not console.authorize(
+        m, answers(*["s"] * len(console.SITL_CHECKLIST), "7"), lambda s: None
+    )
 
 
 def test_exit_while_armed_needs_an_explicit_word():

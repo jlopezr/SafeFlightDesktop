@@ -49,8 +49,17 @@ SUPPORTED_VERSIONS = {1}
 EXECUTION_STATUSES = {"completed", "aborted", "failed", "timeout"}
 VERDICTS = {"pass", "fail", "inconclusive"}
 CRITERION_RESULTS = {"pass", "fail", "not_evaluated"}
-EVIDENCE_KINDS = {"dataflash_log", "tlog", "mission_readback", "executed_plan", "simulator_log",
-                  "executor_log", "video", "screenshot", "other"}
+EVIDENCE_KINDS = {
+    "dataflash_log",
+    "tlog",
+    "mission_readback",
+    "executed_plan",
+    "simulator_log",
+    "executor_log",
+    "video",
+    "screenshot",
+    "other",
+}
 VEHICLES = {mp.ARDUCOPTER, mp.ARDUROVER}
 
 # Outcomes. Only VALIDATED and FAILED (trusted, non-synthetic) change the mission status.
@@ -120,9 +129,9 @@ class SitlAssessment:
     criteria: List[dict] = field(default_factory=list)
     metrics: Dict[str, dict] = field(default_factory=dict)
     evidence: List[EvidenceCheck] = field(default_factory=list)
-    rejections: List[str] = field(default_factory=list)       # result is ignored
+    rejections: List[str] = field(default_factory=list)  # result is ignored
     pending_reasons: List[str] = field(default_factory=list)  # consistent but not enough
-    provenance_verified: bool = False                         # set only by a verifier
+    provenance_verified: bool = False  # set only by a verifier
     provenance_note: str = "procedencia no comprobada"
 
     @property
@@ -200,16 +209,26 @@ def _resolve_evidence(base_dir: Path, rel: str) -> Optional[Path]:
 
 
 # -- reading -------------------------------------------------------------------------
-def load_result(path, plan: mp.MissionPlan,
-                verify_provenance: Optional[ProvenanceVerifier] = None) -> SitlAssessment:
+def load_result(
+    path, plan: mp.MissionPlan, verify_provenance: Optional[ProvenanceVerifier] = None
+) -> SitlAssessment:
     path = Path(path)
-    return assess(path.read_bytes(), plan, base_dir=path.parent, source_name=path.name,
-                  verify_provenance=verify_provenance)
+    return assess(
+        path.read_bytes(),
+        plan,
+        base_dir=path.parent,
+        source_name=path.name,
+        verify_provenance=verify_provenance,
+    )
 
 
-def assess(data: bytes, plan: mp.MissionPlan, base_dir: Optional[Path] = None,
-           source_name: str = "", verify_provenance: Optional[ProvenanceVerifier] = None
-           ) -> SitlAssessment:
+def assess(
+    data: bytes,
+    plan: mp.MissionPlan,
+    base_dir: Optional[Path] = None,
+    source_name: str = "",
+    verify_provenance: Optional[ProvenanceVerifier] = None,
+) -> SitlAssessment:
     """Never raises for bad content. ``base_dir`` is where evidence paths are resolved;
     without it (web mode) evidence cannot be verified and the result stays UNVERIFIED.
     ``verify_provenance`` is consulted only for intact, non-synthetic results."""
@@ -228,13 +247,18 @@ def assess(data: bytes, plan: mp.MissionPlan, base_dir: Optional[Path] = None,
         if isinstance(outcome, tuple) and len(outcome) == 2 and outcome[0] is True:
             a.provenance_verified, a.provenance_note = True, str(outcome[1])
         else:
-            note = outcome[1] if isinstance(outcome, tuple) and len(outcome) == 2 else "respuesta no válida"
+            note = (
+                outcome[1]
+                if isinstance(outcome, tuple) and len(outcome) == 2
+                else "respuesta no válida"
+            )
             a.provenance_note = f"no verificada: {note}"
     return a
 
 
-def _assess(data: bytes, plan: mp.MissionPlan, base_dir: Optional[Path],
-            source_name: str) -> SitlAssessment:
+def _assess(
+    data: bytes, plan: mp.MissionPlan, base_dir: Optional[Path], source_name: str
+) -> SitlAssessment:
     a = SitlAssessment(source_name=source_name, result_sha256=hashlib.sha256(data).hexdigest())
     reject = a.rejections.append
     pending = a.pending_reasons.append
@@ -289,11 +313,15 @@ def _check_vehicle(vehicle, plan, a, reject):
     if not a.vehicle_id:
         reject("Falta vehicle.vehicle_id.")
     if vehicle.get("autopilot") != "ArduPilot":
-        reject(f"Autopiloto del resultado no soportado: {vehicle.get('autopilot')!r} (se espera ArduPilot).")
+        reject(
+            f"Autopiloto del resultado no soportado: {vehicle.get('autopilot')!r} (se espera ArduPilot)."
+        )
     if a.vehicle not in VEHICLES:
         reject(f"Vehículo del resultado no soportado: {a.vehicle!r}.")
     elif plan.vehicle != a.vehicle:
-        reject(f"El resultado es de {a.vehicle} y la misión importada es de {plan.vehicle or 'otro vehículo'}.")
+        reject(
+            f"El resultado es de {a.vehicle} y la misión importada es de {plan.vehicle or 'otro vehículo'}."
+        )
 
 
 def _check_mission(mission, plan, a, reject, pending):
@@ -303,11 +331,15 @@ def _check_mission(mission, plan, a, reject, pending):
     source = mission.get("source_plan_sha256")
     executed = mission.get("executed_plan_sha256")
     if not _is_sha(source) or not _is_sha(executed):
-        reject("source_plan_sha256 y executed_plan_sha256 deben ser SHA-256 en hexadecimal minúscula.")
+        reject(
+            "source_plan_sha256 y executed_plan_sha256 deben ser SHA-256 en hexadecimal minúscula."
+        )
         return
     if source != plan.sha256:
-        reject(f"El resultado corresponde a otra misión (sha256 {source[:12]}…, "
-               f"importada {plan.sha256[:12]}…).")
+        reject(
+            f"El resultado corresponde a otra misión (sha256 {source[:12]}…, "
+            f"importada {plan.sha256[:12]}…)."
+        )
         return
     transformed = mission.get("transformed")
     transformations = mission.get("transformations") or []
@@ -316,8 +348,9 @@ def _check_mission(mission, plan, a, reject, pending):
         return
     a.transformed = transformed
     a.executed_plan_sha256 = executed
-    a.transformations = [str(t.get("description", t)) if isinstance(t, dict) else str(t)
-                         for t in transformations]
+    a.transformations = [
+        str(t.get("description", t)) if isinstance(t, dict) else str(t) for t in transformations
+    ]
     if not transformed and executed != source:
         reject("El plan ejecutado difiere del importado pero transformed es false.")
     elif transformed and executed == source:
@@ -325,8 +358,10 @@ def _check_mission(mission, plan, a, reject, pending):
     elif transformed and not transformations:
         reject("transformed es true pero no se describen las transformaciones.")
     elif transformed:
-        pending("El ejecutor transformó el plan antes de simularlo: el resultado no corresponde "
-                "exactamente a la misión importada.")
+        pending(
+            "El ejecutor transformó el plan antes de simularlo: el resultado no corresponde "
+            "exactamente a la misión importada."
+        )
 
 
 def _check_environment(env, a, reject):
@@ -367,8 +402,11 @@ def _check_criteria(criteria, a, reject, pending):
         reject("criteria debe ser una lista.")
         return
     for c in criteria:
-        if not (isinstance(c, dict) and _nonempty_str(c.get("id"))
-                and c.get("result") in CRITERION_RESULTS):
+        if not (
+            isinstance(c, dict)
+            and _nonempty_str(c.get("id"))
+            and c.get("result") in CRITERION_RESULTS
+        ):
             reject(f"Criterio mal formado: {c!r}.")
             return
         a.criteria.append(c)
@@ -412,24 +450,37 @@ def _check_evidence(evidence, base_dir, a, reject, pending):
             continue
         target = _resolve_evidence(Path(base_dir), rel)
         if target is None:
-            a.evidence.append(EvidenceCheck(str(rel), kind, digest, EV_BAD_PATH,
-                                            "ruta fuera del directorio del resultado"))
-            reject(f"Evidencia {rel!r}: la ruta debe ser relativa y estar dentro del directorio del resultado.")
+            a.evidence.append(
+                EvidenceCheck(
+                    str(rel), kind, digest, EV_BAD_PATH, "ruta fuera del directorio del resultado"
+                )
+            )
+            reject(
+                f"Evidencia {rel!r}: la ruta debe ser relativa y estar dentro del directorio del resultado."
+            )
             continue
         if not target.is_file():
             a.evidence.append(EvidenceCheck(rel, kind, digest, EV_MISSING, "no disponible"))
             continue
         actual = sha256_file(target)
         if actual != digest:
-            a.evidence.append(EvidenceCheck(rel, kind, digest, EV_MISMATCH, f"sha256 real {actual[:12]}…"))
+            a.evidence.append(
+                EvidenceCheck(rel, kind, digest, EV_MISMATCH, f"sha256 real {actual[:12]}…")
+            )
             reject(f"Evidencia {rel} modificada: su sha256 no coincide.")
             continue
         a.evidence.append(EvidenceCheck(rel, kind, digest, EV_OK))
 
     # A copy of the executed plan, when attached, must be exactly the declared one.
     for e in a.evidence:
-        if e.kind == "executed_plan" and a.executed_plan_sha256 and e.sha256 != a.executed_plan_sha256:
-            reject(f"La evidencia {e.path} no es el plan ejecutado declarado (executed_plan_sha256).")
+        if (
+            e.kind == "executed_plan"
+            and a.executed_plan_sha256
+            and e.sha256 != a.executed_plan_sha256
+        ):
+            reject(
+                f"La evidencia {e.path} no es el plan ejecutado declarado (executed_plan_sha256)."
+            )
     missing = [e.path for e in a.evidence if e.state in (EV_MISSING, EV_NOT_CHECKED)]
     if missing:
         pending("Evidencias no verificables: " + ", ".join(missing) + ".")

@@ -52,9 +52,17 @@ class _UdpWriter:
 class TelemetrySimulator:
     """Thread that sends synthetic telemetry at ``rate_hz``."""
 
-    def __init__(self, host: str, port: int, rate_hz: float = 4.0,
-                 drop_after: float = None, drop_for: float = 0.0,
-                 armed: bool = False, custom_mode: int = 0, serve_port: int = None):
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        rate_hz: float = 4.0,
+        drop_after: float = None,
+        drop_for: float = 0.0,
+        armed: bool = False,
+        custom_mode: int = 0,
+        serve_port: int = None,
+    ):
         # In serve mode the target is unknown until a GCS sends a datagram.
         self.target = (host, port) if serve_port is None else None
         self.rate_hz = rate_hz
@@ -99,7 +107,7 @@ class TelemetrySimulator:
         while True:
             try:
                 data, addr = self.sock.recvfrom(4096)
-            except (BlockingIOError, OSError):
+            except BlockingIOError, OSError:
                 return
             if self.target is None or self._writer.target is None or addr != self._writer.target:
                 if self.target is None:
@@ -116,8 +124,9 @@ class TelemetrySimulator:
                     key = f"COMMAND_LONG:{msg.command}"
                 self.received[key] = self.received.get(key, 0) + 1
                 if msg.get_type() == "PARAM_REQUEST_LIST" and not self.paused:
-                    self.mav.param_value_send(b"SIM_TEST_PARAM", 1.0,
-                                              mavlink2.MAV_PARAM_TYPE_REAL32, 1, 0)
+                    self.mav.param_value_send(
+                        b"SIM_TEST_PARAM", 1.0, mavlink2.MAV_PARAM_TYPE_REAL32, 1, 0
+                    )
 
     def _run(self) -> None:
         start = time.monotonic()
@@ -141,8 +150,14 @@ class TelemetrySimulator:
         if self.armed:
             base_mode |= mavlink2.MAV_MODE_FLAG_SAFETY_ARMED
         status = mavlink2.MAV_STATE_ACTIVE if self.armed else mavlink2.MAV_STATE_STANDBY
-        mav.heartbeat_send(mavlink2.MAV_TYPE_QUADROTOR, mavlink2.MAV_AUTOPILOT_ARDUPILOTMEGA,
-                           base_mode, self.custom_mode, status, 3)
+        mav.heartbeat_send(
+            mavlink2.MAV_TYPE_QUADROTOR,
+            mavlink2.MAV_AUTOPILOT_ARDUPILOTMEGA,
+            base_mode,
+            self.custom_mode,
+            status,
+            3,
+        )
         self.sent_heartbeats += 1
 
         angle = elapsed / 20.0
@@ -154,11 +169,30 @@ class TelemetrySimulator:
         remaining = max(0, 90 - int(elapsed / 20))
 
         mav.sys_status_send(0, 0, 0, 450, voltage_mv, 1100, remaining, 0, 0, 0, 0, 0, 0)
-        mav.global_position_int_send(int(elapsed * 1000) & 0xFFFFFFFF, int(lat * 1e7), int(lon * 1e7),
-                                     rel_alt_mm + 140000, rel_alt_mm, 100, 50, 0, heading_cdeg)
+        mav.global_position_int_send(
+            int(elapsed * 1000) & 0xFFFFFFFF,
+            int(lat * 1e7),
+            int(lon * 1e7),
+            rel_alt_mm + 140000,
+            rel_alt_mm,
+            100,
+            50,
+            0,
+            heading_cdeg,
+        )
         mav.vfr_hud_send(2.1, 2.0, heading_cdeg // 100, 35, rel_alt_mm / 1000.0, 0.1)
-        mav.gps_raw_int_send(int(elapsed * 1e6), 3, int(lat * 1e7), int(lon * 1e7), rel_alt_mm + 140000,
-                             80, 120, 200, heading_cdeg, 12)
+        mav.gps_raw_int_send(
+            int(elapsed * 1e6),
+            3,
+            int(lat * 1e7),
+            int(lon * 1e7),
+            rel_alt_mm + 140000,
+            80,
+            120,
+            200,
+            heading_cdeg,
+            12,
+        )
         if tick % max(1, int(self.rate_hz * 10)) == 0:
             mav.statustext_send(mavlink2.MAV_SEVERITY_INFO, b"SIMULATED telemetry (test sender)")
 
@@ -171,22 +205,45 @@ def _parse_target(value: str):
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--target", type=_parse_target, default=("127.0.0.1", 14560))
-    parser.add_argument("--serve", type=int, default=None, metavar="PORT",
-                        help="bind UDP PORT and send to whoever sends to it (GCS 'udp_connect' mode)")
+    parser.add_argument(
+        "--serve",
+        type=int,
+        default=None,
+        metavar="PORT",
+        help="bind UDP PORT and send to whoever sends to it (GCS 'udp_connect' mode)",
+    )
     parser.add_argument("--rate", type=float, default=4.0, help="cycles per second (default 4)")
-    parser.add_argument("--duration", type=float, default=0, help="seconds to run (0 = until Ctrl+C)")
-    parser.add_argument("--drop-after", type=float, default=None, help="stop sending after N seconds")
+    parser.add_argument(
+        "--duration", type=float, default=0, help="seconds to run (0 = until Ctrl+C)"
+    )
+    parser.add_argument(
+        "--drop-after", type=float, default=None, help="stop sending after N seconds"
+    )
     parser.add_argument("--drop-for", type=float, default=0.0, help="silence duration in seconds")
-    parser.add_argument("--armed", action="store_true", help="report armed state (display test only)")
+    parser.add_argument(
+        "--armed", action="store_true", help="report armed state (display test only)"
+    )
     parser.add_argument("--mode", type=int, default=0, help="ArduCopter custom_mode to report")
     args = parser.parse_args(argv)
 
-    sim = TelemetrySimulator(*args.target, rate_hz=args.rate, drop_after=args.drop_after,
-                             drop_for=args.drop_for, armed=args.armed, custom_mode=args.mode,
-                             serve_port=args.serve).start()
-    where = f"UDP server :{args.serve} (waiting for a GCS)" if args.serve else f"{args.target[0]}:{args.target[1]}"
+    sim = TelemetrySimulator(
+        *args.target,
+        rate_hz=args.rate,
+        drop_after=args.drop_after,
+        drop_for=args.drop_for,
+        armed=args.armed,
+        custom_mode=args.mode,
+        serve_port=args.serve,
+    ).start()
+    where = (
+        f"UDP server :{args.serve} (waiting for a GCS)"
+        if args.serve
+        else f"{args.target[0]}:{args.target[1]}"
+    )
     print(f"Sending synthetic MAVLink to {where} at {args.rate:g} Hz (Ctrl+C to stop)", flush=True)
     try:
         deadline = time.monotonic() + args.duration if args.duration else None

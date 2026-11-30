@@ -81,12 +81,18 @@ def status_line(manager: DroneManager) -> str:
     age = f"{snap.heartbeat_age_s:.1f} s" if snap.heartbeat_age_s is not None else "—"
     alt_text = f"{alt:.1f} m" if alt is not None else "—"
     armed = "ARMADO" if snap.armed else "desarmado" if snap.armed is False else "armado desconocido"
-    return (f"SYSID {snap.system_id} · {snap.mode or '—'} · {armed} · altura {alt_text} · "
-            f"heartbeat {age} · {manager.guard.status_text()}")
+    return (
+        f"SYSID {snap.system_id} · {snap.mode or '—'} · {armed} · altura {alt_text} · "
+        f"heartbeat {age} · {manager.guard.status_text()}"
+    )
 
 
-def wait_for_provenance(manager: DroneManager, timeout_s: float = PROVENANCE_WAIT_S,
-                        clock: Callable[[], float] = time.monotonic, sleep=time.sleep):
+def wait_for_provenance(
+    manager: DroneManager,
+    timeout_s: float = PROVENANCE_WAIT_S,
+    clock: Callable[[], float] = time.monotonic,
+    sleep=time.sleep,
+):
     """Ask for the SITL evidence (read-only requests) until it is verified or the time runs out."""
     deadline = clock() + timeout_s
     asked_at = None
@@ -100,15 +106,18 @@ def wait_for_provenance(manager: DroneManager, timeout_s: float = PROVENANCE_WAI
         sleep(0.2)
 
 
-def authorize(manager: DroneManager, ask: Callable[[str], str] = input,
-              say: Callable[[str], None] = print) -> bool:
+def authorize(
+    manager: DroneManager, ask: Callable[[str], str] = input, say: Callable[[str], None] = print
+) -> bool:
     """SITL session only: every checklist item, then the typed SYSID. Never the hardware path."""
     verdict, evidence = manager.provenance()
     if not verdict.verified:
         say("No es un simulador verificado: solo monitorización. " + "; ".join(verdict.reasons))
         return False
-    say(f"SIMULACIÓN SITL VERIFICADA (SYSID {verdict.system[0]}): SIM_SPEEDUP = {evidence.sim_speedup}, "
-        f"pre-arm {'OK' if evidence.prearm_ok else 'NO superado'}, FS_GCS_ENABLE = {evidence.fs_gcs_enable}")
+    say(
+        f"SIMULACIÓN SITL VERIFICADA (SYSID {verdict.system[0]}): SIM_SPEEDUP = {evidence.sim_speedup}, "
+        f"pre-arm {'OK' if evidence.prearm_ok else 'NO superado'}, FS_GCS_ENABLE = {evidence.fs_gcs_enable}"
+    )
     confirmations = []
     for item in SITL_CHECKLIST:
         answer = ask(f"  ¿{item}? [s/N] ").strip().lower()
@@ -159,7 +168,9 @@ def keyboard_control(manager: DroneManager, say: Callable[[str], None] = print) 
     listener = keyboard.Listener(on_press=on_press, on_release=on_release)
     listener.start()
     if getattr(listener, "IS_TRUSTED", True) is False:
-        say("macOS no deja leer el teclado: da permiso de Accesibilidad a esta terminal. ESC no funcionará; Ctrl+C para salir.")
+        say(
+            "macOS no deja leer el teclado: da permiso de Accesibilidad a esta terminal. ESC no funcionará; Ctrl+C para salir."
+        )
     try:
         while not done.is_set() and manager.current_mode == manager.MODE_MANUAL_KEYBOARD:
             done.wait(0.5)
@@ -178,16 +189,20 @@ def flush_terminal_input() -> None:
     try:
         if os.name == "nt":
             import msvcrt
+
             while msvcrt.kbhit():
                 msvcrt.getwch()
         else:
             import termios
+
             termios.tcflush(sys.stdin, termios.TCIFLUSH)
     except Exception:
         pass
 
 
-def wait_landed(manager: DroneManager, say: Callable[[str], None] = print, timeout_s: float = 180.0) -> None:
+def wait_landed(
+    manager: DroneManager, say: Callable[[str], None] = print, timeout_s: float = 180.0
+) -> None:
     vehicle = manager.link.vehicle
     deadline = time.monotonic() + timeout_s
     try:
@@ -211,13 +226,15 @@ def ticker(manager: DroneManager, stop: threading.Event) -> None:
         stop.wait(TICK_S)
 
 
-def menu(manager: DroneManager, ask: Callable[[str], str] = input, say: Callable[[str], None] = print) -> None:
+def menu(
+    manager: DroneManager, ask: Callable[[str], str] = input, say: Callable[[str], None] = print
+) -> None:
     while True:
         say(MENU)
         say(status_line(manager))
         try:
             choice = ask("Opción: ").strip()
-        except (EOFError, KeyboardInterrupt):
+        except EOFError, KeyboardInterrupt:
             choice = "0"
         if choice == "1":
             if manager.guard.state != cg.AUTHORIZED and not authorize(manager, ask, say):
@@ -239,10 +256,17 @@ def menu(manager: DroneManager, ask: Callable[[str], str] = input, say: Callable
             if manager.link and manager.link.vehicle and manager.link.vehicle.armed:
                 wait_landed(manager, say)
         elif choice == "4":
-            say("RTL solicitado." if manager.return_to_launch() else f"RTL rechazado: {manager.last_error}")
+            say(
+                "RTL solicitado."
+                if manager.return_to_launch()
+                else f"RTL rechazado: {manager.last_error}"
+            )
         elif choice == "5":
             verdict, _ = manager.provenance()
-            say(f"Procedencia: {verdict.status}" + (f" ({'; '.join(verdict.reasons)})" if verdict.reasons else ""))
+            say(
+                f"Procedencia: {verdict.status}"
+                + (f" ({'; '.join(verdict.reasons)})" if verdict.reasons else "")
+            )
         elif choice == "6":
             manager.stop_active_controller()
             manager.guard.revoke("Revocada por el operador")
@@ -252,8 +276,9 @@ def menu(manager: DroneManager, ask: Callable[[str], str] = input, say: Callable
                 return
 
 
-def exit_allowed(manager: DroneManager, ask: Callable[[str], str] = input,
-                 say: Callable[[str], None] = print) -> bool:
+def exit_allowed(
+    manager: DroneManager, ask: Callable[[str], str] = input, say: Callable[[str], None] = print
+) -> bool:
     snap = manager.snapshot()
     if snap.armed is False:
         return True
@@ -262,10 +287,14 @@ def exit_allowed(manager: DroneManager, ask: Callable[[str], str] = input,
 
 
 def main(argv: Optional[Iterable[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--connect", default=os.getenv("SIM_conn_str") or "udpin:0.0.0.0:14560",
-                        help="cadena MAVLink del SITL (por defecto SIM_conn_str o udpin:0.0.0.0:14560)")
+    parser = argparse.ArgumentParser(
+        description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--connect",
+        default=os.getenv("SIM_conn_str") or "udpin:0.0.0.0:14560",
+        help="cadena MAVLink del SITL (por defecto SIM_conn_str o udpin:0.0.0.0:14560)",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     manager = DroneManager()
@@ -280,7 +309,11 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
         if verdict.verified:
             print(f"SITL verificado: SYSID {verdict.system[0]}.")
         else:
-            print("No se ha verificado un SITL: solo monitorización (" + "; ".join(verdict.reasons) + ").")
+            print(
+                "No se ha verificado un SITL: solo monitorización ("
+                + "; ".join(verdict.reasons)
+                + ")."
+            )
         menu(manager)
     finally:
         manager.stop_active_controller()

@@ -36,8 +36,15 @@ KEY_FILE = "sitl-trust.key"
 KEY_FILE_ENV = "SAFEFLIGHT_SITL_KEY_FILE"
 KEY_BYTES = 32
 
-RECEIPT_FIELDS = {"schema", "schema_version", "algorithm", "key_id", "run_id", "result_sha256",
-                  "hmac_sha256"}
+RECEIPT_FIELDS = {
+    "schema",
+    "schema_version",
+    "algorithm",
+    "key_id",
+    "run_id",
+    "result_sha256",
+    "hmac_sha256",
+}
 RUN_ID = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _HEX16 = re.compile(r"^[0-9a-f]{16}$")
@@ -71,9 +78,15 @@ def make_receipt(key: bytes, run_id: str, result_bytes: bytes) -> dict:
     if not RUN_ID.match(run_id):
         raise ValueError("run_id must match [A-Za-z0-9._:-]{1,128}")
     digest = hashlib.sha256(result_bytes).hexdigest()
-    return {"schema": RECEIPT_SCHEMA, "schema_version": RECEIPT_VERSION, "algorithm": ALGORITHM,
-            "key_id": key_id(key), "run_id": run_id, "result_sha256": digest,
-            "hmac_sha256": sign(key, run_id, digest)}
+    return {
+        "schema": RECEIPT_SCHEMA,
+        "schema_version": RECEIPT_VERSION,
+        "algorithm": ALGORITHM,
+        "key_id": key_id(key),
+        "run_id": run_id,
+        "result_sha256": digest,
+        "hmac_sha256": sign(key, run_id, digest),
+    }
 
 
 # -- key ---------------------------------------------------------------------------
@@ -86,7 +99,9 @@ def parse_key(text: str) -> bytes:
     """64 hex characters (any case), surrounding whitespace allowed."""
     value = text.strip()
     if not re.fullmatch(r"[0-9a-fA-F]{64}", value):
-        raise KeyFileError(f"la clave debe tener exactamente {KEY_BYTES * 2} caracteres hexadecimales")
+        raise KeyFileError(
+            f"la clave debe tener exactamente {KEY_BYTES * 2} caracteres hexadecimales"
+        )
     key = bytes.fromhex(value)
     if key == TEST_VECTOR_KEY:
         raise KeyFileError("es la clave pública del vector de prueba; genera una clave propia")
@@ -108,18 +123,30 @@ def load_key(path: Optional[os.PathLike] = None) -> Tuple[Optional[bytes], str]:
 
 
 # -- verification --------------------------------------------------------------------
-def verify_receipt(key: bytes, receipt_bytes: bytes, run_id: str, result_bytes: bytes) -> Tuple[bool, str]:
+def verify_receipt(
+    key: bytes, receipt_bytes: bytes, run_id: str, result_bytes: bytes
+) -> Tuple[bool, str]:
     try:
         r = json.loads(receipt_bytes.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError):
+    except UnicodeDecodeError, ValueError:
         return False, "recibo ilegible"
     if not isinstance(r, dict) or set(r) != RECEIPT_FIELDS:
         return False, "recibo mal formado (campos distintos de los del formato v1)"
-    if r["schema"] != RECEIPT_SCHEMA or r["schema_version"] != RECEIPT_VERSION or r["algorithm"] != ALGORITHM:
+    if (
+        r["schema"] != RECEIPT_SCHEMA
+        or r["schema_version"] != RECEIPT_VERSION
+        or r["algorithm"] != ALGORITHM
+    ):
         return False, "formato o algoritmo de recibo no soportado"
-    if not (isinstance(r["run_id"], str) and RUN_ID.match(r["run_id"])
-            and all(isinstance(r[k], str) and _HEX64.match(r[k]) for k in ("result_sha256", "hmac_sha256"))
-            and isinstance(r["key_id"], str) and _HEX16.match(r["key_id"])):
+    if not (
+        isinstance(r["run_id"], str)
+        and RUN_ID.match(r["run_id"])
+        and all(
+            isinstance(r[k], str) and _HEX64.match(r[k]) for k in ("result_sha256", "hmac_sha256")
+        )
+        and isinstance(r["key_id"], str)
+        and _HEX16.match(r["key_id"])
+    ):
         return False, "recibo mal formado"
     if r["run_id"] != run_id:
         return False, "el recibo es de otra ejecución (run_id distinto)"
@@ -134,6 +161,7 @@ def verify_receipt(key: bytes, receipt_bytes: bytes, run_id: str, result_bytes: 
 
 def make_verifier(key: Optional[bytes]):
     """ProvenanceVerifier for safeflight.mission.sitl_result.assess; None key -> never verifies."""
+
     def verify(assessment, result_bytes: bytes, base_dir: Optional[Path]) -> Tuple[bool, str]:
         if key is None:
             return False, "sin clave SITL configurada"
@@ -147,4 +175,5 @@ def make_verifier(key: Optional[bytes]):
         except OSError:
             return False, "recibo ilegible"
         return verify_receipt(key, data, assessment.run_id, result_bytes)
+
     return verify

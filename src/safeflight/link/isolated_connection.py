@@ -5,6 +5,7 @@ there is no learned list of senders. TCP has one stream and never auto-reconnect
 Input identity is checked before DroneKit receives any telemetry. A foreign
 SYSID/COMPID poisons this connection until an explicit reconnect.
 """
+
 from __future__ import annotations
 
 import collections
@@ -23,16 +24,16 @@ from pymavlink import mavutil
 
 
 def packet_source(message):
-    if not message.get_type().startswith('UNKNOWN_'):
+    if not message.get_type().startswith("UNKNOWN_"):
         return message.get_srcSystem(), message.get_srcComponent()
     # pymavlink 2.4.49's MAVLink_unknown keeps the complete frame but leaves
     # _header at 0/0. Check its wire header before discarding unsupported data.
     # Unknown payloads never become telemetry or evidence of provenance.
     raw = bytes(message.get_msgbuf())
-    if len(raw)>=12 and raw[0]==0xFD and len(raw)==raw[1]+12+(13 if raw[2]&1 else 0):
-        return raw[5],raw[6]
-    if len(raw)>=8 and raw[0]==0xFE and len(raw)==raw[1]+8:
-        return raw[3],raw[4]
+    if len(raw) >= 12 and raw[0] == 0xFD and len(raw) == raw[1] + 12 + (13 if raw[2] & 1 else 0):
+        return raw[5], raw[6]
+    if len(raw) >= 8 and raw[0] == 0xFE and len(raw) == raw[1] + 8:
+        return raw[3], raw[4]
     return None
 
 
@@ -68,7 +69,7 @@ class FixedPeerUDP(mavutil.mavudp):
     def recv(self, n=None):
         try:
             return self.port.recv(65535)
-        except (BlockingIOError, ConnectionRefusedError):
+        except BlockingIOError, ConnectionRefusedError:
             return b""
 
     def write(self, buf):
@@ -84,28 +85,43 @@ class FleetVehicle(Vehicle):
         self._heartbeat_error = heartbeat_timeout
         self._heartbeat_started = True
         self._heartbeat_lastreceived = start
+
         def wait_for(predicate):
             while not predicate():
-                if not self._handler._alive or time.monotonic()-start > heartbeat_timeout:
+                if not self._handler._alive or time.monotonic() - start > heartbeat_timeout:
                     raise TimeoutError("SITL handshake incompleto")
-                time.sleep(.05)
+                time.sleep(0.05)
+
         wait_for(lambda: self._heartbeat_lastreceived != start)
         self._handler.target_system = self._heartbeat_system
         wait_for(lambda: self._flightmode not in (None, "INITIALISING", "MAV"))
-        self._master.mav.request_data_stream_send(self._master.target_system, 1,
-                                                mavutil.mavlink.MAV_DATA_STREAM_ALL, rate, 1)
+        self._master.mav.request_data_stream_send(
+            self._master.target_system, 1, mavutil.mavlink.MAV_DATA_STREAM_ALL, rate, 1
+        )
         self.add_message_listener("HEARTBEAT", self.send_capabilities_request)
+
         def parameters_started():
             self._master.param_fetch_all()
             return self._params_count > -1
+
         wait_for(parameters_started)
 
     def simple_takeoff(self, alt=None):
         # DroneKit's original method builds (0,0). Fleet commands always name a vehicle.
         if alt is not None:
             self._master.mav.command_long_send(
-                self._master.target_system, self._master.target_component,
-                mavutil.mavlink.MAV_CMD_NAV_TAKEOFF, 0, 0, 0, 0, 0, 0, 0, float(alt))
+                self._master.target_system,
+                self._master.target_component,
+                mavutil.mavlink.MAV_CMD_NAV_TAKEOFF,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                float(alt),
+            )
 
 
 class IsolatedConnection:
@@ -134,7 +150,7 @@ class IsolatedConnection:
         try:
             if self.handler.master.port.getpeername() != (self.endpoint.host, self.endpoint.port):
                 return "El destino efectivo de la conexión cambió"
-        except (AttributeError, OSError):
+        except AttributeError, OSError:
             return "No se puede comprobar el destino efectivo de la conexión"
         return ""
 
@@ -145,7 +161,9 @@ class IsolatedConnection:
             if ep.transport == "udp":
                 master = FixedPeerUDP(ep)
             else:
-                master = mavutil.mavlink_connection(f"tcp:{ep.host}:{ep.port}", retries=1, autoreconnect=False)
+                master = mavutil.mavlink_connection(
+                    f"tcp:{ep.host}:{ep.port}", retries=1, autoreconnect=False
+                )
                 master.last_address = (ep.host, ep.port)
             # DroneKit 2.9.2 has no master injection API. Initialise its queue and
             # thread closures on a temporary *unstarted* loopback UDP transport,
@@ -176,13 +194,17 @@ class IsolatedConnection:
                         continue
                     source = packet_source(msg)
                     if source != (self.system_id, 1):
-                        self._fault(f"Identidad ambigua ({msg.get_type()}): esperado {self.system_id}/1, recibido "
-                                    f"{source}")
+                        self._fault(
+                            f"Identidad ambigua ({msg.get_type()}): esperado {self.system_id}/1, recibido "
+                            f"{source}"
+                        )
                         continue
-                    if msg.get_type().startswith('UNKNOWN_'):
+                    if msg.get_type().startswith("UNKNOWN_"):
                         continue
                     if msg.get_type() == "HEARTBEAT" and (msg.autopilot != 3 or msg.type == 6):
-                        self._fault("HEARTBEAT GCS/companion no puede acreditar un autopiloto ArduPilot")
+                        self._fault(
+                            "HEARTBEAT GCS/companion no puede acreditar un autopiloto ArduPilot"
+                        )
                         continue
                     return msg
 

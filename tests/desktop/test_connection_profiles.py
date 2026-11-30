@@ -77,7 +77,8 @@ def test_corrupt_file_is_quarantined_and_defaults_restored(tmp_path):
 
 def test_future_schema_version_is_not_silently_accepted(tmp_path):
     (tmp_path / "connection_profiles.json").write_text(
-        json.dumps({"schema_version": 99, "profiles": []}), encoding="utf-8")
+        json.dumps({"schema_version": 99, "profiles": []}), encoding="utf-8"
+    )
     s = ProfileStore(config_dir=tmp_path, environ={}).load()
     assert any("ilegibles" in w for w in s.warnings)
 
@@ -87,10 +88,16 @@ def test_invalid_profile_is_skipped_and_builtins_restored(tmp_path):
     bad = dict(good, id="broken", builtin=False)
     bad["mavlink"] = dict(good["mavlink"], local_port=80)
     incomplete = {"id": "partial", "name": "Partial", "kind": "custom"}  # defaults fill the rest
-    (tmp_path / "connection_profiles.json").write_text(json.dumps({
-        "schema_version": 1, "active_profile_id": "broken",
-        "profiles": [good, bad, incomplete],
-    }), encoding="utf-8")
+    (tmp_path / "connection_profiles.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "active_profile_id": "broken",
+                "profiles": [good, bad, incomplete],
+            }
+        ),
+        encoding="utf-8",
+    )
     s = ProfileStore(config_dir=tmp_path, environ={}).load()
     ids = [p.id for p in s.profiles]
     assert "broken" not in ids and "partial" in ids
@@ -109,9 +116,16 @@ def test_unknown_fields_are_ignored(tmp_path):
 
 # -- migration -----------------------------------------------------------------
 def test_legacy_video_settings_are_migrated(tmp_path):
-    (tmp_path / "video_settings.json").write_text(json.dumps({
-        "video_mode": "rtsp", "rtp_udp_port": 5600, "rtsp_url": "rtsp://192.168.144.40:8554/cam",
-    }), encoding="utf-8")
+    (tmp_path / "video_settings.json").write_text(
+        json.dumps(
+            {
+                "video_mode": "rtsp",
+                "rtp_udp_port": 5600,
+                "rtsp_url": "rtsp://192.168.144.40:8554/cam",
+            }
+        ),
+        encoding="utf-8",
+    )
     s = ProfileStore(config_dir=tmp_path, environ={}).load()
     cell = s.get("cellular-vpn")
     assert cell.video.mode == "rtsp"
@@ -123,35 +137,61 @@ def test_stored_rtp_profiles_migrate_to_rtsp(tmp_path):
     """RTP/UDP video was removed: built-ins get their factory video, custom ones keep their URL."""
     stored = ProfileStore(config_dir=tmp_path, environ={}).load().to_dict()
     sitl = next(p for p in stored["profiles"] if p["id"] == "sitl")
-    sitl["video"] = {"mode": "rtp_udp", "rtp_udp_port": 5004, "rtsp_url": "rtsp://10.0.0.9/x", "rtsp_transport": "tcp"}
-    custom = dict(sitl, id="mine", name="Mine", builtin=False,
-                  video={"mode": "rtp_udp", "rtp_udp_port": 5600, "rtsp_url": "rtsp://10.0.0.9:8554/cam", "rtsp_transport": "udp"})
+    sitl["video"] = {
+        "mode": "rtp_udp",
+        "rtp_udp_port": 5004,
+        "rtsp_url": "rtsp://10.0.0.9/x",
+        "rtsp_transport": "tcp",
+    }
+    custom = dict(
+        sitl,
+        id="mine",
+        name="Mine",
+        builtin=False,
+        video={
+            "mode": "rtp_udp",
+            "rtp_udp_port": 5600,
+            "rtsp_url": "rtsp://10.0.0.9:8554/cam",
+            "rtsp_transport": "udp",
+        },
+    )
     stored["profiles"].append(custom)
     (tmp_path / "connection_profiles.json").write_text(json.dumps(stored), encoding="utf-8")
 
     s = ProfileStore(config_dir=tmp_path, environ={}).load()
     assert vars(s.get("sitl").video) == vars(default_profiles()[3].video)
-    assert vars(s.get("mine").video) == {"mode": "rtsp", "rtsp_url": "rtsp://10.0.0.9:8554/cam", "rtsp_transport": "udp"}
+    assert vars(s.get("mine").video) == {
+        "mode": "rtsp",
+        "rtsp_url": "rtsp://10.0.0.9:8554/cam",
+        "rtsp_transport": "udp",
+    }
     assert sum("RTP/UDP ya no se admite" in w for w in s.warnings) == 2
     s.save()
     assert "rtp_udp" not in (tmp_path / "connection_profiles.json").read_text(encoding="utf-8")
 
 
 def test_factory_profiles_use_rtsp():
-    assert all(p.video.mode == "rtsp" and valid_rtsp_url(p.video.rtsp_url) for p in default_profiles())
+    assert all(
+        p.video.mode == "rtsp" and valid_rtsp_url(p.video.rtsp_url) for p in default_profiles()
+    )
 
 
 def test_env_connection_strings_are_migrated(tmp_path):
-    s = ProfileStore(config_dir=tmp_path, environ={
-        "SIM_conn_str": "tcp:127.0.0.1:5760",
-        "REAL_conn_str": "udpin:0.0.0.0:14570",
-    }).load()
+    s = ProfileStore(
+        config_dir=tmp_path,
+        environ={
+            "SIM_conn_str": "tcp:127.0.0.1:5760",
+            "REAL_conn_str": "udpin:0.0.0.0:14570",
+        },
+    ).load()
     assert s.get("sitl").mavlink_connection_string() == "tcp:127.0.0.1:5760"
     assert s.get("cellular-vpn").mavlink_connection_string() == "udpin:0.0.0.0:14570"
 
 
 def test_unparseable_env_string_becomes_custom(tmp_path):
-    s = ProfileStore(config_dir=tmp_path, environ={"REAL_conn_str": "host.docker.internal:14560"}).load()
+    s = ProfileStore(
+        config_dir=tmp_path, environ={"REAL_conn_str": "host.docker.internal:14560"}
+    ).load()
     m = s.get("cellular-vpn").mavlink
     assert m.transport == "custom"
     assert s.get("cellular-vpn").mavlink_connection_string() == "host.docker.internal:14560"
@@ -187,19 +227,35 @@ def test_upsert_cannot_promote_custom_profile_to_builtin(store):
 
 
 # -- validation ----------------------------------------------------------------
-@pytest.mark.parametrize("mavlink,ok", [
-    (MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=14550), True),
-    (MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=80), False),
-    (MavlinkEndpoint(transport="udp_connect", remote_host="192.168.144.20", remote_port=14550), True),
-    (MavlinkEndpoint(transport="udp_connect", remote_host="", remote_port=14550), False),
-    (MavlinkEndpoint(transport="udp_connect", remote_host="bad host", remote_port=14550), False),
-    (MavlinkEndpoint(transport="tcp_client", remote_host="raspberrypi.local", remote_port=5760), True),
-    (MavlinkEndpoint(transport="serial", serial_device="/dev/ttyACM0", baud_rate=115200), True),
-    (MavlinkEndpoint(transport="serial", serial_device="COM5", baud_rate=12345), False),
-    (MavlinkEndpoint(transport="custom", connection_string="udpin:0.0.0.0:14560"), True),
-    (MavlinkEndpoint(transport="custom", connection_string="a\nb"), False),
-    (MavlinkEndpoint(transport="telepathy"), False),
-])
+@pytest.mark.parametrize(
+    "mavlink,ok",
+    [
+        (MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=14550), True),
+        (MavlinkEndpoint(transport="udp_listen", local_host="0.0.0.0", local_port=80), False),
+        (
+            MavlinkEndpoint(
+                transport="udp_connect", remote_host="192.168.144.20", remote_port=14550
+            ),
+            True,
+        ),
+        (MavlinkEndpoint(transport="udp_connect", remote_host="", remote_port=14550), False),
+        (
+            MavlinkEndpoint(transport="udp_connect", remote_host="bad host", remote_port=14550),
+            False,
+        ),
+        (
+            MavlinkEndpoint(
+                transport="tcp_client", remote_host="raspberrypi.local", remote_port=5760
+            ),
+            True,
+        ),
+        (MavlinkEndpoint(transport="serial", serial_device="/dev/ttyACM0", baud_rate=115200), True),
+        (MavlinkEndpoint(transport="serial", serial_device="COM5", baud_rate=12345), False),
+        (MavlinkEndpoint(transport="custom", connection_string="udpin:0.0.0.0:14560"), True),
+        (MavlinkEndpoint(transport="custom", connection_string="a\nb"), False),
+        (MavlinkEndpoint(transport="telepathy"), False),
+    ],
+)
 def test_mavlink_validation(mavlink, ok):
     profile = ConnectionProfile(id="t", name="T", mavlink=mavlink)
     if ok:
@@ -210,7 +266,9 @@ def test_mavlink_validation(mavlink, ok):
 
 
 def test_video_modes_are_validated():
-    p = ConnectionProfile(id="t", name="T", video=VideoSource(mode="rtsp", rtsp_url="udp://1.2.3.4:5004"))
+    p = ConnectionProfile(
+        id="t", name="T", video=VideoSource(mode="rtsp", rtsp_url="udp://1.2.3.4:5004")
+    )
     with pytest.raises(ProfileValidationError):
         validate_profile(p)
     # An invalid RTSP URL does not matter without video.
@@ -252,13 +310,22 @@ def test_rtsp_url_helpers():
     assert not valid_rtsp_url("http://x/y")
     assert not valid_rtsp_url("rtsp://host:99999/x")
     assert redact_url("rtsp://user:secret@10.0.0.1:8554/cam") == "rtsp://user:***@10.0.0.1:8554/cam"
-    assert "secret" not in ConnectionProfile(
-        id="t", name="T", video=VideoSource(mode="rtsp", rtsp_url="rtsp://u:secret@h/p")).video_summary()
+    assert (
+        "secret"
+        not in ConnectionProfile(
+            id="t", name="T", video=VideoSource(mode="rtsp", rtsp_url="rtsp://u:secret@h/p")
+        ).video_summary()
+    )
 
 
 def test_shared_example_matches_factory_profiles(tmp_path):
     """shared/examples must reflect the current Desktop factory profiles."""
     from conftest import ROOT
-    example = json.loads((ROOT / "shared" / "examples" / "connection-profiles.example.json").read_text(encoding="utf-8"))
+
+    example = json.loads(
+        (ROOT / "shared" / "examples" / "connection-profiles.example.json").read_text(
+            encoding="utf-8"
+        )
+    )
     current = ProfileStore(config_dir=tmp_path, environ={}).load().to_dict()
     assert example == current, "regenerate shared/examples/connection-profiles.example.json"

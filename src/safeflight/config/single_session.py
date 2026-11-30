@@ -5,6 +5,7 @@ the video receiver in process-wide globals: two tabs would share one vehicle and
 closing tab would tear the link down for the other. Only one tab may own the UI;
 the rest are told the application is busy until the owner closes or reloads.
 """
+
 import threading
 
 

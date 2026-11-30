@@ -30,9 +30,18 @@ from safeflight.safety import command_guard as cg  # noqa: E402
 from safeflight.link.drone_manager import DroneManager  # noqa: E402
 from safeflight.mission.trajectory import Trajectory  # noqa: E402
 
-CONTROL_KEYS = ("COMMAND_LONG:400", "COMMAND_LONG:22", "COMMAND_LONG:176", "COMMAND_LONG:115",
-                "SET_MODE", "SET_POSITION_TARGET_LOCAL_NED", "SET_POSITION_TARGET_GLOBAL_INT",
-                "PARAM_SET", "RC_CHANNELS_OVERRIDE", "MANUAL_CONTROL")
+CONTROL_KEYS = (
+    "COMMAND_LONG:400",
+    "COMMAND_LONG:22",
+    "COMMAND_LONG:176",
+    "COMMAND_LONG:115",
+    "SET_MODE",
+    "SET_POSITION_TARGET_LOCAL_NED",
+    "SET_POSITION_TARGET_GLOBAL_INT",
+    "PARAM_SET",
+    "RC_CHANNELS_OVERRIDE",
+    "MANUAL_CONTROL",
+)
 
 
 def _free_udp_port():
@@ -47,8 +56,9 @@ def test_no_control_command_leaves_the_application_in_monitor_mode():
     sim = TelemetrySimulator("127.0.0.1", port, rate_hz=10, custom_mode=4).start()  # GUIDED
     manager = DroneManager()
     try:
-        assert manager.setup_drone(connection_string=f"udpin:127.0.0.1:{port}",
-                                   heartbeat_timeout=10, connect_timeout=20)
+        assert manager.setup_drone(
+            connection_string=f"udpin:127.0.0.1:{port}", heartbeat_timeout=10, connect_timeout=20
+        )
         vehicle = manager.link.vehicle
         deadline = time.monotonic() + 10
         while manager.identity is None and time.monotonic() < deadline:
@@ -59,9 +69,26 @@ def test_no_control_command_leaves_the_application_in_monitor_mode():
         vehicle.mode = VehicleMode("LAND")
         vehicle.armed = True
         vehicle.simple_takeoff(5)
-        vehicle.send_mavlink(vehicle.message_factory.set_position_target_local_ned_encode(
-            0, 1, 1, mavutil.mavlink.MAV_FRAME_BODY_NED, 0b0000011111000111,
-            0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0))
+        vehicle.send_mavlink(
+            vehicle.message_factory.set_position_target_local_ned_encode(
+                0,
+                1,
+                1,
+                mavutil.mavlink.MAV_FRAME_BODY_NED,
+                0b0000011111000111,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            )
+        )
         # 2. Manager sequences used by the buttons.
         assert manager.arm_and_takeoff_safe(3.0) is False
         assert manager.land() is False
@@ -88,7 +115,9 @@ def test_no_control_command_leaves_the_application_in_monitor_mode():
 
     received_control = {k: v for k, v in sim.received.items() if k in CONTROL_KEYS}
     assert received_control == {}, f"control commands reached the vehicle: {received_control}"
-    assert sim.received.get("HEARTBEAT", 0) > 0          # telemetry link was alive
+    assert sim.received.get("HEARTBEAT", 0) > 0  # telemetry link was alive
     assert sim.received.get("PARAM_REQUEST_LIST", 0) > 0
     blocked = manager.guard.blocked_counts
-    assert any(k.startswith(("SET_MODE", "COMMAND_LONG:400", "COMMAND_LONG:22")) for k in blocked), blocked
+    assert any(
+        k.startswith(("SET_MODE", "COMMAND_LONG:400", "COMMAND_LONG:22")) for k in blocked
+    ), blocked

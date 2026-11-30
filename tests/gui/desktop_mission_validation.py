@@ -50,8 +50,11 @@ def pick_file(gui, path: Path, button="Importar .plan", timeout=20):
     gui.invoke(button)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        dialogs = [w for w in Desktop(backend="win32").windows(class_name="#32770")
-                   if w.is_visible() and w.window_text().startswith("Importar")]
+        dialogs = [
+            w
+            for w in Desktop(backend="win32").windows(class_name="#32770")
+            if w.is_visible() and w.window_text().startswith("Importar")
+        ]
         if dialogs:
             time.sleep(0.5)
             # Fill the file name box and press "Open" (control id 1) directly: no keyboard focus needed.
@@ -90,7 +93,9 @@ def shot_with_panel(gui, name, step, wheel=12):
 
 def console_has(text):
     """The issue list is selectable text (not exposed to UIA); the app also logs it."""
-    return any(text in p.read_text(encoding="utf-8", errors="replace") for p in WORK.glob("console-*.txt"))
+    return any(
+        text in p.read_text(encoding="utf-8", errors="replace") for p in WORK.glob("console-*.txt")
+    )
 
 
 def main() -> int:
@@ -114,6 +119,7 @@ def main() -> int:
 
     sys.path.insert(0, str(g.ROOT))
     from safeflight.safety import sitl_trust as trust
+
     key = os.urandom(32)
     key_file = WORK / "ephemeral-sitl-trust.key"
     key_file.write_text(key.hex(), encoding="ascii")
@@ -159,7 +165,9 @@ def main() -> int:
         st = status(gui, "Pendiente de validación")
         summary = gui.wait_text(lambda t: "ArduRover ·" in t, timeout=5)
         gui.shot("P-03-ardurover.png", step)
-        step.ok(summary.splitlines()[-1]) if st and summary else step.fail(f"status={st!r} summary={summary!r}")
+        step.ok(summary.splitlines()[-1]) if st and summary else step.fail(
+            f"status={st!r} summary={summary!r}"
+        )
 
         step = Step("P-04", "Quitar misión")
         gui.invoke("Quitar misión")
@@ -198,7 +206,9 @@ def main() -> int:
         import_result(gui, SITL / "ardurover_pass" / "result.json")
         st = status(gui, "Pendiente de validación")
         title = result_title(gui, "Resultado SITL rechazado")
-        ok = st and title and console_has("[SITL]   rechazo: El resultado corresponde a otra misión")
+        ok = (
+            st and title and console_has("[SITL]   rechazo: El resultado corresponde a otra misión")
+        )
         step.ok(st) if ok else step.fail(f"status={st!r} title={title!r}")
 
         step = Step("S-04", "Resultado sintético NO superado: no rechaza la misión")
@@ -210,13 +220,24 @@ def main() -> int:
         step = Step("S-05", "synthetic cambiado a false: procedencia no verificada")
         import_result(gui, untrusted / "result.json")
         st = status(gui, "Pendiente de validación SITL real")
-        title = result_title(gui, "Resultado importado: evidencias íntegras, procedencia no verificada")
+        title = result_title(
+            gui, "Resultado importado: evidencias íntegras, procedencia no verificada"
+        )
         shot_with_panel(gui, "S-05-sitl-untrusted.png", step, wheel=20)
         no_validated = gui.wait_text(lambda t: "Validada en simulación" in t, timeout=2) is None
-        ok = st and title and no_validated and console_has("procedencia_verificada=False resultado=UNTRUSTED_PASS")
-        step.ok(st) if ok else step.fail(f"status={st!r} title={title!r} no_validated={no_validated}")
+        ok = (
+            st
+            and title
+            and no_validated
+            and console_has("procedencia_verificada=False resultado=UNTRUSTED_PASS")
+        )
+        step.ok(st) if ok else step.fail(
+            f"status={st!r} title={title!r} no_validated={no_validated}"
+        )
 
-        step = Step("S-06", "Resultado no sintético con recibo HMAC válido (clave efímera de prueba)")
+        step = Step(
+            "S-06", "Resultado no sintético con recibo HMAC válido (clave efímera de prueba)"
+        )
         import_result(gui, authentic)
         st_ = status(gui, "Validada en simulación")
         title = result_title(gui, "Resultado SITL de confianza: misión superada")
@@ -227,7 +248,9 @@ def main() -> int:
         step = Step("S-07", "Mismo resultado con recibo de otra clave: no verificado")
         import_result(gui, other_key)
         st_ = status(gui, "Pendiente de validación SITL real")
-        title = result_title(gui, "Resultado importado: evidencias íntegras, procedencia no verificada")
+        title = result_title(
+            gui, "Resultado importado: evidencias íntegras, procedencia no verificada"
+        )
         ok = st_ and title and console_has("recibo emitido con otra clave")
         step.ok(st_) if ok else step.fail(f"status={st_!r} title={title!r}")
     finally:
@@ -235,9 +258,14 @@ def main() -> int:
         key_file.unlink(missing_ok=True)
         os.environ.pop(trust.KEY_FILE_ENV, None)
 
-    (OUT / "report.json").write_text(json.dumps(Step.results, indent=2, ensure_ascii=False), encoding="utf-8")
+    (OUT / "report.json").write_text(
+        json.dumps(Step.results, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     failed = [r["id"] for r in Step.results if r["result"] != "PASS"]
-    print(f"\n{len(Step.results) - len(failed)}/{len(Step.results)} PASS" + (f" · FAIL {failed}" if failed else ""))
+    print(
+        f"\n{len(Step.results) - len(failed)}/{len(Step.results)} PASS"
+        + (f" · FAIL {failed}" if failed else "")
+    )
     return 1 if failed else 0
 
 

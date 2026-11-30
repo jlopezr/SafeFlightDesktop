@@ -55,7 +55,9 @@ def _text_field(label: str, value="", width: Optional[int] = None, hint: str = "
     )
 
 
-def _dropdown(label: str, labels: dict, value: str, on_select=None, width: Optional[int] = None) -> ft.Dropdown:
+def _dropdown(
+    label: str, labels: dict, value: str, on_select=None, width: Optional[int] = None
+) -> ft.Dropdown:
     return ft.Dropdown(
         label=label,
         value=value,
@@ -85,30 +87,44 @@ class ConnectionProfilesPanel:
 
     # ------------------------------------------------------------------
     def _build(self) -> None:
-        self.profile_selector = _dropdown("Perfil", {}, "", on_select=self._on_selector_change, width=300)
+        self.profile_selector = _dropdown(
+            "Perfil", {}, "", on_select=self._on_selector_change, width=300
+        )
         self.name_field = _text_field("Nombre", width=300)
         self.kind_dropdown = _dropdown("Tipo", _KIND_LABELS, "custom", width=220)
         self.notes_text = ft.Text("", size=11, color="#f0b429", selectable=True)
 
         self.transport_dropdown = _dropdown(
-            "Transporte MAVLink", _TRANSPORT_LABELS, "udp_listen",
-            on_select=lambda e: self._refresh_visibility(), width=300,
+            "Transporte MAVLink",
+            _TRANSPORT_LABELS,
+            "udp_listen",
+            on_select=lambda e: self._refresh_visibility(),
+            width=300,
         )
         self.local_host_field = _text_field("Dirección local de escucha", "0.0.0.0", 220)
         self.local_port_field = _text_field("Puerto local", "14560", 120)
         self.remote_host_field = _text_field("Dirección remota", "", 220, hint="192.168.x.x")
         self.remote_port_field = _text_field("Puerto remoto", "14550", 120)
-        self.serial_device_field = _text_field("Dispositivo serie", "", 220, hint="COM5 / /dev/ttyACM0")
+        self.serial_device_field = _text_field(
+            "Dispositivo serie", "", 220, hint="COM5 / /dev/ttyACM0"
+        )
         self.baud_field = _text_field("Baudios", "57600", 120)
-        self.custom_conn_field = _text_field("Cadena de conexión", "", 360, hint="udpin:0.0.0.0:14560")
+        self.custom_conn_field = _text_field(
+            "Cadena de conexión", "", 360, hint="udpin:0.0.0.0:14560"
+        )
         self.conn_preview = ft.Text("", size=12, color="#3b8ed0", selectable=True)
 
         self.video_mode_dropdown = _dropdown(
-            "Fuente de vídeo", _VIDEO_LABELS, "rtsp",
-            on_select=lambda e: self._refresh_visibility(), width=300,
+            "Fuente de vídeo",
+            _VIDEO_LABELS,
+            "rtsp",
+            on_select=lambda e: self._refresh_visibility(),
+            width=300,
         )
         self.rtsp_url_field = _text_field("URL RTSP", "", 420, hint="rtsp://IP:8554/ruta")
-        self.rtsp_transport_dropdown = _dropdown("Transporte RTSP", {"tcp": "TCP", "udp": "UDP"}, "tcp", width=140)
+        self.rtsp_transport_dropdown = _dropdown(
+            "Transporte RTSP", {"tcp": "TCP", "udp": "UDP"}, "tcp", width=140
+        )
 
         self.connect_timeout_field = _text_field("Timeout conexión (s)", "90", 150)
         self.heartbeat_timeout_field = _text_field("Espera 1er heartbeat (s)", "30", 170)
@@ -121,10 +137,14 @@ class ConnectionProfilesPanel:
 
         self.btn_new = ft.TextButton("Nuevo", on_click=self._new_profile)
         self.btn_duplicate = ft.TextButton("Duplicar", on_click=self._duplicate_profile)
-        self.btn_restore = ft.TextButton("Restaurar valores de fábrica", on_click=self._restore_profile)
+        self.btn_restore = ft.TextButton(
+            "Restaurar valores de fábrica", on_click=self._restore_profile
+        )
         self.btn_delete = ft.TextButton("Eliminar", on_click=self._delete_profile)
         self.btn_cancel = ft.TextButton("Cerrar", on_click=lambda e: self.close())
-        self.btn_save = ft.Button("Guardar y seleccionar", bgcolor="#28a745", color="white", on_click=self._save)
+        self.btn_save = ft.Button(
+            "Guardar y seleccionar", bgcolor="#28a745", color="white", on_click=self._save
+        )
 
         def section(title: str) -> ft.Text:
             return ft.Text(title, size=12, weight=ft.FontWeight.BOLD, color="gray")
@@ -208,7 +228,9 @@ class ConnectionProfilesPanel:
 
     # ------------------------------------------------------------------
     def open(self, profile_id: Optional[str] = None) -> None:
-        self._load_into_form(self.store.get(profile_id or self.store.active_profile_id) or self.store.active)
+        self._load_into_form(
+            self.store.get(profile_id or self.store.active_profile_id) or self.store.active
+        )
         self.container.visible = True
         self._on_update()
 
@@ -267,7 +289,9 @@ class ConnectionProfilesPanel:
         mode = self.video_mode_dropdown.value
         self.rtsp_row.visible = mode == "rtsp"
         try:
-            self.conn_preview.value = "MAVLink: " + self._form_to_profile().mavlink_connection_string()
+            self.conn_preview.value = (
+                "MAVLink: " + self._form_to_profile().mavlink_connection_string()
+            )
         except Exception:
             self.conn_preview.value = "MAVLink: (valores incompletos)"
         self._on_update()
@@ -330,7 +354,9 @@ class ConnectionProfilesPanel:
         self._on_saved(profile)
 
     def _new_profile(self, e=None) -> None:
-        profile = ConnectionProfile(id=self.store.new_profile_id(), name="Nuevo perfil", kind="custom")
+        profile = ConnectionProfile(
+            id=self.store.new_profile_id(), name="Nuevo perfil", kind="custom"
+        )
         self.store.profiles.append(profile)
         self._load_into_form(profile)
         self._on_message("Perfil creado. Ajusta los valores y pulsa Guardar.", False)

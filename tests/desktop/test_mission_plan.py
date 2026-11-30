@@ -14,17 +14,27 @@ FIXTURES = Path(__file__).parent / "fixtures" / "missions"
 
 
 def item(command, lat=0.0, lon=0.0, alt=0.0, frame=3, p1=0, **extra):
-    return {"type": "SimpleItem", "command": command, "frame": frame, "autoContinue": True,
-            "params": [p1, 0, 0, None, lat, lon, alt], **extra}
+    return {
+        "type": "SimpleItem",
+        "command": command,
+        "frame": frame,
+        "autoContinue": True,
+        "params": [p1, 0, 0, None, lat, lon, alt],
+        **extra,
+    }
 
 
 def copter_plan(**mission):
     doc = {
-        "fileType": "Plan", "version": 1, "groundStation": "QGroundControl",
+        "fileType": "Plan",
+        "version": 1,
+        "groundStation": "QGroundControl",
         "geoFence": {"circles": [], "polygons": [], "version": 2},
         "rallyPoints": {"points": [], "version": 2},
         "mission": {
-            "version": 2, "firmwareType": 3, "vehicleType": 2,
+            "version": 2,
+            "firmwareType": 3,
+            "vehicleType": 2,
             "plannedHomePosition": [41.275, 1.987, 0.0],
             "items": [
                 item(22, 41.275, 1.987, 5),
@@ -54,10 +64,10 @@ def test_agent_exported_arducopter_plan_is_accepted():
     assert plan.status == mp.PENDING
     assert [i.name for i in plan.items] == ["TAKEOFF", "WAYPOINT", "WAYPOINT", "WAYPOINT", "RTL"]
     assert plan.returns_home
-    assert plan.path()[0] == (41.275, 1.987)            # starts at home
-    assert plan.return_leg()[-1] == (41.275, 1.987)     # RTL draws the way back
+    assert plan.path()[0] == (41.275, 1.987)  # starts at home
+    assert plan.return_leg()[-1] == (41.275, 1.987)  # RTL draws the way back
     assert plan.length_m() > 0
-    assert len(plan.sha256) == 64                       # identifies the file for SITL results
+    assert len(plan.sha256) == 64  # identifies the file for SITL results
 
 
 def test_ardurover_plan_is_recognised():
@@ -110,7 +120,7 @@ def test_px4_flagged_plan_is_rejected():
     assert "PX4" in messages(plan, mp.ERROR)
 
 
-@pytest.mark.parametrize("vehicle_type", [1, 20, 0])   # fixed wing, VTOL, generic
+@pytest.mark.parametrize("vehicle_type", [1, 20, 0])  # fixed wing, VTOL, generic
 def test_unsupported_vehicle_types_are_rejected(vehicle_type):
     plan = parse(copter_plan(vehicleType=vehicle_type))
     assert plan.vehicle is None and plan.status == mp.REJECTED
@@ -220,8 +230,17 @@ def test_mission_upload_stays_blocked_even_in_a_control_session():
     """Import is display-only: CommandGuard has no permit kind for mission transfer."""
     enc = m.MAVLink(_Sink(), srcSystem=255, srcComponent=190)
     guard = cg.CommandGuard(clock=lambda: 1000.0, log=lambda _: None)
-    snap = cg.Snapshot(connected=True, system_id=1, component_id=1, vehicle_type="2",
-                       heartbeat_age_s=0.2, armed=False, mode="GUIDED", gps_fix=3, satellites=12)
+    snap = cg.Snapshot(
+        connected=True,
+        system_id=1,
+        component_id=1,
+        vehicle_type="2",
+        heartbeat_age_s=0.2,
+        armed=False,
+        mode="GUIDED",
+        gps_fix=3,
+        satellites=12,
+    )
     guard.set_snapshot_source(lambda: snap)
     assert guard.authorize([True] * 5, "1")
     assert guard.state == cg.AUTHORIZED

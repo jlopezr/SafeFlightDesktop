@@ -23,8 +23,8 @@ from safeflight.config.app_paths import user_config_dir
 FILE_NAME = "map_view.json"
 SCHEMA_VERSION = 1
 
-MIN_FIX_TYPE = 3            # 3D fix or better (GPS_RAW_INT.fix_type)
-MAX_POSITION_AGE_S = 3.0    # age of the position messages themselves (not the heartbeat)
+MIN_FIX_TYPE = 3  # 3D fix or better (GPS_RAW_INT.fix_type)
+MAX_POSITION_AGE_S = 3.0  # age of the position messages themselves (not the heartbeat)
 FOLLOW_ZOOM = 19.0
 RECENTER_DISTANCE_M = 30.0  # follow mode re-centres when the vehicle moved this far
 
@@ -100,8 +100,12 @@ class MapViewStore:
         if not valid_coordinates(lat, lon) or not _finite(zoom):
             raise ValueError("vista del mapa no válida")
         view = MapView(float(lat), float(lon), float(min(max(zoom, 1.0), 22.0)), "saved")
-        self._write({"schema_version": SCHEMA_VERSION,
-                     "initial_view": {"lat": view.lat, "lon": view.lon, "zoom": view.zoom}})
+        self._write(
+            {
+                "schema_version": SCHEMA_VERSION,
+                "initial_view": {"lat": view.lat, "lon": view.lon, "zoom": view.zoom},
+            }
+        )
         self.saved = view
         return view
 

@@ -55,11 +55,26 @@ ARTIFACTS_DIR = DIST_DIR / "artifacts"
 # Only these directories may ever be deleted by --clean. dist/artifacts is
 # deliberately excluded: packages and build reports are kept as evidence and
 # are only replaced by a new build of the same version and platform.
-CLEANABLE = [BUILD_DIR / "pyinstaller", DIST_DIR / "desktop",
-             BUILD_DIR / "test-config", BUILD_DIR / "test-logs", BUILD_DIR / "test-results"]
+CLEANABLE = [
+    BUILD_DIR / "pyinstaller",
+    DIST_DIR / "desktop",
+    BUILD_DIR / "test-config",
+    BUILD_DIR / "test-logs",
+    BUILD_DIR / "test-results",
+]
 
-DESKTOP_REQUIRED_MODULES = ["flet", "flet_desktop", "flet_map", "flet_charts", "flet_video",
-                            "PIL", "dronekit", "pymavlink", "dotenv", "PyInstaller"]
+DESKTOP_REQUIRED_MODULES = [
+    "flet",
+    "flet_desktop",
+    "flet_map",
+    "flet_charts",
+    "flet_video",
+    "PIL",
+    "dronekit",
+    "pymavlink",
+    "dotenv",
+    "PyInstaller",
+]
 
 
 class BuildError(RuntimeError):
@@ -89,10 +104,14 @@ def host_platform() -> str:
 
 def host_arch() -> str:
     machine = platform.machine().lower()
-    return {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}.get(machine, machine)
+    return {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}.get(
+        machine, machine
+    )
 
 
-def run(cmd: List[str], cwd: Path = ROOT, env: Optional[Dict[str, str]] = None, timeout: int = 3600) -> None:
+def run(
+    cmd: List[str], cwd: Path = ROOT, env: Optional[Dict[str, str]] = None, timeout: int = 3600
+) -> None:
     log("$ " + " ".join(str(c) for c in cmd))
     result = subprocess.run([str(c) for c in cmd], cwd=str(cwd), env=env, timeout=timeout)
     if result.returncode != 0:
@@ -101,13 +120,21 @@ def run(cmd: List[str], cwd: Path = ROOT, env: Optional[Dict[str, str]] = None, 
 
 def git_revision() -> Dict[str, object]:
     try:
-        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
-                                text=True, timeout=20).stdout.strip()
-        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT,
-                                    capture_output=True, text=True, timeout=20).stdout.strip())
+        commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=20
+        ).stdout.strip()
+        dirty = bool(
+            subprocess.run(
+                ["git", "status", "--porcelain", "--untracked-files=no"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            ).stdout.strip()
+        )
         if commit:
             return {"commit": commit, "dirty_worktree": dirty}
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         pass
     return {"commit": None, "dirty_worktree": None}
 
@@ -143,12 +170,15 @@ def write_report(name: str, report: Dict[str, object]) -> Path:
 def check_desktop_environment(skip_tests: bool) -> None:
     step("Desktop: environment")
     if sys.version_info[:2] != (3, 14):
-        raise BuildError(f"Python 3.14 required, as in pyproject.toml (found {platform.python_version()})")
+        raise BuildError(
+            f"Python 3.14 required, as in pyproject.toml (found {platform.python_version()})"
+        )
     modules = DESKTOP_REQUIRED_MODULES + ([] if skip_tests else ["pytest"])
     missing = [m for m in modules if importlib.util.find_spec(m) is None]
     if missing:
         raise BuildError(
-            "missing Python packages: " + ", ".join(missing)
+            "missing Python packages: "
+            + ", ".join(missing)
             + "\n  install with: uv sync   (then run: uv run python build.py)"
         )
     client = flet_client_archive()
@@ -208,7 +238,10 @@ def run_desktop_tests() -> Dict[str, int]:
     if junit.exists():
         junit.unlink()
     try:
-        run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={junit}"], timeout=1200)
+        run(
+            [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={junit}"],
+            timeout=1200,
+        )
     finally:
         summary = junit_summary([junit]) if junit.exists() else None
     if summary:
@@ -222,9 +255,27 @@ def package_desktop(plat: str, arch: str) -> Path:
     dist = DIST_DIR / "desktop" / f"{plat}-{arch}"
     for path in (work, dist):
         safe_rmtree(path)
-    env = {**os.environ, "SAFEFLIGHT_VERSION": VERSION, "SAFEFLIGHT_FLET_CLIENT": str(flet_client_archive())}
-    run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
-         "--workpath", work, "--distpath", dist, SPEC_FILE], env=env, timeout=3600)
+    env = {
+        **os.environ,
+        "SAFEFLIGHT_VERSION": VERSION,
+        "SAFEFLIGHT_FLET_CLIENT": str(flet_client_archive()),
+    }
+    run(
+        [
+            sys.executable,
+            "-m",
+            "PyInstaller",
+            "--noconfirm",
+            "--clean",
+            "--workpath",
+            work,
+            "--distpath",
+            dist,
+            SPEC_FILE,
+        ],
+        env=env,
+        timeout=3600,
+    )
     app = dist / (f"{APP_NAME}.app" if plat == "macos" else APP_NAME)
     if not app.exists():
         raise BuildError(f"PyInstaller finished but {app} was not produced")
@@ -246,12 +297,21 @@ def smoke_test_package(plat: str, app: Path) -> Dict[str, object]:
     report_file.parent.mkdir(parents=True, exist_ok=True)
     if report_file.exists():
         report_file.unlink()
-    env = {**os.environ,
-           "SAFEFLIGHT_CONFIG_DIR": str(BUILD_DIR / "test-config" / "smoke"),
-           "SAFEFLIGHT_LOG_DIR": str(BUILD_DIR / "test-logs" / "smoke")}
-    result = subprocess.run([str(exe), "--self-check", "--self-check-output", str(report_file)],
-                            cwd=str(app.parent), env=env, capture_output=True, text=True,
-                            timeout=300, encoding="utf-8", errors="replace")
+    env = {
+        **os.environ,
+        "SAFEFLIGHT_CONFIG_DIR": str(BUILD_DIR / "test-config" / "smoke"),
+        "SAFEFLIGHT_LOG_DIR": str(BUILD_DIR / "test-logs" / "smoke"),
+    }
+    result = subprocess.run(
+        [str(exe), "--self-check", "--self-check-output", str(report_file)],
+        cwd=str(app.parent),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        encoding="utf-8",
+        errors="replace",
+    )
     if not report_file.exists():
         raise BuildError("packaged self-check produced no report\n" + result.stdout + result.stderr)
     data = json.loads(report_file.read_text(encoding="utf-8"))
@@ -277,8 +337,20 @@ def archive_desktop(plat: str, arch: str, app: Path) -> Path:
             if dmg.exists():
                 dmg.unlink()
             try:
-                run(["hdiutil", "create", "-volname", "SafeFlight Desktop", "-srcfolder", app,
-                     "-ov", "-format", "UDZO", dmg])
+                run(
+                    [
+                        "hdiutil",
+                        "create",
+                        "-volname",
+                        "SafeFlight Desktop",
+                        "-srcfolder",
+                        app,
+                        "-ov",
+                        "-format",
+                        "UDZO",
+                        dmg,
+                    ]
+                )
             except BuildError as exc:
                 log(f"DMG not created ({exc}); the .zip remains the distributable artifact")
     elif plat == "windows":
@@ -298,10 +370,17 @@ def build_desktop(skip_tests: bool) -> Dict[str, object]:
     plat, arch = host_platform(), host_arch()
     started = time.time()
     report: Dict[str, object] = {
-        "target": "desktop", "version": VERSION, "platform": plat, "arch": arch,
-        "python": platform.python_version(), **git_revision(),
-        "tests": "skipped" if skip_tests else "not_run", "smoke_test": "not_run",
-        "validated": False, "artifact": None, "sha256": None,
+        "target": "desktop",
+        "version": VERSION,
+        "platform": plat,
+        "arch": arch,
+        "python": platform.python_version(),
+        **git_revision(),
+        "tests": "skipped" if skip_tests else "not_run",
+        "smoke_test": "not_run",
+        "validated": False,
+        "artifact": None,
+        "sha256": None,
     }
     try:
         check_desktop_environment(skip_tests)
@@ -337,15 +416,23 @@ def _candidate_jdks() -> List[Path]:
         paths.append(Path(os.environ["JAVA_HOME"]))
     plat = host_platform()
     if plat == "windows":
-        for base in (os.environ.get("ProgramFiles", r"C:\Program Files"), os.environ.get("LOCALAPPDATA", "")):
+        for base in (
+            os.environ.get("ProgramFiles", r"C:\Program Files"),
+            os.environ.get("LOCALAPPDATA", ""),
+        ):
             if base:
-                paths += [Path(base) / "Android" / "Android Studio" / "jbr",
-                          Path(base) / "Programs" / "Android Studio" / "jbr"]
+                paths += [
+                    Path(base) / "Android" / "Android Studio" / "jbr",
+                    Path(base) / "Programs" / "Android Studio" / "jbr",
+                ]
     elif plat == "macos":
         paths += [Path("/Applications/Android Studio.app/Contents/jbr/Contents/Home")]
     else:
-        paths += [Path("/opt/android-studio/jbr"), Path.home() / "android-studio" / "jbr",
-                  Path("/snap/android-studio/current/jbr")]
+        paths += [
+            Path("/opt/android-studio/jbr"),
+            Path.home() / "android-studio" / "jbr",
+            Path("/snap/android-studio/current/jbr"),
+        ]
     return paths
 
 
@@ -384,23 +471,30 @@ def java_major_version(jdk: Path) -> int:
         version = out.split('"')[1]
         major = version.split(".")[0]
         return int(major if major != "1" else version.split(".")[1])
-    except (IndexError, ValueError):
+    except IndexError, ValueError:
         return 0
 
 
 def build_android(skip_tests: bool) -> Dict[str, object]:
     started = time.time()
     report: Dict[str, object] = {
-        "target": "android", "version": VERSION, "variant": "debug", **git_revision(),
-        "tests": "skipped" if skip_tests else "not_run", "validated": False,
-        "artifact": None, "sha256": None,
+        "target": "android",
+        "version": VERSION,
+        "variant": "debug",
+        **git_revision(),
+        "tests": "skipped" if skip_tests else "not_run",
+        "validated": False,
+        "artifact": None,
+        "sha256": None,
     }
     try:
         step("Android: environment")
         jdk = find_jdk()
         major = java_major_version(jdk)
         if major < 17:
-            raise BuildError(f"JDK 17+ required by the Android Gradle Plugin (found {major} at {jdk})")
+            raise BuildError(
+                f"JDK 17+ required by the Android Gradle Plugin (found {major} at {jdk})"
+            )
         sdk = find_android_sdk()
         log(f"JDK {major}: {jdk}")
         log(f"Android SDK: {sdk}")
@@ -410,14 +504,24 @@ def build_android(skip_tests: bool) -> Dict[str, object]:
             raise BuildError(f"Gradle wrapper not found at {wrapper}")
         if host_platform() != "windows":
             wrapper.chmod(wrapper.stat().st_mode | 0o111)
-        env = {**os.environ, "JAVA_HOME": str(jdk), "ANDROID_HOME": str(sdk),
-               "SAFEFLIGHT_VERSION": VERSION}
-        tasks = ["assembleDebug"] if skip_tests else ["testDebugUnitTest", "lintDebug", "assembleDebug"]
+        env = {
+            **os.environ,
+            "JAVA_HOME": str(jdk),
+            "ANDROID_HOME": str(sdk),
+            "SAFEFLIGHT_VERSION": VERSION,
+        }
+        tasks = (
+            ["assembleDebug"] if skip_tests else ["testDebugUnitTest", "lintDebug", "assembleDebug"]
+        )
         step("Android: Gradle " + " ".join(tasks))
-        run([wrapper, "--no-daemon", "--stacktrace", *tasks], cwd=ANDROID_DIR, env=env, timeout=3600)
+        run(
+            [wrapper, "--no-daemon", "--stacktrace", *tasks], cwd=ANDROID_DIR, env=env, timeout=3600
+        )
         if not skip_tests:
             report["tests"] = "passed"
-            results = sorted((ANDROID_DIR / "app" / "build" / "test-results" / "testDebugUnitTest").glob("*.xml"))
+            results = sorted(
+                (ANDROID_DIR / "app" / "build" / "test-results" / "testDebugUnitTest").glob("*.xml")
+            )
             report["test_summary"] = junit_summary(results)
             log(f"tests: {report['test_summary']}")
         apk_dir = ANDROID_DIR / "app" / "build" / "outputs" / "apk" / "debug"
@@ -461,12 +565,20 @@ def summarise(reports: List[Dict[str, object]]) -> int:
     for r in reports:
         status = r.get("status")
         failed |= status != "success"
-        label = f"{r['target']}" + (f" ({r.get('platform')}-{r.get('arch')})" if r["target"] == "desktop" else "")
+        label = f"{r['target']}" + (
+            f" ({r.get('platform')}-{r.get('arch')})" if r["target"] == "desktop" else ""
+        )
         counts = r.get("test_summary") or {}
-        count_text = f" ({counts.get('passed', 0)}/{counts.get('tests', 0)} passed, {counts.get('skipped', 0)} skipped)" if counts else ""
-        print(f"  {label}: {status.upper()}  tests={r.get('tests')}{count_text}"
-              + (f" smoke={r.get('smoke_test')}" if "smoke_test" in r else "")
-              + f" validated={r.get('validated')}")
+        count_text = (
+            f" ({counts.get('passed', 0)}/{counts.get('tests', 0)} passed, {counts.get('skipped', 0)} skipped)"
+            if counts
+            else ""
+        )
+        print(
+            f"  {label}: {status.upper()}  tests={r.get('tests')}{count_text}"
+            + (f" smoke={r.get('smoke_test')}" if "smoke_test" in r else "")
+            + f" validated={r.get('validated')}"
+        )
         if r.get("artifact"):
             print(f"    artifact: {ROOT / r['artifact']}")
         print(f"    report:   {ROOT / r['report']}")
@@ -484,10 +596,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         epilog="Desktop packages can only be built for the operating system running this script.",
     )
     parser.add_argument("--target", choices=["desktop", "android", "all"], default="desktop")
-    parser.add_argument("--clean", action="store_true",
-                        help="remove intermediate build outputs (dist/artifacts is kept) and exit")
-    parser.add_argument("--skip-tests", action="store_true",
-                        help="package without running tests (result is marked as not validated)")
+    parser.add_argument(
+        "--clean",
+        action="store_true",
+        help="remove intermediate build outputs (dist/artifacts is kept) and exit",
+    )
+    parser.add_argument(
+        "--skip-tests",
+        action="store_true",
+        help="package without running tests (result is marked as not validated)",
+    )
     args = parser.parse_args(argv)
 
     if args.clean:

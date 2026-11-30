@@ -14,6 +14,7 @@ Evidence (all read from the MAVLink link, read-only requests only):
 Pre-conditions of the simulated autopilot itself are checked as well (disarmed, pre-arm bit healthy in SYS_STATUS,
 GCS failsafe enabled), because a SITL session must not be weaker than what the autopilot already enforces.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -33,7 +34,7 @@ class SimEvidence:
     vendor_id: Optional[int] = None
     product_id: Optional[int] = None
     uid: Optional[int] = None
-    sim_speedup: Optional[float] = None          # value of SIM_SPEEDUP when the parameter exists
+    sim_speedup: Optional[float] = None  # value of SIM_SPEEDUP when the parameter exists
     source_hosts: Set[str] = field(default_factory=set)
     autopilots: Set[Tuple[int, int]] = field(default_factory=set)
     prearm_ok: Optional[bool] = None
@@ -65,8 +66,10 @@ def assess(ev: SimEvidence) -> Verdict:
     if None in ids:
         missing.append("AUTOPILOT_VERSION no recibido")
     elif any(ids):
-        physical.append(f"AUTOPILOT_VERSION de hardware (board {ev.board_version}, vendor {ev.vendor_id}, "
-                        f"product {ev.product_id}, uid {ev.uid})")
+        physical.append(
+            f"AUTOPILOT_VERSION de hardware (board {ev.board_version}, vendor {ev.vendor_id}, "
+            f"product {ev.product_id}, uid {ev.uid})"
+        )
     if ev.sim_speedup is None:
         missing.append("parámetro SIM_SPEEDUP no recibido (solo existe en SITL)")
     if not ev.source_hosts:

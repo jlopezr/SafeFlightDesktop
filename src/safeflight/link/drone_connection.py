@@ -6,7 +6,8 @@ if not hasattr(collections, "MutableMapping"):
 
 from dronekit import connect
 
-class DroneConnection: 
+
+class DroneConnection:
     def __init__(self, connection_string, baud_rate=57600, heartbeat_timeout=30, timeout=90):
         self.connection_string = connection_string
         self.baud_rate = baud_rate
@@ -14,6 +15,7 @@ class DroneConnection:
         self.timeout = timeout
         self.vehicle = None
         self.is_connected = False
+
     def connect(self):
         try:
             print(f"Estableciendo enlace MAVLink en {self.connection_string}...")
@@ -22,13 +24,13 @@ class DroneConnection:
             # wait_ready=True es fundamental para el Cube Orange
             # Le da tiempo a descargar los parámetros y entender el estado del dron
             self.vehicle = connect(
-                self.connection_string, 
-                baud=self.baud_rate, 
+                self.connection_string,
+                baud=self.baud_rate,
                 wait_ready=False,
                 heartbeat_timeout=self.heartbeat_timeout,
                 timeout=self.timeout,
             )
-            
+
             if self.vehicle:
                 self.is_connected = True
                 print("Conexión establecida con éxito.")
@@ -37,7 +39,7 @@ class DroneConnection:
         except Exception as e:
             print(f"Error del enlace: {e}")
             return False
-        
+
     def disconnect(self):
         if self.vehicle:
             self.vehicle.close()

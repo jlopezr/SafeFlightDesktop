@@ -7,16 +7,28 @@ from safeflight.config import app_paths as AppPaths
 
 @pytest.fixture
 def clean_env(monkeypatch):
-    for name in ("SAFEFLIGHT_CONFIG_DIR", "SAFEFLIGHT_LOG_DIR", "APPDATA", "LOCALAPPDATA",
-                 "XDG_CONFIG_HOME", "XDG_STATE_HOME"):
+    for name in (
+        "SAFEFLIGHT_CONFIG_DIR",
+        "SAFEFLIGHT_LOG_DIR",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "XDG_CONFIG_HOME",
+        "XDG_STATE_HOME",
+    ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(AppPaths.Path, "home", classmethod(lambda cls: Path("/home/tester")))
     return monkeypatch
 
 
-@pytest.mark.parametrize("platform,expected", [
-    ("win32", "windows"), ("darwin", "macos"), ("linux", "linux"), ("freebsd13", "linux"),
-])
+@pytest.mark.parametrize(
+    "platform,expected",
+    [
+        ("win32", "windows"),
+        ("darwin", "macos"),
+        ("linux", "linux"),
+        ("freebsd13", "linux"),
+    ],
+)
 def test_platform_key(monkeypatch, platform, expected):
     monkeypatch.setattr(AppPaths.sys, "platform", platform)
     assert AppPaths.platform_key() == expected
@@ -30,7 +42,9 @@ def test_windows_keeps_legacy_appdata_location(clean_env):
 
 def test_macos_uses_application_support(clean_env):
     clean_env.setattr(AppPaths.sys, "platform", "darwin")
-    assert AppPaths.user_config_dir() == Path("/home/tester/Library/Application Support/SafeFlightDesktop")
+    assert AppPaths.user_config_dir() == Path(
+        "/home/tester/Library/Application Support/SafeFlightDesktop"
+    )
     assert AppPaths.user_log_dir() == Path("/home/tester/Library/Logs/SafeFlightDesktop")
 
 

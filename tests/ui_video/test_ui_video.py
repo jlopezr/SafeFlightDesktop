@@ -20,6 +20,7 @@ CRASH_DIR = Path.home() / "Library" / "Logs" / "DiagnosticReports"
 def flet_crash_reports() -> set:
     return {p.name for p in CRASH_DIR.glob("Flet-*.ips")} if sys.platform == "darwin" else set()
 
+
 RUNNER = Path(__file__).with_name("runner.py")
 CRASH_REPORT_WAIT_S = 12
 TIMEOUT_S = 240
@@ -33,8 +34,13 @@ def run_scenario(name, out: Path, env) -> dict:
     crashes_before = flet_crash_reports()
     log_path = out / "runner.log"
     with open(log_path, "w", encoding="utf-8") as log:
-        proc = subprocess.Popen([sys.executable, str(RUNNER), name, str(out)], cwd=str(RUNNER.parents[2]),
-                                env=env, stdout=log, stderr=subprocess.STDOUT)
+        proc = subprocess.Popen(
+            [sys.executable, str(RUNNER), name, str(out)],
+            cwd=str(RUNNER.parents[2]),
+            env=env,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
         try:
             proc.wait(timeout=TIMEOUT_S)
         except subprocess.TimeoutExpired:
@@ -46,14 +52,22 @@ def run_scenario(name, out: Path, env) -> dict:
                     os.kill(pid, signal.SIGTERM)
                 except OSError:
                     pass
-            subprocess.run(["docker", "start", "safeflight-rtsp-test"], capture_output=True, timeout=60)
+            subprocess.run(
+                ["docker", "start", "safeflight-rtsp-test"], capture_output=True, timeout=60
+            )
     log_text = log_path.read_text(encoding="utf-8", errors="replace")
     # macOS writes a crash report some seconds after the client dies (seen > 3 s).
     deadline = time.monotonic() + CRASH_REPORT_WAIT_S
-    while sys.platform == "darwin" and time.monotonic() < deadline and not (flet_crash_reports() - crashes_before):
+    while (
+        sys.platform == "darwin"
+        and time.monotonic() < deadline
+        and not (flet_crash_reports() - crashes_before)
+    ):
         time.sleep(0.5)
     result_path = out / "result.json"
-    assert result_path.exists(), f"{name}: no result.json (exit {proc.returncode})\n{log_text[-3000:]}"
+    assert result_path.exists(), (
+        f"{name}: no result.json (exit {proc.returncode})\n{log_text[-3000:]}"
+    )
     result = json.loads(result_path.read_text(encoding="utf-8"))
     result["log"] = log_text
     result["crash_reports"] = sorted(flet_crash_reports() - crashes_before)
@@ -62,15 +76,21 @@ def run_scenario(name, out: Path, env) -> dict:
 
 def assert_scenario(result: dict) -> None:
     failed = [c for c in result["checks"] if not c["ok"]]
-    summary = "\n".join(f"  {'ok  ' if c['ok'] else 'FAIL'} {c['name']}: {c['detail']}" for c in result["checks"])
+    summary = "\n".join(
+        f"  {'ok  ' if c['ok'] else 'FAIL'} {c['name']}: {c['detail']}" for c in result["checks"]
+    )
     print(f"\n{result['scenario']} ({result['duration_s']} s)\n{summary}\ninfo: {result['info']}")
     assert not result["error"], result["error"]
     assert result["checks"], "the scenario recorded no checks"
     done = result["log"].find("SCENARIO_DONE")
     closed = result["log"].find("SESIÓN CERRADA")
     assert closed == -1 or closed > done, "the Flet session closed during the scenario"
-    assert not result["crash_reports"], f"the Flet client crashed: {result['crash_reports']} (~/Library/Logs/DiagnosticReports)"
-    assert not failed, "failed checks:\n" + "\n".join(f"  {c['name']}: {c['detail']}" for c in failed)
+    assert not result["crash_reports"], (
+        f"the Flet client crashed: {result['crash_reports']} (~/Library/Logs/DiagnosticReports)"
+    )
+    assert not failed, "failed checks:\n" + "\n".join(
+        f"  {c['name']}: {c['detail']}" for c in failed
+    )
 
 
 @pytest.mark.parametrize("scenario", ["single", "fleet"])

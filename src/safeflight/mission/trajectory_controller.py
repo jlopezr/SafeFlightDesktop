@@ -10,7 +10,7 @@ class TrajectoryController:
         acceptance_radius=1.5,
         altitude_tolerance=0.8,
         resend_interval=0.5,
-        speed = 0.5,
+        speed=0.5,
         guard=None,
     ):
         self.vehicle = vehicle
@@ -114,10 +114,7 @@ class TrajectoryController:
             return
         self.last_send_ts = now
 
-        print(
-            f"Enviando WP {self.current_index + 1}: "
-            f"lat={wp.x}, lon={wp.y}, alt={wp.z}"
-        )
+        print(f"Enviando WP {self.current_index + 1}: lat={wp.x}, lon={wp.y}, alt={wp.z}")
 
     def hold_current_position(self):
         """Enter position control before changing its speed; never starts a route.
@@ -144,14 +141,14 @@ class TrajectoryController:
         target_component = self.vehicle._master.target_component
 
         type_mask = (
-            mavutil.mavlink.POSITION_TARGET_TYPEMASK_VX_IGNORE |
-            mavutil.mavlink.POSITION_TARGET_TYPEMASK_VY_IGNORE |
-            mavutil.mavlink.POSITION_TARGET_TYPEMASK_VZ_IGNORE |
-            mavutil.mavlink.POSITION_TARGET_TYPEMASK_AX_IGNORE |
-            mavutil.mavlink.POSITION_TARGET_TYPEMASK_AY_IGNORE |
-            mavutil.mavlink.POSITION_TARGET_TYPEMASK_AZ_IGNORE |
-            mavutil.mavlink.POSITION_TARGET_TYPEMASK_YAW_IGNORE |
-            mavutil.mavlink.POSITION_TARGET_TYPEMASK_YAW_RATE_IGNORE
+            mavutil.mavlink.POSITION_TARGET_TYPEMASK_VX_IGNORE
+            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_VY_IGNORE
+            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_VZ_IGNORE
+            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_AX_IGNORE
+            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_AY_IGNORE
+            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_AZ_IGNORE
+            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_YAW_IGNORE
+            | mavutil.mavlink.POSITION_TARGET_TYPEMASK_YAW_RATE_IGNORE
         )
 
         msg = self.vehicle.message_factory.set_position_target_global_int_encode(
@@ -163,9 +160,14 @@ class TrajectoryController:
             lat_int,
             lon_int,
             alt,
-            0, 0, 0,
-            0, 0, 0,
-            0, 0
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         )
 
         self.vehicle.send_mavlink(msg)
@@ -175,11 +177,11 @@ class TrajectoryController:
         dlat = (lat2 - lat1) * 111319.5
         dlon = (lon2 - lon1) * 111319.5 * math.cos(math.radians(lat1))
         return math.sqrt(dlat**2 + dlon**2)
-    
+
     def set_speed(self, speed):
         try:
             speed = float(speed)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return
 
         self.speed = max(0.1, speed)

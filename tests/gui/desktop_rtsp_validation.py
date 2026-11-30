@@ -48,9 +48,22 @@ LOST_LABELS = ("● SIN SEÑAL", "● SIGNAL LOST")
 OUTAGE_LABELS = LOST_LABELS + ("● ERROR DE RECEPCIÓN",)
 # MAV_CMD 511/512/519/520 are read-only requests (message interval / capabilities) that
 # CommandGuard allows; DroneKit repeats 520 while the synthetic sender does not answer it.
-READ_ONLY_COMMANDS = {"COMMAND_LONG:511", "COMMAND_LONG:512", "COMMAND_LONG:519", "COMMAND_LONG:520"}
-COMMAND_TYPES = ("COMMAND_LONG", "COMMAND_INT", "SET_MODE", "SET_POSITION_TARGET", "MANUAL_CONTROL",
-                 "RC_CHANNELS_OVERRIDE", "MISSION_ITEM", "PARAM_SET")
+READ_ONLY_COMMANDS = {
+    "COMMAND_LONG:511",
+    "COMMAND_LONG:512",
+    "COMMAND_LONG:519",
+    "COMMAND_LONG:520",
+}
+COMMAND_TYPES = (
+    "COMMAND_LONG",
+    "COMMAND_INT",
+    "SET_MODE",
+    "SET_POSITION_TARGET",
+    "MANUAL_CONTROL",
+    "RC_CHANNELS_OVERRIDE",
+    "MISSION_ITEM",
+    "PARAM_SET",
+)
 
 
 def prepare_profile(mode):
@@ -87,11 +100,21 @@ def launch_app():
     """Packaged exe, or src/safeflight/app.py run from source with the current interpreter."""
     if g.EXE.suffix != ".py":
         return g.launch()
-    env = {**os.environ, "SAFEFLIGHT_CONFIG_DIR": str(g.CONFIG_DIR), "SAFEFLIGHT_LOG_DIR": str(g.LOG_DIR),
-           "PYTHONIOENCODING": "utf-8"}
+    env = {
+        **os.environ,
+        "SAFEFLIGHT_CONFIG_DIR": str(g.CONFIG_DIR),
+        "SAFEFLIGHT_LOG_DIR": str(g.LOG_DIR),
+        "PYTHONIOENCODING": "utf-8",
+    }
     console = open(g.WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")
-    proc = subprocess.Popen([sys.executable, str(g.EXE)], cwd=g.EXE.parent, env=env, stdout=console,
-                            stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+    proc = subprocess.Popen(
+        [sys.executable, str(g.EXE)],
+        cwd=g.EXE.parent,
+        env=env,
+        stdout=console,
+        stderr=subprocess.STDOUT,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
     gui = g.Gui(proc)
     gui.wait_window(timeout=90)
     time.sleep(3)
@@ -121,7 +144,10 @@ def main() -> int:
 
     sim = gui = None
     try:
-        s = Step("R-01", "Perfil RASPBERRY / CUBE (LAB) con vídeo RTSP: CONNECT, telemetría, solo monitorización")
+        s = Step(
+            "R-01",
+            "Perfil RASPBERRY / CUBE (LAB) con vídeo RTSP: CONNECT, telemetría, solo monitorización",
+        )
         prepare_profile("rtsp")
         gui = launch_app()
         gui.open_sidebar_if_closed()
@@ -132,15 +158,18 @@ def main() -> int:
         gui.invoke("CONNECT")
         ok = gui.wait_text(lambda t: t.startswith("MAVLink: OK"), timeout=120)
         guard = gui.wait_text(lambda t: t.startswith("SOLO MONITORIZACIÓN"), timeout=10)
-        s.ok(f"MAVLink={mav}; '{src}'; '{ok}'; '{guard}'") \
-            if mav == f"udpin:0.0.0.0:{MAVLINK_PORT}" and src and ok and guard \
-            else s.fail(f"mavlink={mav}, src={src}, ok={ok}, guard={guard}")
+        s.ok(
+            f"MAVLink={mav}; '{src}'; '{ok}'; '{guard}'"
+        ) if mav == f"udpin:0.0.0.0:{MAVLINK_PORT}" and src and ok and guard else s.fail(
+            f"mavlink={mav}, src={src}, ok={ok}, guard={guard}"
+        )
 
         s = Step("R-02", "Vídeo RTSP en el reproductor nativo: la imagen avanza")
         live = gui.wait_text(lambda t: t in LIVE_LABELS, timeout=60)
         m = live_metrics(gui)
-        s.ok(f"'{live}'; en directo {m[0]} s → {m[1]} s") if live and m \
-            else s.fail(f"live={live}, metrics={m}")
+        s.ok(f"'{live}'; en directo {m[0]} s → {m[1]} s") if live and m else s.fail(
+            f"live={live}, metrics={m}"
+        )
 
         s = Step("R-03", "Caída del servidor RTSP y recuperación automática; MAVLink sigue activo")
         subprocess.run(["docker", "stop", "safeflight-rtsp-test"], capture_output=True)
@@ -153,23 +182,31 @@ def main() -> int:
         back = gui.wait_text(lambda t: t in LIVE_LABELS, timeout=90)
         took = time.monotonic() - t0
         m = live_metrics(gui, samples=3)
-        s.ok(f"'{lost}' {reason or ''} (MAVLink durante la caída: '{mav_during}') → '{back}' {took:.0f} s tras arrancar el "
-             f"servidor; en directo {m[1]} s") if lost and back and mav_during and m \
-            else s.fail(f"lost={lost}, back={back}, mavlink={mav_during}, m={m}")
+        s.ok(
+            f"'{lost}' {reason or ''} (MAVLink durante la caída: '{mav_during}') → '{back}' {took:.0f} s tras arrancar el "
+            f"servidor; en directo {m[1]} s"
+        ) if lost and back and mav_during and m else s.fail(
+            f"lost={lost}, back={back}, mavlink={mav_during}, m={m}"
+        )
 
         s = Step("R-04", "MAVLink y CommandGuard no se ven afectados por el vídeo")
         ok = gui.wait_text(lambda t: t.startswith("MAVLink: OK"), timeout=10)
         guard = gui.wait_text(lambda t: t.startswith("SOLO MONITORIZACIÓN"), timeout=10)
-        sent = {k: v for k, v in sim.received.items()
-                if k.startswith(COMMAND_TYPES) and k not in READ_ONLY_COMMANDS}
-        s.ok(f"'{ok}'; '{guard}'; recibido del GCS: {sorted(sim.received)}; ningún comando de control") \
-            if ok and guard and not sent else s.fail(f"mavlink={ok}, guard={guard}, comandos={sent}")
+        sent = {
+            k: v
+            for k, v in sim.received.items()
+            if k.startswith(COMMAND_TYPES) and k not in READ_ONLY_COMMANDS
+        }
+        s.ok(
+            f"'{ok}'; '{guard}'; recibido del GCS: {sorted(sim.received)}; ningún comando de control"
+        ) if ok and guard and not sent else s.fail(f"mavlink={ok}, guard={guard}, comandos={sent}")
 
         s = Step("R-05", "Cerrar la ventana")
         gui.close()
         gui.proc.wait(timeout=30)
-        s.ok(f"código de salida {gui.proc.returncode}") if gui.proc.returncode == 0 \
-            else s.fail(f"código {gui.proc.returncode}")
+        s.ok(f"código de salida {gui.proc.returncode}") if gui.proc.returncode == 0 else s.fail(
+            f"código {gui.proc.returncode}"
+        )
     except Exception as exc:
         Step.results[-1].update(result="FAIL", detail=f"{type(exc).__name__}: {exc}")
         print(f"  FAIL {type(exc).__name__}: {exc}")
@@ -180,8 +217,10 @@ def main() -> int:
         subprocess.run(["docker", "start", "safeflight-rtsp-test"], capture_output=True)
 
     passed = sum(1 for r in Step.results if r["result"] == "PASS")
-    (g.OUT / "report.json").write_text(json.dumps({"exe": str(exe), "steps": Step.results}, indent=2,
-                                                  ensure_ascii=False), encoding="utf-8")
+    (g.OUT / "report.json").write_text(
+        json.dumps({"exe": str(exe), "steps": Step.results}, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
     print(f"\n{passed}/{len(Step.results)} steps passed. Report: {g.OUT / 'report.json'}")
     return 0 if passed == len(Step.results) else 1
 

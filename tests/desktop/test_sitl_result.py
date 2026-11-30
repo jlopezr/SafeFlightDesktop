@@ -28,6 +28,7 @@ def copter():
 @pytest.fixture
 def case(tmp_path):
     """Copy of a fixture directory that a test may modify; returns (dir, result dict, save)."""
+
     def make(name="arducopter_pass"):
         d = tmp_path / name
         shutil.copytree(FIXTURES / "sitl" / name, d)
@@ -36,7 +37,9 @@ def case(tmp_path):
         def save():
             (d / "result.json").write_text(json.dumps(doc), encoding="utf-8")
             return d / "result.json"
+
         return d, doc, save
+
     return make
 
 
@@ -91,7 +94,7 @@ def test_rover_synthetic_result_is_read():
 def test_flipping_synthetic_to_false_gives_an_untrusted_result(case, copter):
     d, doc, save = case()
     doc["synthetic"] = False
-    a = sr.load_result(save(), copter)               # Desktop wires no verifier today
+    a = sr.load_result(save(), copter)  # Desktop wires no verifier today
     assert a.rejections == [] and not a.provenance_verified
     assert a.outcome == sr.UNTRUSTED_PASS
     assert "procedencia no verificada" in sr.OUTCOME_LABELS[a.outcome]
@@ -120,16 +123,25 @@ def test_verifier_is_not_consulted_for_rejected_or_synthetic_results(case, copte
     calls = []
     spy = lambda *args: calls.append(args) or (True, "spy")
     d, doc, save = case()
-    sr.load_result(save(), copter, spy)              # synthetic
+    sr.load_result(save(), copter, spy)  # synthetic
     doc["synthetic"] = False
     with open(d / "evidence" / "executor.log", "ab") as f:
         f.write(b"edited\n")
-    a = sr.load_result(save(), copter, spy)          # tampered evidence
+    a = sr.load_result(save(), copter, spy)  # tampered evidence
     assert calls == [] and a.outcome == sr.RESULT_REJECTED
 
 
-@pytest.mark.parametrize("verifier", [lambda *a: True, lambda *a: "yes", lambda *a: (1, "x"),
-                                      lambda *a: ("yes", "x"), lambda *a: 1 / 0, lambda *a: None])
+@pytest.mark.parametrize(
+    "verifier",
+    [
+        lambda *a: True,
+        lambda *a: "yes",
+        lambda *a: (1, "x"),
+        lambda *a: ("yes", "x"),
+        lambda *a: 1 / 0,
+        lambda *a: None,
+    ],
+)
 def test_only_an_explicit_true_from_the_verifier_counts(case, copter, verifier):
     d, doc, save = case()
     doc["synthetic"] = False
@@ -142,7 +154,9 @@ def test_verifier_receives_the_exact_result_bytes(case, copter):
     doc["synthetic"] = False
     path = save()
     seen = {}
-    sr.load_result(path, copter, lambda a, data, base: seen.update(data=data, base=base) or (True, "x"))
+    sr.load_result(
+        path, copter, lambda a, data, base: seen.update(data=data, base=base) or (True, "x")
+    )
     assert seen["data"] == path.read_bytes() and seen["base"] == path.parent
 
 
@@ -209,13 +223,22 @@ def test_result_without_evidence_is_not_verifiable(case, copter):
 
 def test_evidence_without_local_files_is_not_checked(copter):
     data = (FIXTURES / "sitl" / "arducopter_pass" / "result.json").read_bytes()
-    a = sr.assess(data, copter, base_dir=None)        # web mode: no file system
+    a = sr.assess(data, copter, base_dir=None)  # web mode: no file system
     assert a.outcome == sr.UNVERIFIED
     assert {e.state for e in a.evidence} == {sr.EV_NOT_CHECKED}
 
 
-@pytest.mark.parametrize("path", ["../arducopter_fail/result.json", "/etc/passwd", "C:/Windows/win.ini",
-                                  "evidence\\executor.log", "", "."])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "../arducopter_fail/result.json",
+        "/etc/passwd",
+        "C:/Windows/win.ini",
+        "evidence\\executor.log",
+        "",
+        ".",
+    ],
+)
 def test_evidence_paths_cannot_leave_the_result_directory(case, copter, path):
     d, doc, save = case()
     doc["evidence"][0]["path"] = path
@@ -226,8 +249,13 @@ def test_executed_plan_evidence_must_match_declared_hash(case, copter):
     d, doc, save = case()
     data = b"not the executed plan"
     (d / "evidence" / "executed.plan").write_bytes(data)
-    doc["evidence"].append({"path": "evidence/executed.plan", "kind": "executed_plan",
-                            "sha256": hashlib.sha256(data).hexdigest()})
+    doc["evidence"].append(
+        {
+            "path": "evidence/executed.plan",
+            "kind": "executed_plan",
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }
+    )
     assert rejected_with(sr.load_result(save(), copter), "plan ejecutado declarado")
 
 
@@ -236,23 +264,32 @@ def test_transformed_plan_does_not_validate_the_imported_one(case, copter):
     d, doc, save = case()
     doc["mission"]["executed_plan_sha256"] = "a" * 64
     doc["mission"]["transformed"] = True
-    doc["mission"]["transformations"] = [{"kind": "home_offset", "description": "Moved to SITL home"}]
+    doc["mission"]["transformations"] = [
+        {"kind": "home_offset", "description": "Moved to SITL home"}
+    ]
     a = sr.load_result(save(), copter)
     assert a.outcome == sr.UNVERIFIED and a.transformed
     assert sr.mission_status(copter, a) == mp.PENDING
 
 
-@pytest.mark.parametrize("transformed,executed,transformations", [
-    (False, "a" * 64, []),                 # different plan executed but not declared
-    (True, None, [{"description": "x"}]),  # declared transformed but identical
-    (True, "a" * 64, []),                  # transformed without saying how
-])
-def test_inconsistent_transformation_declarations_are_rejected(case, copter, transformed, executed,
-                                                              transformations):
+@pytest.mark.parametrize(
+    "transformed,executed,transformations",
+    [
+        (False, "a" * 64, []),  # different plan executed but not declared
+        (True, None, [{"description": "x"}]),  # declared transformed but identical
+        (True, "a" * 64, []),  # transformed without saying how
+    ],
+)
+def test_inconsistent_transformation_declarations_are_rejected(
+    case, copter, transformed, executed, transformations
+):
     d, doc, save = case()
     m = doc["mission"]
-    m.update(transformed=transformed, transformations=transformations,
-             executed_plan_sha256=executed or m["source_plan_sha256"])
+    m.update(
+        transformed=transformed,
+        transformations=transformations,
+        executed_plan_sha256=executed or m["source_plan_sha256"],
+    )
     assert sr.load_result(save(), copter).outcome == sr.RESULT_REJECTED
 
 
@@ -287,8 +324,9 @@ def test_inconclusive_keeps_pending(case, copter):
     assert sr.load_result(save(), copter).outcome == sr.UNVERIFIED
 
 
-@pytest.mark.parametrize("criterion", ["mission_readback_match", "all_waypoints_reached",
-                                       "mission_end_reached"])
+@pytest.mark.parametrize(
+    "criterion", ["mission_readback_match", "all_waypoints_reached", "mission_end_reached"]
+)
 def test_required_criteria_must_pass(case, copter, criterion):
     d, doc, save = case()
     doc["synthetic"] = False
@@ -306,16 +344,19 @@ def test_pass_without_checked_criteria_is_not_enough(case, copter):
 
 
 # -- format -------------------------------------------------------------------------------------
-@pytest.mark.parametrize("mutate", [
-    lambda d: d.update(schema="other"),
-    lambda d: d.update(schema_version=2),
-    lambda d: d.pop("run_id"),
-    lambda d: d.pop("synthetic"),
-    lambda d: d.update(created_at="22/11/2026"),
-    lambda d: d["mission"].update(source_plan_sha256="ABC"),
-    lambda d: d["metrics"].update(bad={"value": "fast", "unit": "s"}),
-    lambda d: d["evidence"][0].update(kind="photo"),
-])
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda d: d.update(schema="other"),
+        lambda d: d.update(schema_version=2),
+        lambda d: d.pop("run_id"),
+        lambda d: d.pop("synthetic"),
+        lambda d: d.update(created_at="22/11/2026"),
+        lambda d: d["mission"].update(source_plan_sha256="ABC"),
+        lambda d: d["metrics"].update(bad={"value": "fast", "unit": "s"}),
+        lambda d: d["evidence"][0].update(kind="photo"),
+    ],
+)
 def test_malformed_results_are_rejected(case, copter, mutate):
     d, doc, save = case()
     mutate(doc)
@@ -347,10 +388,15 @@ def test_shared_schema_matches_the_reader():
     assert schema["properties"]["schema"]["const"] == sr.SCHEMA_ID
     assert schema["properties"]["schema_version"]["const"] in sr.SUPPORTED_VERSIONS
     assert set(schema["properties"]["verdict"]["properties"]["result"]["enum"]) == sr.VERDICTS
-    assert set(schema["properties"]["execution"]["properties"]["status"]["enum"]) == sr.EXECUTION_STATUSES
+    assert (
+        set(schema["properties"]["execution"]["properties"]["status"]["enum"])
+        == sr.EXECUTION_STATUSES
+    )
     assert set(schema["$defs"]["evidence"]["properties"]["kind"]["enum"]) == sr.EVIDENCE_KINDS
     assert set(schema["properties"]["vehicle"]["properties"]["vehicle"]["enum"]) == sr.VEHICLES
-    fixture = json.loads((FIXTURES / "sitl" / "arducopter_pass" / "result.json").read_text(encoding="utf-8"))
+    fixture = json.loads(
+        (FIXTURES / "sitl" / "arducopter_pass" / "result.json").read_text(encoding="utf-8")
+    )
     assert set(schema["required"]) <= set(fixture)
 
 

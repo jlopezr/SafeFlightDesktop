@@ -92,11 +92,21 @@ class Run:
                 error = ""
             elapsed = time.monotonic() - start
             if ok or elapsed >= timeout:
-                return self.check(name, ok, f"{elapsed:.1f}s/{timeout:.0f}s {detail()} {error}".strip())
+                return self.check(
+                    name, ok, f"{elapsed:.1f}s/{timeout:.0f}s {detail()} {error}".strip()
+                )
             await asyncio.sleep(0.2)
 
-    async def picture(self, name: str, label: str, predicate, low=None, high=None,
-                      settle: float = 1.0, timeout: float = 5.0) -> None:
+    async def picture(
+        self,
+        name: str,
+        label: str,
+        predicate,
+        low=None,
+        high=None,
+        settle: float = 1.0,
+        timeout: float = 5.0,
+    ) -> None:
         """Capture until the share of ``predicate`` pixels is in [low, high] or ``timeout`` s pass.
 
         The window may repaint a moment after the state changed (a loaded machine
@@ -105,17 +115,29 @@ class Run:
         deadline = time.monotonic() + timeout
         while True:
             await self.ensure_visible()
-            path = screen.capture(self.out / f"{len(self.shots) + 1:02d}_{label}.png", self.other_clients)
+            path = screen.capture(
+                self.out / f"{len(self.shots) + 1:02d}_{label}.png", self.other_clients
+            )
             value = screen.fraction(path, predicate) if path else None
-            ok = value is not None and (low is None or value >= low) and (high is None or value <= high)
+            ok = (
+                value is not None
+                and (low is None or value >= low)
+                and (high is None or value <= high)
+            )
             if ok or path is None or time.monotonic() >= deadline:
                 break
             path.unlink(missing_ok=True)
             await asyncio.sleep(0.5)
         self.shots[label] = str(path) if path else None
         if path is None:
-            self.log("capture unavailable:", label, "windows:", screen.flet_windows() if screen.supported() else "-",
-                     "other clients:", self.other_clients)
+            self.log(
+                "capture unavailable:",
+                label,
+                "windows:",
+                screen.flet_windows() if screen.supported() else "-",
+                "other clients:",
+                self.other_clients,
+            )
         self.colour_check(name, path, predicate, low, high)
 
     def colour_check(self, name: str, path, predicate, low=None, high=None) -> None:
@@ -131,9 +153,17 @@ class Run:
         self.check(name, ok, f"{value:.4f} (expected {low}..{high}) {Path(path).name}")
 
     def write(self, error: str = "") -> None:
-        result = {"scenario": self.name, "checks": self.checks, "info": self.info,
-                  "shots": self.shots, "error": error, "duration_s": self.now()}
-        (self.out / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+        result = {
+            "scenario": self.name,
+            "checks": self.checks,
+            "info": self.info,
+            "shots": self.shots,
+            "error": error,
+            "duration_s": self.now(),
+        }
+        (self.out / "result.json").write_text(
+            json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
 
 
 def rtsp_server(action: str) -> None:
@@ -163,29 +193,55 @@ def run_single(run: Run) -> None:
         try:
             lv.set_source(RTSP_URL, "tcp", 1.0, 2.0)
             await run.wait_for("live: RTSP plays", lambda: state() == "live", 20, desc)
-            await run.picture("picture: test pattern in the mini video", "map_main_video_mini", screen.is_test_pattern, low=0.002, high=0.08, settle=1.5)
+            await run.picture(
+                "picture: test pattern in the mini video",
+                "map_main_video_mini",
+                screen.is_test_pattern,
+                low=0.002,
+                high=0.08,
+                settle=1.5,
+            )
 
             for target in ("video", "map"):
                 before = snap()
                 app._toggle_view()
                 await asyncio.sleep(2.0)
                 after = snap()
-                run.check(f"swap to {target}: player not restarted",
-                          after.state == "live" and after.attempts == before.attempts
-                          and (after.live_for_s or 0) > (before.live_for_s or 0),
-                          f"attempts {before.attempts}->{after.attempts} live {before.live_for_s}->{after.live_for_s}")
+                run.check(
+                    f"swap to {target}: player not restarted",
+                    after.state == "live"
+                    and after.attempts == before.attempts
+                    and (after.live_for_s or 0) > (before.live_for_s or 0),
+                    f"attempts {before.attempts}->{after.attempts} live {before.live_for_s}->{after.live_for_s}",
+                )
                 if target == "video":
-                    await run.picture("picture: test pattern fills the main view", "video_main", screen.is_test_pattern, low=0.05, settle=0.5)
+                    await run.picture(
+                        "picture: test pattern fills the main view",
+                        "video_main",
+                        screen.is_test_pattern,
+                        low=0.05,
+                        settle=0.5,
+                    )
 
             lv.set_source(REFUSED_URL, "tcp", 1.0, 2.0)
-            await run.wait_for("refused source: error with reason",
-                               lambda: state() == "error" and "rechazada" in (snap().reason or ""), 8, desc)
+            await run.wait_for(
+                "refused source: error with reason",
+                lambda: state() == "error" and "rechazada" in (snap().reason or ""),
+                8,
+                desc,
+            )
             lv.set_source(RTSP_URL, "tcp", 1.0, 2.0)
             await run.wait_for("back to the good source: live", lambda: state() == "live", 15, desc)
 
             lv.set_source(None)
             await run.wait_for("no video: disabled", lambda: state() == "disabled", 3, desc)
-            await run.picture("picture: no test pattern without video", "no_video", screen.is_test_pattern, high=0.0005, settle=2.0)
+            await run.picture(
+                "picture: no test pattern without video",
+                "no_video",
+                screen.is_test_pattern,
+                high=0.0005,
+                settle=2.0,
+            )
             lv.set_source(RTSP_URL, "tcp", 1.0, 2.0)
             await run.wait_for("video again: live", lambda: state() == "live", 15, desc)
 
@@ -215,10 +271,21 @@ def run_fleet(run: Run) -> None:
     from safeflight.ui.fleet_app import FleetApp
 
     base = int(os.environ.get("UI_VIDEO_UDP_BASE", "15860"))
-    fleet = Fleet([
-        VehicleConfig("drone_01", "Dron 1", 1, Endpoint("udp", "127.0.0.1", base, base + 10), RTSP_URL),
-        VehicleConfig("drone_02", "Dron 2", 2, Endpoint("udp", "127.0.0.1", base + 1, base + 11), "sim:drone_02"),
-    ], log_dir=run.out / "fleet-logs")
+    fleet = Fleet(
+        [
+            VehicleConfig(
+                "drone_01", "Dron 1", 1, Endpoint("udp", "127.0.0.1", base, base + 10), RTSP_URL
+            ),
+            VehicleConfig(
+                "drone_02",
+                "Dron 2",
+                2,
+                Endpoint("udp", "127.0.0.1", base + 1, base + 11),
+                "sim:drone_02",
+            ),
+        ],
+        log_dir=run.out / "fleet-logs",
+    )
 
     def main(page):
         ui = FleetApp(page, fleet)
@@ -236,37 +303,100 @@ def run_fleet(run: Run) -> None:
 
         async def frames_advance(name, key):
             first = sim_frame(key)
-            await run.wait_for(name, lambda: sim_frame(key) != first and sim_frame(key) != ui.placeholder, 4)
+            await run.wait_for(
+                name, lambda: sim_frame(key) != first and sim_frame(key) != ui.placeholder, 4
+            )
 
         async def scenario():
-            d = lambda k: (lambda: f"{video_line(k)}")  # noqa: E731
+            d = lambda k: lambda: f"{video_line(k)}"  # noqa: E731
             try:
-                await run.wait_for("drone_01 RTSP live", lambda: live_state("drone_01") == "live", 20, d("drone_01"))
-                await run.wait_for("drone_02 synthetic", lambda: "SIMULADO" in video_line("drone_02"), 5, d("drone_02"))
+                await run.wait_for(
+                    "drone_01 RTSP live",
+                    lambda: live_state("drone_01") == "live",
+                    20,
+                    d("drone_01"),
+                )
+                await run.wait_for(
+                    "drone_02 synthetic",
+                    lambda: "SIMULADO" in video_line("drone_02"),
+                    5,
+                    d("drone_02"),
+                )
                 await frames_advance("drone_02 synthetic frames advance", "drone_02")
-                await run.picture("picture: drone_02 synthetic video visible", "drone02_sim_start", screen.is_drone02_sim, low=0.005, settle=1.0)
+                await run.picture(
+                    "picture: drone_02 synthetic video visible",
+                    "drone02_sim_start",
+                    screen.is_drone02_sim,
+                    low=0.005,
+                    settle=1.0,
+                )
 
                 ui.attach_video("drone_02", RTSP_URL)
-                await run.wait_for("drone_02 switched to RTSP: live", lambda: live_state("drone_02") == "live", 20, d("drone_02"))
-                await run.picture("picture: no synthetic video while drone_02 plays RTSP", "drone02_rtsp", screen.is_drone02_sim, high=0.002, settle=1.0)
+                await run.wait_for(
+                    "drone_02 switched to RTSP: live",
+                    lambda: live_state("drone_02") == "live",
+                    20,
+                    d("drone_02"),
+                )
+                await run.picture(
+                    "picture: no synthetic video while drone_02 plays RTSP",
+                    "drone02_rtsp",
+                    screen.is_drone02_sim,
+                    high=0.002,
+                    settle=1.0,
+                )
 
                 ui.attach_video("drone_02", "sim:vuelta")
-                await run.wait_for("drone_02 back to synthetic: status",
-                                   lambda: "SIMULADO · sim:vuelta" in video_line("drone_02"), 5, d("drone_02"))
+                await run.wait_for(
+                    "drone_02 back to synthetic: status",
+                    lambda: "SIMULADO · sim:vuelta" in video_line("drone_02"),
+                    5,
+                    d("drone_02"),
+                )
                 await frames_advance("drone_02 back to synthetic: frames advance", "drone_02")
-                await run.picture("picture: drone_02 synthetic video visible again after RTSP", "drone02_sim_again", screen.is_drone02_sim, low=0.005, settle=1.0)
+                await run.picture(
+                    "picture: drone_02 synthetic video visible again after RTSP",
+                    "drone02_sim_again",
+                    screen.is_drone02_sim,
+                    low=0.005,
+                    settle=1.0,
+                )
 
                 rtsp_server("stop")
-                await run.wait_for("server stopped: drone_01 not live", lambda: live_state("drone_01") != "live", 8, d("drone_01"))
-                run.check("server stopped: drone_02 synthetic unaffected", "SIMULADO" in video_line("drone_02"), video_line("drone_02"))
+                await run.wait_for(
+                    "server stopped: drone_01 not live",
+                    lambda: live_state("drone_01") != "live",
+                    8,
+                    d("drone_01"),
+                )
+                run.check(
+                    "server stopped: drone_02 synthetic unaffected",
+                    "SIMULADO" in video_line("drone_02"),
+                    video_line("drone_02"),
+                )
                 await asyncio.sleep(3)
                 rtsp_server("start")
-                await run.wait_for("server back: drone_01 live again", lambda: live_state("drone_01") == "live", 25, d("drone_01"))
+                await run.wait_for(
+                    "server back: drone_01 live again",
+                    lambda: live_state("drone_01") == "live",
+                    25,
+                    d("drone_01"),
+                )
 
                 ui.attach_video("drone_01", "sim:uno")
-                await run.wait_for("drone_01 to synthetic", lambda: "SIMULADO · sim:uno" in video_line("drone_01"), 5, d("drone_01"))
+                await run.wait_for(
+                    "drone_01 to synthetic",
+                    lambda: "SIMULADO · sim:uno" in video_line("drone_01"),
+                    5,
+                    d("drone_01"),
+                )
                 ui.attach_video("drone_01", RTSP_URL)
-                await run.wait_for("drone_01 back to RTSP: live", lambda: live_state("drone_01") == "live", 20, d("drone_01"))
+                await run.wait_for(
+                    "drone_01 back to RTSP: live",
+                    lambda: live_state("drone_01") == "live",
+                    20,
+                    d("drone_01"),
+                )
                 run.write()
             except Exception:
                 run.write(traceback.format_exc())
@@ -286,18 +416,36 @@ def run_flet_quirks(run: Run) -> None:
     import flet_video as fv
 
     def make_video(tag):
-        hide = {"controls": None} if "controls" in fv.Video.__dataclass_fields__ else {"show_controls": False}
-        return fv.Video(playlist=[fv.VideoMedia(RTSP_URL)], autoplay=True, muted=True, wakelock=False,
-                        expand=True, fit=ft.BoxFit.COVER,
-                        configuration=fv.VideoConfiguration(mpv_properties={
-                            "profile": "low-latency", "cache": "no", "untimed": True, "rtsp-transport": "tcp"}),
-                        **hide)
+        hide = (
+            {"controls": None}
+            if "controls" in fv.Video.__dataclass_fields__
+            else {"show_controls": False}
+        )
+        return fv.Video(
+            playlist=[fv.VideoMedia(RTSP_URL)],
+            autoplay=True,
+            muted=True,
+            wakelock=False,
+            expand=True,
+            fit=ft.BoxFit.COVER,
+            configuration=fv.VideoConfiguration(
+                mpv_properties={
+                    "profile": "low-latency",
+                    "cache": "no",
+                    "untimed": True,
+                    "rtsp-transport": "tcp",
+                }
+            ),
+            **hide,
+        )
 
     async def advancing(video, seconds=6.0) -> bool:
         first, end = None, time.monotonic() + seconds
         while time.monotonic() < end:
             try:
-                pos = (await asyncio.wait_for(video.get_current_position(), 1.5)).in_microseconds / 1e6
+                pos = (
+                    await asyncio.wait_for(video.get_current_position(), 1.5)
+                ).in_microseconds / 1e6
             except Exception:
                 pos = None
             if pos is not None:
@@ -319,9 +467,12 @@ def run_flet_quirks(run: Run) -> None:
         info = run.info
         try:
             try:
-                c.content = ft.Text("x"); c.update()
-                c.content = None; c.update()
-                c.content = ft.Text("y"); c.update()
+                c.content = ft.Text("x")
+                c.update()
+                c.content = None
+                c.update()
+                c.content = ft.Text("y")
+                c.update()
                 info["container_none_to_control"] = "ok"
             except RecursionError:
                 info["container_none_to_control"] = "RecursionError"
@@ -352,6 +503,7 @@ def run_flet_quirks(run: Run) -> None:
             info["exception"] = traceback.format_exc()
         info["session_closes"] = len(closes)
         from importlib.metadata import version
+
         info["flet"], info["flet_video"] = version("flet"), version("flet-video")
         run.write()
         a.content = b.content = None  # dispose the players before the client exits

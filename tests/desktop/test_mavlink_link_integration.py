@@ -48,7 +48,9 @@ def _wait_for(predicate, timeout):
 def test_profile_connection_receives_telemetry_and_detects_loss():
     port = _free_udp_port()
     profile = ConnectionProfile(
-        id="test-sitl", name="Test", kind="sitl",
+        id="test-sitl",
+        name="Test",
+        kind="sitl",
         mavlink=MavlinkEndpoint(transport="udp_listen", local_host="127.0.0.1", local_port=port),
         timeouts=Timeouts(connect_timeout_s=20, heartbeat_timeout_s=10),
     )

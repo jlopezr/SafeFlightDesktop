@@ -1,6 +1,7 @@
 import math
 from pymavlink import mavutil
 
+
 class KeyboardController:
     def __init__(self, vehicle, max_speed=1, max_yaw_rate=15, guard=None):
         self.vehicle = vehicle
@@ -41,17 +42,23 @@ class KeyboardController:
             target_comp,
             mavutil.mavlink.MAV_FRAME_BODY_NED,
             0b0000011111000111,
-            0, 0, 0,
-            vx, vy, vz,
-            0, 0, 0,
-            0, yaw_rate_rad
+            0,
+            0,
+            0,
+            vx,
+            vy,
+            vz,
+            0,
+            0,
+            0,
+            0,
+            yaw_rate_rad,
         )
         self.vehicle.send_mavlink(msg)
 
     def update(self):
         if not self.is_active:
             return
-
 
         vx, vy, vz = 0, 0, 0
         yaw_rate = 0
@@ -77,7 +84,7 @@ class KeyboardController:
 
         horizontal = math.hypot(vx, vy)
         if horizontal > self.speed:
-            vx, vy = vx*self.speed/horizontal, vy*self.speed/horizontal
+            vx, vy = vx * self.speed / horizontal, vy * self.speed / horizontal
         self._send_velocity(vx, vy, vz, yaw_rate)
 
     def _setup_yaw_control(self):
@@ -94,6 +101,8 @@ class KeyboardController:
             0,
             1,
             1,
-            0, 0, 0
+            0,
+            0,
+            0,
         )
         self.vehicle.send_mavlink(msg)

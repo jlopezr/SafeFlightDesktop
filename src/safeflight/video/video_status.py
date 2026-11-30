@@ -33,7 +33,13 @@ LABELS = {
     ERROR: "Error de recepción",
     DISABLED: "Sin vídeo",
 }
-COLORS = {LIVE: "#4ade80", CONNECTING: "#facc15", NO_SIGNAL: "#fb7185", ERROR: "#f97316", DISABLED: "#9ca3af"}
+COLORS = {
+    LIVE: "#4ade80",
+    CONNECTING: "#facc15",
+    NO_SIGNAL: "#fb7185",
+    ERROR: "#f97316",
+    DISABLED: "#9ca3af",
+}
 
 # A source that never played is "Conectando" for this many failed attempts, then "Sin señal".
 CONNECTING_ATTEMPTS = 2
@@ -108,7 +114,7 @@ class VideoStatusTracker:
         self._attempt_position = None
         self._attempt_advanced_at = None
         self._attempt_over_at = None  # error or end of stream
-        self._attempt_error = None    # message kept for this attempt
+        self._attempt_error = None  # message kept for this attempt
 
     # -- events (player) -------------------------------------------------------
     def set_source(self, generation: int, protocol: Optional[str], source: Optional[str]) -> None:
@@ -175,8 +181,11 @@ class VideoStatusTracker:
                 state = LIVE
             elif self._error_state == ERROR:
                 state = ERROR
-            elif self._ever_live or self._error_state == NO_SIGNAL \
-                    or self._failures_without_picture >= CONNECTING_ATTEMPTS:
+            elif (
+                self._ever_live
+                or self._error_state == NO_SIGNAL
+                or self._failures_without_picture >= CONNECTING_ATTEMPTS
+            ):
                 state = NO_SIGNAL
             else:
                 state = CONNECTING
@@ -198,7 +207,9 @@ class VideoStatusTracker:
                 live_for_s=None if self._live_since is None else now - self._live_since,
             )
 
-    def needs_reconnect(self, reconnect_s: float, stale_s: float, open_timeout_s: float = OPEN_TIMEOUT_S) -> bool:
+    def needs_reconnect(
+        self, reconnect_s: float, stale_s: float, open_timeout_s: float = OPEN_TIMEOUT_S
+    ) -> bool:
         """True when the player must be recreated: the attempt failed or ended
         ``reconnect_s`` ago, its picture froze for twice ``stale_s``, or it never
         showed a picture within ``open_timeout_s``."""

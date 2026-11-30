@@ -60,7 +60,13 @@ class Step:
     results: list = []
 
     def __init__(self, sid: str, description: str):
-        self.entry = {"id": sid, "description": description, "result": "FAIL", "detail": "", "evidence": []}
+        self.entry = {
+            "id": sid,
+            "description": description,
+            "result": "FAIL",
+            "detail": "",
+            "evidence": [],
+        }
         Step.results.append(self.entry)
         print(f"\n[{sid}] {description}", flush=True)
 
@@ -97,7 +103,11 @@ class Gui:
         raise RuntimeError("main window not found")
 
     def elements(self, control_type=None):
-        return self.win.descendants(control_type=control_type) if control_type else self.win.descendants()
+        return (
+            self.win.descendants(control_type=control_type)
+            if control_type
+            else self.win.descendants()
+        )
 
     def texts(self):
         out = []
@@ -116,7 +126,7 @@ class Gui:
                     t = e.window_text()
                 except Exception:
                     continue
-                if (t.startswith(name) if prefix else t == name):
+                if t.startswith(name) if prefix else t == name:
                     return e
             time.sleep(0.5)
         raise LookupError(f"element not found: {name!r}")
@@ -185,27 +195,49 @@ class Gui:
 
     def open_sidebar_if_closed(self):
         if "CONNECT" not in self.texts() and not any(t.startswith("ONLINE") for t in self.texts()):
-            buttons = [e for e in self.elements("Button") if e.window_text().startswith("Error displaying")]
+            buttons = [
+                e for e in self.elements("Button") if e.window_text().startswith("Error displaying")
+            ]
             # Bottom-left icon button toggles the sidebar.
             target = min(buttons, key=lambda e: e.rectangle().left - e.rectangle().top)
             target.invoke()
             time.sleep(1.5)
 
     def close(self):
-        [e for e in self.elements("Button") if e.window_text() == "Cerrar" and e.rectangle().top < self.win.rectangle().top + 60][0].invoke()
+        [
+            e
+            for e in self.elements("Button")
+            if e.window_text() == "Cerrar" and e.rectangle().top < self.win.rectangle().top + 60
+        ][0].invoke()
 
 
 def app_processes():
-    cmd = ["powershell", "-NoProfile", "-Command",
-           f"Get-Process | Where-Object {{ $_.Path -like '{EXE_DIR}*' }} | ForEach-Object {{ $_.ProcessName + ':' + $_.Id }}"]
-    return [line for line in subprocess.run(cmd, capture_output=True, text=True).stdout.split() if line]
+    cmd = [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        f"Get-Process | Where-Object {{ $_.Path -like '{EXE_DIR}*' }} | ForEach-Object {{ $_.ProcessName + ':' + $_.Id }}",
+    ]
+    return [
+        line for line in subprocess.run(cmd, capture_output=True, text=True).stdout.split() if line
+    ]
 
 
 def launch():
-    env = {**os.environ, "SAFEFLIGHT_CONFIG_DIR": str(CONFIG_DIR), "SAFEFLIGHT_LOG_DIR": str(LOG_DIR)}
+    env = {
+        **os.environ,
+        "SAFEFLIGHT_CONFIG_DIR": str(CONFIG_DIR),
+        "SAFEFLIGHT_LOG_DIR": str(LOG_DIR),
+    }
     console = open(WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")
-    proc = subprocess.Popen([str(EXE)], cwd=EXE_DIR, env=env, stdout=console, stderr=subprocess.STDOUT,
-                            creationflags=subprocess.CREATE_NO_WINDOW)
+    proc = subprocess.Popen(
+        [str(EXE)],
+        cwd=EXE_DIR,
+        env=env,
+        stdout=console,
+        stderr=subprocess.STDOUT,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
     gui = Gui(proc)
     gui.wait_window()
     time.sleep(3)
@@ -274,9 +306,15 @@ def main() -> int:
         doc = load_profiles()
         active = next(p for p in doc["profiles"] if p["id"] == doc["active_profile_id"])
         mav = gui.edit_value("MAVLink")
-        if (active["name"] == PROFILE_NAME and active["mavlink"]["local_port"] == MAVLINK_PORT
-                and active["video"]["rtsp_url"] == RTSP_URL and mav == f"udpin:0.0.0.0:{MAVLINK_PORT}"):
-            s.ok(f"perfil '{active['id']}' activo; panel lateral MAVLink={mav}; fichero actualizado")
+        if (
+            active["name"] == PROFILE_NAME
+            and active["mavlink"]["local_port"] == MAVLINK_PORT
+            and active["video"]["rtsp_url"] == RTSP_URL
+            and mav == f"udpin:0.0.0.0:{MAVLINK_PORT}"
+        ):
+            s.ok(
+                f"perfil '{active['id']}' activo; panel lateral MAVLink={mav}; fichero actualizado"
+            )
         else:
             s.fail(f"activo={active}, MAVLink={mav}")
         new_id = active["id"]
@@ -287,16 +325,23 @@ def main() -> int:
         gui.invoke("Duplicar")
         gui.invoke("Guardar y seleccionar")
         doc = load_profiles()
-        copies = [p for p in doc["profiles"] if p["name"].startswith(PROFILE_NAME) and p["id"] != new_id]
+        copies = [
+            p for p in doc["profiles"] if p["name"].startswith(PROFILE_NAME) and p["id"] != new_id
+        ]
         if copies and doc["active_profile_id"] == copies[0]["id"] and len(doc["profiles"]) == 6:
             s.ok(f"copia '{copies[0]['name']}' ({copies[0]['id']}); 6 perfiles en el fichero")
         else:
-            s.fail(f"perfiles={[p['id'] for p in doc['profiles']]}, activo={doc['active_profile_id']}")
+            s.fail(
+                f"perfiles={[p['id'] for p in doc['profiles']]}, activo={doc['active_profile_id']}"
+            )
 
         s = Step("D-05", "Seleccionar el perfil desde el desplegable del panel lateral")
         gui.select("Perfil de conexión", PROFILE_NAME)
         doc = load_profiles()
-        if doc["active_profile_id"] == new_id and gui.edit_value("MAVLink") == f"udpin:0.0.0.0:{MAVLINK_PORT}":
+        if (
+            doc["active_profile_id"] == new_id
+            and gui.edit_value("MAVLink") == f"udpin:0.0.0.0:{MAVLINK_PORT}"
+        ):
             s.ok(f"perfil activo {new_id}")
         else:
             s.fail(f"activo={doc['active_profile_id']}")
@@ -316,7 +361,9 @@ def main() -> int:
         gui.shot("D-06-reapertura.png", s)
 
         # ---------------------------------------------------------------- 7
-        s = Step("D-07", "CONNECT usa el endpoint del perfil (generador solo en el puerto del perfil)")
+        s = Step(
+            "D-07", "CONNECT usa el endpoint del perfil (generador solo en el puerto del perfil)"
+        )
         sim = TelemetrySimulator("127.0.0.1", MAVLINK_PORT, rate_hz=8, custom_mode=5).start()
         gui.invoke("CONNECT")
         ok = gui.wait_text(lambda t: t.startswith("MAVLink: OK"), timeout=60)
@@ -329,7 +376,9 @@ def main() -> int:
 
         s = Step("D-08", "Vídeo RTSP del perfil visible en la ventana")
         if not rtsp_available():
-            s.entry.update(result="NOT_RUN", detail="servidor RTSP de pruebas no disponible en 18554")
+            s.entry.update(
+                result="NOT_RUN", detail="servidor RTSP de pruebas no disponible en 18554"
+            )
         else:
             live = gui.wait_text(lambda t: t in LIVE_LABELS, timeout=40)
             gui.shot("D-08-telemetria-video-rtsp.png", s)
@@ -347,7 +396,9 @@ def main() -> int:
         # ---------------------------------------------------------------- 10
         s = Step("D-10", "Cambiar la URL RTSP desde el editor, sin reiniciar")
         if not rtsp_available():
-            s.entry.update(result="NOT_RUN", detail="servidor RTSP de pruebas no disponible en 18554")
+            s.entry.update(
+                result="NOT_RUN", detail="servidor RTSP de pruebas no disponible en 18554"
+            )
         else:
             gui.invoke("Editar perfiles…")
             gui.type_into("URL RTSP", RTSP_DEAD_URL)
@@ -359,14 +410,22 @@ def main() -> int:
             live = gui.wait_text(lambda t: t in LIVE_LABELS, timeout=60)
             src = gui.wait_text(lambda t: t.startswith("Fuente en uso: RTSP"), timeout=5)
             try:  # make the video the main view for the evidence screenshot
-                swap = max((e for e in gui.elements("Button") if e.window_text().startswith("Error displaying")),
-                           key=lambda e: e.rectangle().right - e.rectangle().top)
+                swap = max(
+                    (
+                        e
+                        for e in gui.elements("Button")
+                        if e.window_text().startswith("Error displaying")
+                    ),
+                    key=lambda e: e.rectangle().right - e.rectangle().top,
+                )
                 swap.invoke()
                 time.sleep(2)
             except ValueError:
                 pass
             gui.shot("D-10-video-rtsp.png", s)
-            s.ok(f"URL sin servidor → '{lost}'; '{src}' → '{live}'") if lost and live and src else s.fail(f"lost={lost}, live={live}, src={src}")
+            s.ok(
+                f"URL sin servidor → '{lost}'; '{src}' → '{live}'"
+            ) if lost and live and src else s.fail(f"lost={lost}, live={live}, src={src}")
 
         # ---------------------------------------------------------------- 11
         s = Step("D-11", "Cerrar la ventana libera procesos y puertos")
@@ -388,8 +447,12 @@ def main() -> int:
         s = Step("D-12", "Registro de sesión en el directorio de logs del usuario")
         logs = sorted(LOG_DIR.glob("safeflight-*.log"))
         content = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in logs)
-        needed = [f"Conectando con perfil '{PROFILE_NAME}'", f"udpin:0.0.0.0:{MAVLINK_PORT}",
-                  "Fuente aplicada: RTSP", "SESIÓN CERRADA"]
+        needed = [
+            f"Conectando con perfil '{PROFILE_NAME}'",
+            f"udpin:0.0.0.0:{MAVLINK_PORT}",
+            "Fuente aplicada: RTSP",
+            "SESIÓN CERRADA",
+        ]
         missing = [n for n in needed if n not in content]
         if len(logs) >= 2 and not missing:
             s.ok(f"{len(logs)} ficheros de sesión; contienen conexión, cambio de vídeo y cierre")
@@ -404,8 +467,14 @@ def main() -> int:
         for pid in [p.split(":")[1] for p in app_processes()]:
             subprocess.run(["taskkill", "/PID", pid, "/T", "/F"], capture_output=True)
 
-    report = {"date": time.strftime("%Y-%m-%d %H:%M:%S"), "executable": str(EXE), "steps": Step.results}
-    (OUT / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    report = {
+        "date": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "executable": str(EXE),
+        "steps": Step.results,
+    }
+    (OUT / "report.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     passed = sum(r["result"] == "PASS" for r in Step.results)
     print(f"\n{passed}/{len(Step.results)} steps passed. Report: {OUT / 'report.json'}")
     return 0 if passed == len(Step.results) else 1

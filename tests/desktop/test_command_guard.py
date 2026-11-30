@@ -27,7 +27,11 @@ def frame(msg):
 
 
 def arm(value=1, force=0):
-    return frame(ENC.command_long_encode(1, 1, m.MAV_CMD_COMPONENT_ARM_DISARM, 0, value, force, 0, 0, 0, 0, 0))
+    return frame(
+        ENC.command_long_encode(
+            1, 1, m.MAV_CMD_COMPONENT_ARM_DISARM, 0, value, force, 0, 0, 0, 0, 0
+        )
+    )
 
 
 def set_mode(mode_id):
@@ -39,13 +43,19 @@ def takeoff(alt=5):
 
 
 def velocity():
-    return frame(ENC.set_position_target_local_ned_encode(0, 1, 1, m.MAV_FRAME_BODY_NED, 0b0000011111000111,
-                                                          0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0))
+    return frame(
+        ENC.set_position_target_local_ned_encode(
+            0, 1, 1, m.MAV_FRAME_BODY_NED, 0b0000011111000111, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
+        )
+    )
 
 
 def position():
-    return frame(ENC.set_position_target_global_int_encode(0, 1, 1, m.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT, 0,
-                                                           0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0))
+    return frame(
+        ENC.set_position_target_global_int_encode(
+            0, 1, 1, m.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0
+        )
+    )
 
 
 def param_set():
@@ -56,12 +66,25 @@ READ_ONLY = [
     frame(ENC.heartbeat_encode(m.MAV_TYPE_GCS, m.MAV_AUTOPILOT_INVALID, 0, 0, 0)),
     frame(ENC.param_request_list_encode(1, 1)),
     frame(ENC.request_data_stream_encode(1, 1, 0, 4, 1)),
-    frame(ENC.command_long_encode(1, 1, m.MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES, 0, 1, 0, 0, 0, 0, 0, 0)),
+    frame(
+        ENC.command_long_encode(
+            1, 1, m.MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES, 0, 1, 0, 0, 0, 0, 0, 0
+        )
+    ),
 ]
-CONTROL = [arm(), arm(0), set_mode(4), set_mode(9), takeoff(), velocity(), position(), param_set(),
-           frame(ENC.command_long_encode(1, 1, m.MAV_CMD_CONDITION_YAW, 0, 0, 0, 1, 1, 0, 0, 0)),
-           frame(ENC.rc_channels_override_encode(1, 1, *([1500] * 8))),
-           frame(ENC.mission_count_encode(1, 1, 3))]
+CONTROL = [
+    arm(),
+    arm(0),
+    set_mode(4),
+    set_mode(9),
+    takeoff(),
+    velocity(),
+    position(),
+    param_set(),
+    frame(ENC.command_long_encode(1, 1, m.MAV_CMD_CONDITION_YAW, 0, 0, 0, 1, 1, 0, 0, 0)),
+    frame(ENC.rc_channels_override_encode(1, 1, *([1500] * 8))),
+    frame(ENC.mission_count_encode(1, 1, 3)),
+]
 
 
 @pytest.fixture
@@ -69,8 +92,17 @@ def env():
     clock = Clock()
     logs = []
     guard = cg.CommandGuard(clock=clock, log=logs.append)
-    snap = cg.Snapshot(connected=True, system_id=1, component_id=1, vehicle_type="2",
-                       heartbeat_age_s=0.2, armed=False, mode="GUIDED", gps_fix=3, satellites=12)
+    snap = cg.Snapshot(
+        connected=True,
+        system_id=1,
+        component_id=1,
+        vehicle_type="2",
+        heartbeat_age_s=0.2,
+        armed=False,
+        mode="GUIDED",
+        gps_fix=3,
+        satellites=12,
+    )
     guard.set_snapshot_source(lambda: snap)
     return guard, clock, snap, logs
 
@@ -110,9 +142,9 @@ def test_permit_allows_exactly_one_matching_frame(env):
     guard, *_ = env
     authorize(guard)
     assert guard.request(cg.ARM)
-    assert guard.filter_bytes(set_mode(4)) == b""      # different command: still blocked
+    assert guard.filter_bytes(set_mode(4)) == b""  # different command: still blocked
     assert guard.filter_bytes(arm()) == arm()
-    assert guard.filter_bytes(arm()) == b""            # permit consumed
+    assert guard.filter_bytes(arm()) == b""  # permit consumed
 
 
 def test_forced_arm_or_disarm_is_never_sent(env):
@@ -128,7 +160,7 @@ def test_mode_permit_only_matches_requested_mode(env):
     guard, *_ = env
     authorize(guard)
     assert guard.request(cg.LAND)
-    assert guard.filter_bytes(set_mode(4)) == b""      # GUIDED, not LAND
+    assert guard.filter_bytes(set_mode(4)) == b""  # GUIDED, not LAND
     assert guard.filter_bytes(set_mode(9)) == set_mode(9)
 
 
@@ -153,21 +185,21 @@ def test_failed_land_can_be_retried_immediately(env):
     guard, _clock, snap, _ = env
     authorize(guard)
     assert guard.request(cg.LAND)
-    assert guard.request(cg.LAND)          # vehicle still not in LAND: retry allowed
+    assert guard.request(cg.LAND)  # vehicle still not in LAND: retry allowed
     snap.mode = "LAND"
-    assert not guard.request(cg.LAND)      # already landing: redundant
+    assert not guard.request(cg.LAND)  # already landing: redundant
 
 
 def test_takeoff_preconditions(env):
     guard, _clock, snap, _ = env
     authorize(guard)
-    assert not guard.request(cg.TAKEOFF, altitude=5)          # not armed
+    assert not guard.request(cg.TAKEOFF, altitude=5)  # not armed
     snap.armed = True
-    assert not guard.request(cg.TAKEOFF, altitude=50)         # above limit
+    assert not guard.request(cg.TAKEOFF, altitude=50)  # above limit
     snap.mode = "LOITER"
-    assert not guard.request(cg.TAKEOFF, altitude=5)          # not GUIDED
+    assert not guard.request(cg.TAKEOFF, altitude=5)  # not GUIDED
     snap.mode, snap.gps_fix = "GUIDED", 1
-    assert not guard.request(cg.TAKEOFF, altitude=5)          # no 3D fix
+    assert not guard.request(cg.TAKEOFF, altitude=5)  # no 3D fix
     snap.gps_fix = 3
     assert guard.request(cg.TAKEOFF, altitude=5)
     assert guard.filter_bytes(takeoff()) == takeoff()
@@ -186,7 +218,7 @@ def test_stale_heartbeat_suspends_and_only_emergency_is_allowed(env):
     assert guard.filter_bytes(set_mode(9)) == set_mode(9)
     snap.heartbeat_age_s = 0.1
     guard.tick()
-    assert guard.state == cg.SUSPENDED                        # recovery needs a new authorisation
+    assert guard.state == cg.SUSPENDED  # recovery needs a new authorisation
 
 
 def test_vehicle_identity_change_revokes_session(env):

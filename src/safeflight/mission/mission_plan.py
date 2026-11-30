@@ -47,8 +47,8 @@ FIRMWARE_ARDUPILOT = 3
 FIRMWARE_GENERIC = 0
 FIRMWARE_PX4 = 12
 
-COPTER_TYPES = {2, 3, 4, 13, 14, 15, 29}   # quad, coaxial, heli, hexa, octo, tri, dodeca
-ROVER_TYPES = {10, 11}                       # ground rover, surface boat
+COPTER_TYPES = {2, 3, 4, 13, 14, 15, 29}  # quad, coaxial, heli, hexa, octo, tri, dodeca
+ROVER_TYPES = {10, 11}  # ground rover, surface boat
 
 # -- MAV_CMD ---------------------------------------------------------------------
 NAV_WAYPOINT = 16
@@ -89,8 +89,13 @@ COMMAND_NAMES = {
 }
 
 # Commands whose position must be present and valid (they are drawn on the map).
-POSITION_REQUIRED = {NAV_WAYPOINT, NAV_LOITER_UNLIM, NAV_LOITER_TURNS, NAV_LOITER_TIME,
-                     NAV_SPLINE_WAYPOINT}
+POSITION_REQUIRED = {
+    NAV_WAYPOINT,
+    NAV_LOITER_UNLIM,
+    NAV_LOITER_TURNS,
+    NAV_LOITER_TIME,
+    NAV_SPLINE_WAYPOINT,
+}
 # Commands where (0, 0) / empty means "current position" (not drawn).
 POSITION_OPTIONAL = {NAV_TAKEOFF, NAV_LAND}
 # Navigation commands with a flight altitude that must be above the ground.
@@ -98,26 +103,44 @@ ALTITUDE_CHECKED = POSITION_REQUIRED | {NAV_TAKEOFF}
 
 # Conservative whitelists: anything else is rejected for review rather than guessed.
 COPTER_COMMANDS = set(COMMAND_NAMES)
-ROVER_COMMANDS = {NAV_WAYPOINT, NAV_LOITER_UNLIM, NAV_LOITER_TIME, NAV_RETURN_TO_LAUNCH,
-                  NAV_DELAY, 112, 114, DO_JUMP, 178, 179, 181, 183, 195, 197, 201, 203, 205, 206}
+ROVER_COMMANDS = {
+    NAV_WAYPOINT,
+    NAV_LOITER_UNLIM,
+    NAV_LOITER_TIME,
+    NAV_RETURN_TO_LAUNCH,
+    NAV_DELAY,
+    112,
+    114,
+    DO_JUMP,
+    178,
+    179,
+    181,
+    183,
+    195,
+    197,
+    201,
+    203,
+    205,
+    206,
+}
 
 # -- MAV_FRAME -------------------------------------------------------------------
-FRAME_GLOBAL = {0, 5}                # altitude AMSL
-FRAME_RELATIVE = {3, 6}              # altitude relative to home
-FRAME_TERRAIN = {10, 11}             # altitude above terrain (not verifiable offline)
-FRAME_MISSION = 2                    # commands without a position
+FRAME_GLOBAL = {0, 5}  # altitude AMSL
+FRAME_RELATIVE = {3, 6}  # altitude relative to home
+FRAME_TERRAIN = {10, 11}  # altitude above terrain (not verifiable offline)
+FRAME_MISSION = 2  # commands without a position
 
 MIN_FLIGHT_ALT_M = 1.0
-MAX_ALT_WARNING_M = 120.0            # EU open category limit
+MAX_ALT_WARNING_M = 120.0  # EU open category limit
 MAX_RANGE_WARNING_M = 2000.0
 
 ERROR = "error"
 WARNING = "warning"
 
 # Why an error rejects the plan.
-FORMAT = "format"              # not a well-formed QGC plan (QGC would not load it either)
-UNSUPPORTED = "unsupported"    # valid for QGC, not supported by this importer yet
-SAFETY = "safety"              # well-formed and supported, but unsafe as written
+FORMAT = "format"  # not a well-formed QGC plan (QGC would not load it either)
+UNSUPPORTED = "unsupported"  # valid for QGC, not supported by this importer yet
+SAFETY = "safety"  # well-formed and supported, but unsafe as written
 
 REJECTION_LABELS = {
     FORMAT: "Formato .plan incorrecto",
@@ -130,8 +153,8 @@ REJECTION_LABELS = {
 class Issue:
     severity: str
     message: str
-    item: Optional[int] = None       # 1-based mission item, None for the whole plan
-    category: Optional[str] = None   # FORMAT / UNSUPPORTED / SAFETY for errors
+    item: Optional[int] = None  # 1-based mission item, None for the whole plan
+    category: Optional[str] = None  # FORMAT / UNSUPPORTED / SAFETY for errors
 
     def __str__(self) -> str:
         prefix = f"Ítem {self.item}: " if self.item is not None else ""
@@ -140,7 +163,7 @@ class Issue:
 
 @dataclass(frozen=True)
 class MissionItem:
-    seq: int                         # 1-based position in the plan
+    seq: int  # 1-based position in the plan
     command: int
     name: str
     frame: Optional[int]
@@ -163,7 +186,7 @@ class MissionPlan:
     sha256: str = ""
     firmware: Optional[int] = None
     vehicle_type: Optional[int] = None
-    vehicle: Optional[str] = None                     # ARDUCOPTER / ARDUROVER
+    vehicle: Optional[str] = None  # ARDUCOPTER / ARDUROVER
     home: Optional[Tuple[float, float, float]] = None
     items: List[MissionItem] = field(default_factory=list)
     issues: List[Issue] = field(default_factory=list)
@@ -214,8 +237,10 @@ class MissionPlan:
 
     def summary(self) -> str:
         vehicle = self.vehicle or "vehículo no soportado"
-        return (f"{vehicle} · {len(self.items)} ítems · {len(self.waypoints)} con posición · "
-                f"{self.length_m():.0f} m" + (" · RTL" if self.returns_home else ""))
+        return (
+            f"{vehicle} · {len(self.items)} ítems · {len(self.waypoints)} con posición · "
+            f"{self.length_m():.0f} m" + (" · RTL" if self.returns_home else "")
+        )
 
 
 def fit_view(plan: MissionPlan, viewport_px: float = 700.0) -> Optional[MapView]:
@@ -227,8 +252,11 @@ def fit_view(plan: MissionPlan, viewport_px: float = 700.0) -> Optional[MapView]
     lons = [p[1] for p in pts]
     lat_c = (min(lats) + max(lats)) / 2
     lon_c = (min(lons) + max(lons)) / 2
-    span_m = max(distance_m((min(lats), lon_c), (max(lats), lon_c)),
-                 distance_m((lat_c, min(lons)), (lat_c, max(lons))), 50.0)
+    span_m = max(
+        distance_m((min(lats), lon_c), (max(lats), lon_c)),
+        distance_m((lat_c, min(lons)), (lat_c, max(lons))),
+        50.0,
+    )
     # Web Mercator: metres per pixel at zoom z = 156543 * cos(lat) / 2^z; 1.4 margin.
     zoom = math.log2(156543.0 * math.cos(math.radians(lat_c)) * viewport_px / (span_m * 1.4))
     return MapView(lat_c, lon_c, round(min(max(zoom, 3.0), 19.0), 2), "mission")
@@ -265,15 +293,19 @@ def parse_plan_bytes(data: bytes, source_name: str = "") -> MissionPlan:
         error('No es un archivo .plan de QGroundControl (falta "fileType": "Plan").')
         return plan
     if doc.get("version") != 1:
-        error(f"Versión de archivo .plan no soportada: {doc.get('version')!r} (se espera 1).",
-              category=UNSUPPORTED)
+        error(
+            f"Versión de archivo .plan no soportada: {doc.get('version')!r} (se espera 1).",
+            category=UNSUPPORTED,
+        )
     mission = doc.get("mission")
     if not isinstance(mission, dict):
         error('Falta la sección "mission".')
         return plan
     if mission.get("version") != 2:
-        error(f"Versión de misión no soportada: {mission.get('version')!r} (se espera 2).",
-              category=UNSUPPORTED)
+        error(
+            f"Versión de misión no soportada: {mission.get('version')!r} (se espera 2).",
+            category=UNSUPPORTED,
+        )
 
     _check_vehicle(plan, mission, error, warning)
     _check_home(plan, mission, error)
@@ -284,7 +316,9 @@ def parse_plan_bytes(data: bytes, source_name: str = "") -> MissionPlan:
     plan.geofence_count = len(fence.get("polygons") or []) + len(fence.get("circles") or [])
     plan.rally_count = len((doc.get("rallyPoints") or {}).get("points") or [])
     if plan.geofence_count or plan.rally_count:
-        warning("Incluye geovalla o puntos de rally: se muestran como recuento pero no se validan todavía.")
+        warning(
+            "Incluye geovalla o puntos de rally: se muestran como recuento pero no se validan todavía."
+        )
     return plan
 
 
@@ -295,8 +329,10 @@ def _check_vehicle(plan, mission, error, warning):
     plan.vehicle_type = vehicle_type if isinstance(vehicle_type, int) else None
 
     if firmware == FIRMWARE_PX4:
-        error("El plan está marcado para PX4 (firmwareType 12); SafeFlight solo admite ArduPilot (3).",
-              category=UNSUPPORTED)
+        error(
+            "El plan está marcado para PX4 (firmwareType 12); SafeFlight solo admite ArduPilot (3).",
+            category=UNSUPPORTED,
+        )
     elif firmware == FIRMWARE_GENERIC:
         warning("Firmware genérico (firmwareType 0): se valida como ArduPilot.")
     elif not isinstance(firmware, int) or isinstance(firmware, bool):
@@ -311,8 +347,11 @@ def _check_vehicle(plan, mission, error, warning):
     elif not isinstance(vehicle_type, int) or isinstance(vehicle_type, bool):
         error(f"vehicleType ausente o no numérico: {vehicle_type!r}.")
     else:
-        error(f"Tipo de vehículo no soportado: vehicleType {vehicle_type!r} "
-              "(solo multirrotor → ArduCopter o rover/barco → ArduRover).", category=UNSUPPORTED)
+        error(
+            f"Tipo de vehículo no soportado: vehicleType {vehicle_type!r} "
+            "(solo multirrotor → ArduCopter o rover/barco → ArduRover).",
+            category=UNSUPPORTED,
+        )
 
 
 def _check_home(plan, mission, error):
@@ -342,8 +381,12 @@ def _parse_items(plan, mission, error, warning):
             error("Ítem con formato no válido.", seq)
             continue
         if raw.get("type") == "ComplexItem":
-            error(f"Ítem complejo {raw.get('complexItemType')!r} (survey/corridor) no soportado "
-                  "todavía; exporta la misión como SimpleItem.", seq, UNSUPPORTED)
+            error(
+                f"Ítem complejo {raw.get('complexItemType')!r} (survey/corridor) no soportado "
+                "todavía; exporta la misión como SimpleItem.",
+                seq,
+                UNSUPPORTED,
+            )
             continue
         if raw.get("type") != "SimpleItem":
             error(f"Tipo de ítem desconocido: {raw.get('type')!r}.", seq)
@@ -354,7 +397,11 @@ def _parse_items(plan, mission, error, warning):
             continue
         name = COMMAND_NAMES.get(command, f"MAV_CMD {command}")
         if command not in allowed:
-            error(f"Comando {name} no admitido para {plan.vehicle or 'este vehículo'}.", seq, UNSUPPORTED)
+            error(
+                f"Comando {name} no admitido para {plan.vehicle or 'este vehículo'}.",
+                seq,
+                UNSUPPORTED,
+            )
         if raw.get("autoContinue") is False:
             warning(f"{name} con autoContinue=false: la misión se detendrá en este ítem.", seq)
 
@@ -384,21 +431,37 @@ def _parse_items(plan, mission, error, warning):
 
         if plan.vehicle == ARDUCOPTER and command in ALTITUDE_CHECKED and relative_alt is not None:
             if relative_alt < MIN_FLIGHT_ALT_M:
-                error(f"{name} a {relative_alt:.1f} m sobre el home: por debajo de "
-                      f"{MIN_FLIGHT_ALT_M:.0f} m.", seq, SAFETY)
+                error(
+                    f"{name} a {relative_alt:.1f} m sobre el home: por debajo de "
+                    f"{MIN_FLIGHT_ALT_M:.0f} m.",
+                    seq,
+                    SAFETY,
+                )
             elif relative_alt > MAX_ALT_WARNING_M:
-                warning(f"{name} a {relative_alt:.0f} m sobre el home: supera "
-                        f"{MAX_ALT_WARNING_M:.0f} m.", seq)
+                warning(
+                    f"{name} a {relative_alt:.0f} m sobre el home: supera "
+                    f"{MAX_ALT_WARNING_M:.0f} m.",
+                    seq,
+                )
 
         if position and plan.home:
             dist = distance_m(position, plan.home[:2])
             if dist > MAX_RANGE_WARNING_M:
                 warning(f"{name} a {dist:.0f} m del home.", seq)
 
-        plan.items.append(MissionItem(seq, command, name, frame,
-                                      position[0] if position else None,
-                                      position[1] if position else None,
-                                      alt, relative_alt, _num(params[0])))
+        plan.items.append(
+            MissionItem(
+                seq,
+                command,
+                name,
+                frame,
+                position[0] if position else None,
+                position[1] if position else None,
+                alt,
+                relative_alt,
+                _num(params[0]),
+            )
+        )
 
 
 def _relative_altitude(plan, frame, alt, name, seq, error, warning) -> Optional[float]:
@@ -410,7 +473,10 @@ def _relative_altitude(plan, frame, alt, name, seq, error, warning) -> Optional[
     if frame in FRAME_GLOBAL:
         return alt - plan.home[2] if plan.home else None
     if frame in FRAME_TERRAIN:
-        warning(f"{name} con altitud sobre el terreno: no se puede verificar sin modelo del terreno.", seq)
+        warning(
+            f"{name} con altitud sobre el terreno: no se puede verificar sin modelo del terreno.",
+            seq,
+        )
         return None
     error(f"{name} con frame MAVLink no soportado: {frame!r}.", seq, UNSUPPORTED)
     return None
