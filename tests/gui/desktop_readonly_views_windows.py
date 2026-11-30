@@ -103,6 +103,7 @@ def run(
         **os.environ,
         "ENV_MODE": "dev",
         "SAFEFLIGHT_CONFIG_DIR": str(config),
+        "SAFEFLIGHT_LANG": "es",  # the checks look for the Spanish texts
         "SAFEFLIGHT_LOG_DIR": str(output / "logs"),
     }
     env.pop("TFG_SAFEFLIGHT_EXCHANGE_DIR", None)

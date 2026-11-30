@@ -26,6 +26,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from safeflight.config.app_paths import user_config_dir
+from safeflight.i18n import t
 
 SCHEMA_VERSION = 1
 PROFILES_FILE_NAME = "connection_profiles.json"
@@ -215,7 +216,7 @@ class ConnectionProfile:
         v = self.video
         if v.mode == "rtsp":
             return f"RTSP {redact_url(v.rtsp_url)} ({v.rtsp_transport.upper()})"
-        return "Sin vídeo"
+        return t("Sin vídeo")
 
 
 # ---------------------------------------------------------------------------
@@ -326,9 +327,9 @@ def default_profiles() -> list[ConnectionProfile]:
             kind="siyi_local",
             builtin=True,
             notes=(
-                "Enlace local a través de SIYI (red 192.168.144.0/24). "
-                "Valores PROVISIONALES: verificar la IP de la Raspberry y el "
-                "reenvío MAVLink en la red SIYI antes de usar."
+                t(
+                    "Enlace local a través de SIYI (red 192.168.144.0/24). Valores PROVISIONALES: verificar la IP de la Raspberry y el reenvío MAVLink en la red SIYI antes de usar."
+                )
             ),
             mavlink=MavlinkEndpoint(
                 transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT
@@ -342,9 +343,9 @@ def default_profiles() -> list[ConnectionProfile]:
             kind="cellular_vpn",
             builtin=True,
             notes=(
-                "MAVProxy en la Raspberry reenvía MAVLink a este equipo (UDP 14560). "
-                "Vídeo RTSP desde MediaMTX en la Raspberry. URL PROVISIONAL: poner "
-                "la dirección de la Raspberry en la VPN antes de usar."
+                t(
+                    "MAVProxy en la Raspberry reenvía MAVLink a este equipo (UDP 14560). Vídeo RTSP desde MediaMTX en la Raspberry. URL PROVISIONAL: poner la dirección de la Raspberry en la VPN antes de usar."
+                )
             ),
             mavlink=MavlinkEndpoint(
                 transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT
@@ -358,8 +359,9 @@ def default_profiles() -> list[ConnectionProfile]:
             kind="custom",
             builtin=True,
             notes=(
-                "Raspberry Pi del laboratorio (172.16.15.85) con Cube Orange en /dev/ttyACM0 a 57600. MAVProxy reenvía MAVLink a este equipo. Verificar la IP del equipo antes de conectar; primera conexión siempre en SOLO MONITORIZACIÓN. Vídeo RTSP "
-                "desde MediaMTX en la Raspberry (docs/operations/raspberry-rtsp)."
+                t(
+                    "Raspberry Pi del laboratorio (172.16.15.85) con Cube Orange en /dev/ttyACM0 a 57600. MAVProxy reenvía MAVLink a este equipo. Verificar la IP del equipo antes de conectar; primera conexión siempre en SOLO MONITORIZACIÓN. Vídeo RTSP desde MediaMTX en la Raspberry (docs/operations/raspberry-rtsp)."
+                )
             ),
             mavlink=MavlinkEndpoint(
                 transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT
@@ -371,13 +373,13 @@ def default_profiles() -> list[ConnectionProfile]:
         ),
         ConnectionProfile(
             id="sitl",
-            name="SITL / SIMULACIÓN",
+            name=t("SITL / SIMULACIÓN"),
             kind="sitl",
             builtin=True,
             notes=(
-                "ArduPilot SITL o el generador de pruebas "
-                "scripts/mavlink/mavlink_test_sender.py enviando a UDP 14560. Vídeo: "
-                "servidor RTSP de pruebas (scripts/rtsp-test-server)."
+                t(
+                    "ArduPilot SITL o el generador de pruebas scripts/mavlink/mavlink_test_sender.py enviando a UDP 14560. Vídeo: servidor RTSP de pruebas (scripts/rtsp-test-server)."
+                )
             ),
             mavlink=MavlinkEndpoint(
                 transport="udp_listen", local_host="0.0.0.0", local_port=LEGACY_MAVLINK_PORT
@@ -426,14 +428,17 @@ class ProfileStore:
             except (OSError, ValueError) as exc:
                 backup = self._quarantine_corrupt_file()
                 self.warnings.append(
-                    f"Perfiles ilegibles ({exc}); se restauran los valores por defecto. "
-                    f"Copia conservada en {backup}"
+                    t(
+                        "Perfiles ilegibles ({exc}); se restauran los valores por defecto. Copia conservada en {backup}",
+                        exc=exc,
+                        backup=backup,
+                    )
                 )
         self._create_defaults()
         try:
             self.save()
         except OSError as exc:
-            self.warnings.append(f"No se pudo guardar la configuración inicial: {exc}")
+            self.warnings.append(t("No se pudo guardar la configuración inicial: {exc}", exc=exc))
         return self
 
     def _load_data(self, data: Any) -> None:
@@ -453,10 +458,10 @@ class ProfileStore:
             try:
                 profile = ConnectionProfile.from_dict(raw)
             except ProfileValidationError as exc:
-                self.warnings.append(f"Perfil #{index} ignorado: {exc}")
+                self.warnings.append(t("Perfil #{index} ignorado: {exc}", index=index, exc=exc))
                 continue
             if profile.id in seen:
-                self.warnings.append(f"Perfil duplicado ignorado: {profile.id}")
+                self.warnings.append(t("Perfil duplicado ignorado: {id}", id=profile.id))
                 continue
             seen.add(profile.id)
             profiles.append(profile)
@@ -485,8 +490,11 @@ class ProfileStore:
             raw["video"]["mode"] = "rtsp"
         raw["video"].pop("rtp_udp_port", None)
         self.warnings.append(
-            f"Perfil {raw.get('name') or raw.get('id')}: el vídeo RTP/UDP ya no se admite; "
-            f"ahora usa RTSP {redact_url(str(raw['video'].get('rtsp_url', '')))}. Revisa la URL."
+            t(
+                "Perfil {value}: el vídeo RTP/UDP ya no se admite; ahora usa RTSP {redact_url}. Revisa la URL.",
+                value=raw.get("name") or raw.get("id"),
+                redact_url=redact_url(str(raw["video"].get("rtsp_url", ""))),
+            )
         )
         return raw
 
@@ -513,7 +521,13 @@ class ProfileStore:
                 else:
                     endpoint.transport = "custom"
                     endpoint.connection_string = value
-                self.warnings.append(f"{env_name} migrado al perfil {by_id[profile_id].name}.")
+                self.warnings.append(
+                    t(
+                        "{env_name} migrado al perfil {name}.",
+                        env_name=env_name,
+                        name=by_id[profile_id].name,
+                    )
+                )
 
         env_mode = (self._environ.get("ENV_MODE") or "dev").strip().lower()
         self.profiles = profiles

@@ -22,6 +22,7 @@ from safeflight.config.connection_profiles import redact_url
 from safeflight.config.map_view import vehicle_position
 from safeflight.fleet.fleet import Fleet, VehicleConfig
 from safeflight.fleet.fleet_video import FleetVideo
+from safeflight.i18n import t
 from safeflight.link.isolated_connection import Endpoint
 from safeflight.safety import command_guard as cg
 from safeflight.supervisor.exchange import ExchangeReader
@@ -48,7 +49,7 @@ class FleetApp:
         self.videos, self.images, self.labels = {}, {}, {}
         # RTSP sources use the native player; its slot in each card never moves (ui/LiveVideo.py).
         self.live, self.media_slots, self.image_layers = {}, {}, {}
-        page.title = "SafeFlight · Flota SITL"
+        page.title = t("SafeFlight · Flota SITL")
         page.theme_mode = ft.ThemeMode.DARK
         page.bgcolor = "#09111f"
         page.padding = 18
@@ -58,10 +59,10 @@ class FleetApp:
             page.window.prevent_close = True
             page.window.on_event = self.window_event
         self.message = ft.Text(
-            "Selecciona un vehículo y conecta su enlace.", color="#93c5fd", selectable=True
+            t("Selecciona un vehículo y conecta su enlace."), color="#93c5fd", selectable=True
         )
         self.selector = ft.Dropdown(
-            label="Vehículo bajo control manual",
+            label=t("Vehículo bajo control manual"),
             value=fleet.active_id,
             options=[
                 ft.DropdownOption(key=k, text=s.config.name + " · " + k)
@@ -75,13 +76,13 @@ class FleetApp:
         self.return_status = ft.Text(size=12, selectable=True)
         self.speed_status = ft.Text(size=12, selectable=True)
         self.speed_input = ft.TextField(
-            label="Consigna horizontal GUIDED (m/s)",
+            label=t("Consigna horizontal GUIDED (m/s)"),
             value="1.0",
             dense=True,
             on_change=lambda e: None,
         )
         self.ceiling_input = ft.TextField(
-            label="Techo relativo validado del ensayo (m; vacío = sin límite acreditado)",
+            label=t("Techo relativo validado del ensayo (m; vacío = sin límite acreditado)"),
             dense=True,
             on_change=lambda e: None,
         )
@@ -95,10 +96,10 @@ class FleetApp:
         for key, session in fleet.vehicles.items():
             self.add_photo_card(key, session)
         self.photo_path = ft.TextField(
-            label="Informe de fotografías virtuales (report.json)", on_change=lambda e: None
+            label=t("Informe de fotografías virtuales (report.json)"), on_change=lambda e: None
         )
         self.photo_status = ft.Text(
-            "OFFLINE · sin fotografías importadas. AGL local no disponible.", selectable=True
+            t("OFFLINE · sin fotografías importadas. AGL local no disponible."), selectable=True
         )
         self.photo_view = ft.Column(
             expand=True,
@@ -106,14 +107,18 @@ class FleetApp:
             scroll=ft.ScrollMode.AUTO,
             controls=[
                 ft.Text(
-                    "Fotografías virtuales · archivos externos", size=20, weight=ft.FontWeight.BOLD
+                    t("Fotografías virtuales · archivos externos"),
+                    size=20,
+                    weight=ft.FontWeight.BOLD,
                 ),
                 ft.Text(
-                    "Solo lectura. Estas imágenes no son vídeo ni telemetría LIVE y no autorizan vuelo.",
+                    t(
+                        "Solo lectura. Estas imágenes no son vídeo ni telemetría LIVE y no autorizan vuelo."
+                    ),
                     color="#fbbf24",
                 ),
                 self.photo_path,
-                ft.Button("Cargar fotografías", on_click=self.load_photos),
+                ft.Button(t("Cargar fotografías"), on_click=self.load_photos),
                 self.photo_status,
                 self.photo_cards,
             ],
@@ -133,16 +138,18 @@ class FleetApp:
                 self.markers,
             ],
         )
-        self.draw = ft.Checkbox(label="Dibujar trayectoria del vehículo seleccionado", value=False)
+        self.draw = ft.Checkbox(
+            label=t("Dibujar trayectoria del vehículo seleccionado"), value=False
+        )
         self.waypoints = ft.TextField(
-            label="Trayectoria GUIDED · una línea: lat, lon, altura (m)",
+            label=t("Trayectoria GUIDED · una línea: lat, lon, altura (m)"),
             multiline=True,
             min_lines=3,
             max_lines=5,
             on_change=lambda e: None,
         )
         self.altitude = ft.TextField(
-            label="Altura TAKEOFF / punto del mapa (1–10 m)",
+            label=t("Altura TAKEOFF / punto del mapa (1–10 m)"),
             value="3",
             dense=True,
             on_change=lambda e: None,
@@ -152,28 +159,28 @@ class FleetApp:
             options=[ft.DropdownOption("tcp"), ft.DropdownOption("udp")],
             dense=True,
         )
-        self.host = ft.TextField(label="IP del simulador", dense=True, on_change=lambda e: None)
+        self.host = ft.TextField(label=t("IP del simulador"), dense=True, on_change=lambda e: None)
         self.remote_port = ft.TextField(
-            label="Puerto del simulador", dense=True, on_change=lambda e: None
+            label=t("Puerto del simulador"), dense=True, on_change=lambda e: None
         )
         self.local_port = ft.TextField(
-            label="Puerto local UDP (0 = automático)", dense=True, on_change=lambda e: None
+            label=t("Puerto local UDP (0 = automático)"), dense=True, on_change=lambda e: None
         )
-        self.sysid = ft.TextField(label="SYSID esperado", dense=True, on_change=lambda e: None)
+        self.sysid = ft.TextField(label=t("SYSID esperado"), dense=True, on_change=lambda e: None)
         self.video = ft.TextField(
-            label="Vídeo · sim:etiqueta / rtsp://…", dense=True, on_change=lambda e: None
+            label=t("Vídeo · sim:etiqueta / rtsp://…"), dense=True, on_change=lambda e: None
         )
         self.supervisor_path = ft.TextField(
-            label="Archivo de estado del supervisor TFG", dense=True, on_change=lambda e: None
+            label=t("Archivo de estado del supervisor TFG"), dense=True, on_change=lambda e: None
         )
-        self.mission_import_status = ft.Text("Sin snapshot de misión importado", selectable=True)
+        self.mission_import_status = ft.Text(t("Sin snapshot de misión importado"), selectable=True)
         exchange_directory = os.environ.get("TFG_SAFEFLIGHT_EXCHANGE_DIR", "")
         self.exchange_path = ft.TextField(
-            label="Directorio de intercambio TFG", value=exchange_directory, dense=True
+            label=t("Directorio de intercambio TFG"), value=exchange_directory, dense=True
         )
         self.exchange_reader = None
         self.exchange_status = ft.Text(
-            "Observación detenida · solo se lee current.json · sin autoridad ni LIVE",
+            t("Observación detenida · solo se lee current.json · sin autoridad ni LIVE"),
             selectable=True,
             size=12,
         )
@@ -181,9 +188,11 @@ class FleetApp:
         if exchange_directory:
             try:
                 self.exchange_reader = ExchangeReader(exchange_directory)
-                self.exchange_status.value = "Observación configurada por TFG_SAFEFLIGHT_EXCHANGE_DIR · esperando current.json"
+                self.exchange_status.value = t(
+                    "Observación configurada por TFG_SAFEFLIGHT_EXCHANGE_DIR · esperando current.json"
+                )
             except ValueError as exc:
-                self.exchange_status.value = "Intercambio RECHAZADO · " + str(exc)
+                self.exchange_status.value = t("Intercambio RECHAZADO · ") + str(exc)
         self.mission_title = ft.Text(size=19, weight=ft.FontWeight.BOLD, selectable=True)
         self.mission_basis = ft.Text(selectable=True, size=12)
         self.mission_vehicle_cards = ft.Row(
@@ -196,29 +205,31 @@ class FleetApp:
             scroll=ft.ScrollMode.AUTO,
             controls=[
                 ft.Text(
-                    "Misión del Supervisor · datos externos", size=20, weight=ft.FontWeight.BOLD
+                    t("Misión del Supervisor · datos externos"), size=20, weight=ft.FontWeight.BOLD
                 ),
                 ft.Text(
-                    "SOLO LECTURA · sin autoridad local · ningún snapshot habilita ARM o TAKEOFF",
+                    t(
+                        "SOLO LECTURA · sin autoridad local · ningún snapshot habilita ARM o TAKEOFF"
+                    ),
                     color="#fbbf24",
                 ),
                 self.exchange_path,
                 ft.Row(
                     wrap=True,
                     controls=[
-                        ft.Button("Observar current.json", on_click=self.start_exchange),
-                        ft.Button("Detener observación", on_click=self.stop_exchange),
+                        ft.Button(t("Observar current.json"), on_click=self.start_exchange),
+                        ft.Button(t("Detener observación"), on_click=self.stop_exchange),
                     ],
                 ),
                 self.exchange_status,
                 self.supervisor_path,
-                ft.Button("Cargar estado TFG (solo lectura)", on_click=self.load_supervisor),
+                ft.Button(t("Cargar estado TFG (solo lectura)"), on_click=self.load_supervisor),
                 self.mission_import_status,
                 self.mission_title,
                 self.mission_basis,
                 self.mission_vehicle_cards,
                 ft.Text(
-                    "Timeline de evidencias · timestamps originales",
+                    t("Timeline de evidencias · timestamps originales"),
                     size=16,
                     weight=ft.FontWeight.BOLD,
                 ),
@@ -227,13 +238,15 @@ class FleetApp:
         )
         self._mission_render_key = None
         self.observation_path = ft.TextField(
-            label="Directorio de observaciones TFG", value=exchange_directory, dense=True
+            label=t("Directorio de observaciones TFG"), value=exchange_directory, dense=True
         )
         self.observation_reader = None
         self.observation_updates = 0
         self.observation_accepted_digest = None
         self.observation_status = ft.Text(
-            "Lector detenido · observation.json separado de current.json", selectable=True, size=12
+            t("Lector detenido · observation.json separado de current.json"),
+            selectable=True,
+            size=12,
         )
         if exchange_directory:
             try:
@@ -243,14 +256,14 @@ class FleetApp:
                     document_parser=parse_observation,
                 )
             except ValueError as exc:
-                self.observation_status.value = "Observación RECHAZADA · " + str(exc)
+                self.observation_status.value = t("Observación RECHAZADA · ") + str(exc)
         self.observation_title = ft.Text(
-            "Sin observaciones", size=19, weight=ft.FontWeight.BOLD, selectable=True
+            t("Sin observaciones"), size=19, weight=ft.FontWeight.BOLD, selectable=True
         )
         self.observation_clock = ft.Text(selectable=True, size=12)
         self.observation_relation = ft.Text(selectable=True, size=12, color="#fbbf24")
         self.observation_selector = ft.Dropdown(
-            label="Vehículo observado (solo consulta)",
+            label=t("Vehículo observado (solo consulta)"),
             options=[],
             dense=True,
             on_select=lambda e: self.select_observation(e.control.value),
@@ -277,7 +290,7 @@ class FleetApp:
             ],
         )
         self.observation_map_legend = ft.Text(
-            "Mapa: Esri World Imagery y proveedores · sin posiciones recibidas", size=11
+            t("Mapa: Esri World Imagery y proveedores · sin posiciones recibidas"), size=11
         )
         self.observation_center_pending = False
         self.observation_centered_run = None
@@ -290,7 +303,9 @@ class FleetApp:
             controls=[
                 self.observation_title,
                 ft.Text(
-                    "SOLO CONSULTA · no es una conexión operativa · las fotografías sintéticas no pertenecen a este vuelo",
+                    t(
+                        "SOLO CONSULTA · no es una conexión operativa · las fotografías sintéticas no pertenecen a este vuelo"
+                    ),
                     color="#fbbf24",
                     size=12,
                 ),
@@ -298,9 +313,9 @@ class FleetApp:
                     wrap=True,
                     controls=[
                         ft.Container(width=400, content=self.observation_path),
-                        ft.Button("Observar observation.json", on_click=self.start_observation),
+                        ft.Button(t("Observar observation.json"), on_click=self.start_observation),
                         ft.Button(
-                            "Detener lector de observaciones", on_click=self.stop_observation
+                            t("Detener lector de observaciones"), on_click=self.stop_observation
                         ),
                     ],
                 ),
@@ -312,7 +327,7 @@ class FleetApp:
                     controls=[
                         ft.Container(width=340, content=self.observation_selector),
                         ft.TextButton(
-                            "Centrar observaciones", on_click=self.request_observation_center
+                            t("Centrar observaciones"), on_click=self.request_observation_center
                         ),
                     ],
                 ),
@@ -322,10 +337,10 @@ class FleetApp:
                 self.observation_details,
             ],
         )
-        self.connect_button = ft.Button("Conectar", on_click=self.connect)
-        self.auth_button = ft.Button("Autorizar SITL", on_click=self.open_auth)
+        self.connect_button = ft.Button(t("Conectar"), on_click=self.connect)
+        self.auth_button = ft.Button(t("Autorizar SITL"), on_click=self.open_auth)
         self.takeoff_button = ft.Button("TAKEOFF", on_click=lambda e: self.dispatch("TAKEOFF"))
-        self.path_button = ft.Button("Ejecutar GUIDED", on_click=lambda e: self.dispatch("PATH"))
+        self.path_button = ft.Button(t("Ejecutar GUIDED"), on_click=lambda e: self.dispatch("PATH"))
         flight_controls = ft.Row(
             wrap=True,
             controls=[
@@ -335,7 +350,7 @@ class FleetApp:
                 ft.Button("ARM", on_click=lambda e: self.dispatch("ARM")),
                 ft.Button("LAND", on_click=lambda e: self.dispatch("LAND")),
                 ft.Button("RTL", on_click=lambda e: self.dispatch("RTL")),
-                ft.TextButton("Detener trayectoria", on_click=self.stop_path),
+                ft.TextButton(t("Detener trayectoria"), on_click=self.stop_path),
             ],
         )
         self.normal_buttons = flight_controls.controls[:4]
@@ -347,10 +362,10 @@ class FleetApp:
             controls=[
                 ft.TextButton(label, on_click=lambda e, k=key: self.dispatch_manual(k))
                 for label, key in [
-                    ("↑ Adelante", "up"),
-                    ("↓ Atrás", "down"),
-                    ("← Izquierda", "left"),
-                    ("→ Derecha", "right"),
+                    (t("↑ Adelante"), "up"),
+                    (t("↓ Atrás"), "down"),
+                    (t("← Izquierda"), "left"),
+                    (t("→ Derecha"), "right"),
                 ]
             ],
         )
@@ -373,24 +388,24 @@ class FleetApp:
                             ft.TextButton("Desconectar", on_click=self.disconnect),
                         ]
                     ),
-                    ft.Row([self.auth_button, ft.TextButton("Revocar", on_click=self.revoke)]),
+                    ft.Row([self.auth_button, ft.TextButton(t("Revocar"), on_click=self.revoke)]),
                     self.altitude,
                     self.speed_input,
-                    ft.TextButton("Aplicar consigna horizontal", on_click=self.apply_speed),
+                    ft.TextButton(t("Aplicar consigna horizontal"), on_click=self.apply_speed),
                     flight_controls,
-                    ft.Text("Manual: pulsos de 250 ms al vehículo seleccionado", size=11),
+                    ft.Text(t("Manual: pulsos de 250 ms al vehículo seleccionado"), size=11),
                     manual,
                     ft.Divider(),
                     self.draw,
                     self.waypoints,
                     ft.Row(
                         [
-                            ft.Button("Asignar trayectoria", on_click=self.assign_path),
+                            ft.Button(t("Asignar trayectoria"), on_click=self.assign_path),
                             ft.TextButton("Vaciar", on_click=self.clear_path),
                         ]
                     ),
                     ft.Divider(),
-                    ft.Text("Conexión y vídeo independientes", weight=ft.FontWeight.BOLD),
+                    ft.Text(t("Conexión y vídeo independientes"), weight=ft.FontWeight.BOLD),
                     self.transport,
                     self.host,
                     self.remote_port,
@@ -398,14 +413,16 @@ class FleetApp:
                     self.sysid,
                     self.video,
                     self.ceiling_input,
-                    ft.Button("Guardar configuración", on_click=self.save_config),
-                    ft.TextButton("Añadir vehículo", on_click=self.add_vehicle),
+                    ft.Button(t("Guardar configuración"), on_click=self.save_config),
+                    ft.TextButton(t("Añadir vehículo"), on_click=self.add_vehicle),
                     ft.Divider(),
                     ft.TextButton(
-                        "Ver misión del Supervisor", on_click=lambda e: self.show_view("mission")
+                        t("Ver misión del Supervisor"), on_click=lambda e: self.show_view("mission")
                     ),
                     ft.Text(
-                        "La flota solo autoriza simuladores locales verificados. El checklist físico sigue disponible en la vista individual.",
+                        t(
+                            "La flota solo autoriza simuladores locales verificados. El checklist físico sigue disponible en la vista individual."
+                        ),
                         size=11,
                     ),
                 ],
@@ -422,20 +439,24 @@ class FleetApp:
                     clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
                 ),
                 ft.Text(
-                    "Mapa: Esri World Imagery y proveedores · Colores por vehículo y trayectoria. Los clics editan; ejecutar requiere autorización.",
+                    t(
+                        "Mapa: Esri World Imagery y proveedores · Colores por vehículo y trayectoria. Los clics editan; ejecutar requiere autorización."
+                    ),
                     size=11,
                 ),
             ],
         )
         self.viewer_navigation = ft.Row(
             [
-                ft.TextButton("Operación local", on_click=lambda e: self.show_view("operation")),
-                ft.TextButton("Fotografías virtuales", on_click=lambda e: self.show_view("photos")),
+                ft.TextButton(t("Operación local"), on_click=lambda e: self.show_view("operation")),
                 ft.TextButton(
-                    "Misión del Supervisor", on_click=lambda e: self.show_view("mission")
+                    t("Fotografías virtuales"), on_click=lambda e: self.show_view("photos")
                 ),
                 ft.TextButton(
-                    "Replay / observación", on_click=lambda e: self.show_view("observation")
+                    t("Misión del Supervisor"), on_click=lambda e: self.show_view("mission")
+                ),
+                ft.TextButton(
+                    t("Replay / observación"), on_click=lambda e: self.show_view("observation")
                 ),
             ]
         )
@@ -456,7 +477,7 @@ class FleetApp:
                     ft.Row(
                         [
                             ft.Text("SafeFlight", size=30, weight=ft.FontWeight.BOLD),
-                            ft.Text("FLOTA · SIMULACIÓN", color="#5eead4", size=16),
+                            ft.Text(t("FLOTA · SIMULACIÓN"), color="#5eead4", size=16),
                         ]
                     ),
                     self.message,
@@ -489,7 +510,7 @@ class FleetApp:
             width=300,
             height=169,
             fit=ft.BoxFit.CONTAIN,
-            semantics_label="Vídeo " + key,
+            semantics_label=t("Vídeo ") + key,
         )
         self.image_layers[key] = ft.Container(content=self.images[key], bgcolor="black")
         self.media_slots[key] = ft.Stack(
@@ -564,10 +585,14 @@ class FleetApp:
             width=320,
             height=240,
             fit=ft.BoxFit.CONTAIN,
-            semantics_label="Fotografía virtual " + key,
+            semantics_label=t("Fotografía virtual ") + key,
         )
         self.photo_labels[key] = ft.Text(
-            f"{key} · SYSID {session.config.system_id}\nImagen no disponible · AGL no observada",
+            t(
+                "{key} · SYSID {system_id}\nImagen no disponible · AGL no observada",
+                key=key,
+                system_id=session.config.system_id,
+            ),
             selectable=True,
             size=12,
         )
@@ -598,9 +623,9 @@ class FleetApp:
         if photo:
             self.page.show_dialog(
                 ft.AlertDialog(
-                    title=ft.Text("Metadatos de fotografía · " + key),
+                    title=ft.Text(t("Metadatos de fotografía · ") + key),
                     content=ft.Container(width=650, content=ft.Text(photo.label, selectable=True)),
-                    actions=[ft.TextButton("Cerrar", on_click=lambda e: self.page.pop_dialog())],
+                    actions=[ft.TextButton(t("Cerrar"), on_click=lambda e: self.page.pop_dialog())],
                 )
             )
 
@@ -611,13 +636,14 @@ class FleetApp:
         self.observation_view.visible = name == "observation"
         self.page.update()
 
-    def render_photos(self, reason="Imagen no disponible"):
+    def render_photos(self, reason=None):
+        reason = reason or t("Imagen no disponible")
         for key, session in self.fleet.vehicles.items():
             photo = self.photo_data.get(key)
             if photo and photo.system_id != session.config.system_id:
                 photo = None
                 self.photo_data.pop(key, None)
-                reason = "Conflicto de SYSID con la configuración local"
+                reason = t("Conflicto de SYSID con la configuración local")
             self.photo_images[key].src = (
                 photo.image_bytes if photo and photo.image_bytes else self.placeholder
             )
@@ -627,9 +653,12 @@ class FleetApp:
                 # the complete provenance and digest have a separate dialog.
                 self.photo_labels[key].value = "\n".join([*lines[:3], lines[3].split(" · ")[0]])
             else:
-                self.photo_labels[
-                    key
-                ].value = f"{key} · SYSID {session.config.system_id}\n{reason} · AGL no observada"
+                self.photo_labels[key].value = t(
+                    "{key} · SYSID {system_id}\n{reason} · AGL no observada",
+                    key=key,
+                    system_id=session.config.system_id,
+                    reason=reason,
+                )
             self.photo_attributions[key].value = (
                 photo.attribution if photo and photo.image_bytes else ""
             )
@@ -641,8 +670,8 @@ class FleetApp:
         self.photo_load_generation += 1
         generation = self.photo_load_generation
         self.photo_data = {}
-        self.photo_status.value = "OFFLINE · leyendo álbum; ninguna fotografía viva"
-        self.render_photos("Cargando fotografías")
+        self.photo_status.value = t("OFFLINE · leyendo álbum; ninguna fotografía viva")
+        self.render_photos(t("Cargando fotografías"))
         try:
             bindings = {key: s.config.system_id for key, s in self.fleet.vehicles.items()}
             data = await asyncio.to_thread(
@@ -652,16 +681,19 @@ class FleetApp:
                 return
             # Configuration may have changed while the worker read the album.
             if bindings != {key: s.config.system_id for key, s in self.fleet.vehicles.items()}:
-                raise ValueError("La configuración local cambió durante la lectura")
+                raise ValueError(t("La configuración local cambió durante la lectura"))
             self.photo_data = data
-            self.photo_status.value = f"OFFLINE · {len(data)} capturas importadas · solo integridad local, no telemetría LIVE"
+            self.photo_status.value = t(
+                "OFFLINE · {len} capturas importadas · solo integridad local, no telemetría LIVE",
+                len=len(data),
+            )
             self.render_photos()
         except Exception as exc:
             if generation != self.photo_load_generation or self.closed:
                 return
             self.photo_data = {}
-            self.photo_status.value = "Álbum RECHAZADO · " + str(exc)
-            self.render_photos("Imagen no disponible: álbum rechazado")
+            self.photo_status.value = t("Álbum RECHAZADO · ") + str(exc)
+            self.render_photos(t("Imagen no disponible: álbum rechazado"))
         if not self.closed:
             self.page.update()
 
@@ -698,7 +730,7 @@ class FleetApp:
         self.fleet.select(key)
         self.draw.value = False
         self.load_selected()
-        self.show("Control manual seleccionado: " + key)
+        self.show(t("Control manual seleccionado: ") + key)
 
     async def connect(self, e):
         key = self.fleet.active_id
@@ -708,7 +740,7 @@ class FleetApp:
             self.show(
                 key
                 + (
-                    " conectado · solo monitorización"
+                    t(" conectado · solo monitorización")
                     if ok
                     else " · " + self.fleet.vehicles[key].fault
                 )
@@ -719,12 +751,12 @@ class FleetApp:
     async def disconnect(self, e):
         key = self.fleet.active_id
         await asyncio.to_thread(self.fleet.disconnect, key)
-        self.show("Desconectado " + key)
+        self.show(t("Desconectado ") + key)
 
     def revoke(self, e):
         s = self.selected()
         s.stop_event.set()
-        s.manager.guard.revoke("Revocación individual del operador")
+        s.manager.guard.revoke(t("Revocación individual del operador"))
         s.manager._stop_controllers_silently()
         self.show("Revocada " + s.config.vehicle_id)
 
@@ -735,16 +767,16 @@ class FleetApp:
         checks = [
             ft.Checkbox(label=label)
             for label in (
-                "El enlace identifica un ArduPilot SITL local y único",
-                "Ningún Cube Orange, Raspberry, radio o vehículo físico conectado",
-                "Pre-arm del simulador superado",
-                "Failsafe GCS del simulador activo",
-                "Autorizo este vehículo y esta conexión durante 20 minutos"
+                t("El enlace identifica un ArduPilot SITL local y único"),
+                t("Ningún Cube Orange, Raspberry, radio o vehículo físico conectado"),
+                t("Pre-arm del simulador superado"),
+                t("Failsafe GCS del simulador activo"),
+                t("Autorizo este vehículo y esta conexión durante 20 minutos")
                 if not recovery
-                else "Autorizo RECUPERACIÓN: solo LAND/RTL en este vehículo y conexión",
+                else t("Autorizo RECUPERACIÓN: solo LAND/RTL en este vehículo y conexión"),
             )
         ]
-        typed = ft.TextField(label="Escribe el SYSID", on_change=lambda e: None)
+        typed = ft.TextField(label=t("Escribe el SYSID"), on_change=lambda e: None)
         error = ft.Text(color="#fb7185")
         verdict, _ = s.manager.provenance()
 
@@ -765,7 +797,7 @@ class FleetApp:
 
         self.page.show_dialog(
             ft.AlertDialog(
-                title=ft.Text("Autorizar " + key + f" · SYSID {s.config.system_id}"),
+                title=ft.Text(t("Autorizar ") + key + f" · SYSID {s.config.system_id}"),
                 content=ft.Column(
                     tight=True,
                     width=540,
@@ -777,8 +809,8 @@ class FleetApp:
                     ],
                 ),
                 actions=[
-                    ft.TextButton("Cancelar", on_click=lambda e: self.page.pop_dialog()),
-                    ft.Button("Autorizar", on_click=confirm),
+                    ft.TextButton(t("Cancelar"), on_click=lambda e: self.page.pop_dialog()),
+                    ft.Button(t("Autorizar"), on_click=confirm),
                 ],
             )
         )
@@ -786,7 +818,7 @@ class FleetApp:
     def dispatch(self, kind):
         s = self.selected()  # Capture synchronously, before scheduling a worker.
         if s.config.vehicle_id in self.pending and kind not in ("LAND", "RTL"):
-            self.show(s.config.vehicle_id + " · espera la confirmación de la orden pendiente")
+            self.show(s.config.vehicle_id + t(" · espera la confirmación de la orden pendiente"))
             return
         if kind in ("LAND", "RTL"):
             s.stop_event.set()
@@ -795,7 +827,7 @@ class FleetApp:
         try:
             altitude = float(self.altitude.value) if kind == "TAKEOFF" else 3.0
         except ValueError:
-            self.show("Altura inválida")
+            self.show(t("Altura inválida"))
             return
         self.pending[s.config.vehicle_id] = kind
         self.fleet.log(s.config.vehicle_id, "PENDING", dict(command=kind, altitude=altitude))
@@ -808,7 +840,7 @@ class FleetApp:
         manager = s.manager
         try:
             if kind == "TAKEOFF" and not math_finite_altitude(altitude):
-                raise ValueError("Altura 1–10 m requerida")
+                raise ValueError(t("Altura 1–10 m requerida"))
 
             def execute():
                 with s.operation_lock:
@@ -838,7 +870,7 @@ class FleetApp:
                 key
                 + " · "
                 + kind
-                + (" confirmado / enviado" if ok else " rechazado: " + manager.last_error)
+                + (t(" confirmado / enviado") if ok else " rechazado: " + manager.last_error)
             )
         except Exception as exc:
             self.show(key + " · " + str(exc))
@@ -852,19 +884,19 @@ class FleetApp:
         try:
             value = float(self.speed_input.value)
             if not 0.1 <= value <= 5:
-                raise ValueError("Consigna 0.1–5 m/s")
+                raise ValueError(t("Consigna 0.1–5 m/s"))
 
             def apply():
                 with s.operation_lock:
                     if s.connection_id != token:
-                        raise ValueError("Conexión sustituida")
+                        raise ValueError(t("Conexión sustituida"))
                     s.manager.set_speed(value)
 
             await asyncio.to_thread(apply)
             s.config = replace(s.config, requested_speed_mps=value)
             self.fleet.save()
             self.show(
-                s.config.vehicle_id + " · consigna solicitada; comprobar ACK y velocidad medida"
+                s.config.vehicle_id + t(" · consigna solicitada; comprobar ACK y velocidad medida")
             )
         except Exception as exc:
             self.show(exc)
@@ -897,7 +929,7 @@ class FleetApp:
             ]
             self.fleet.set_trajectory(self.fleet.active_id, points)
             self.fleet.save()
-            self.show("Trayectoria GUIDED asignada a " + self.fleet.active_id)
+            self.show(t("Trayectoria GUIDED asignada a ") + self.fleet.active_id)
         except Exception as exc:
             self.show(exc)
 
@@ -923,7 +955,7 @@ class FleetApp:
         try:
             s = self.selected()
             if s.busy or (s.manager.link and s.manager.link.is_connected):
-                raise ValueError("Desconecta este vehículo antes de editar su conexión")
+                raise ValueError(t("Desconecta este vehículo antes de editar su conexión"))
             config = replace(
                 s.config,
                 system_id=int(self.sysid.value),
@@ -944,7 +976,7 @@ class FleetApp:
             self.attach_video(config.vehicle_id, config.video_source)
             self.fleet.save()
             self.load_selected()
-            self.show("Configuración guardada: " + config.vehicle_id)
+            self.show(t("Configuración guardada: ") + config.vehicle_id)
         except Exception as exc:
             self.show(exc)
 
@@ -954,7 +986,11 @@ class FleetApp:
             while f"drone_{i:02d}" in self.fleet.vehicles:
                 i += 1
             config = VehicleConfig(
-                f"drone_{i:02d}", f"Dron {i}", i, Endpoint(port=15759 + i), f"sim:drone_{i:02d}"
+                f"drone_{i:02d}",
+                t("Dron {i}", i=i),
+                i,
+                Endpoint(port=15759 + i),
+                f"sim:drone_{i:02d}",
             )
             self.fleet.add(config)
             self.add_card(config.vehicle_id, self.fleet.vehicles[config.vehicle_id], i - 1)
@@ -972,18 +1008,22 @@ class FleetApp:
             snapshot = await asyncio.to_thread(read_snapshot_file, self.supervisor_path.value)
             if "observation" in snapshot:
                 raise ValueError(
-                    "Usa el lector independiente de observation.json; esta vista conserva la misión"
+                    t(
+                        "Usa el lector independiente de observation.json; esta vista conserva la misión"
+                    )
                 )
             self.adapter.ingest(snapshot)
-            self.mission_import_status.value = (
+            self.mission_import_status.value = t(
                 "Snapshot aceptado · integridad estructural comprobada · emisor no autenticado"
             )
             self._mission_render_key = None
             self.render_mission()
-            self.show("Snapshot TFG cargado en solo lectura; el estado operativo local no cambia")
+            self.show(
+                t("Snapshot TFG cargado en solo lectura; el estado operativo local no cambia")
+            )
         except Exception as exc:
             self.mission_import_status.value = (
-                "Snapshot RECHAZADO · " + str(exc) + " · se conserva la última vista válida"
+                t("Snapshot RECHAZADO · ") + str(exc) + t(" · se conserva la última vista válida")
             )
             self.page.update()
 
@@ -991,17 +1031,17 @@ class FleetApp:
         try:
             reader = ExchangeReader(self.exchange_path.value)
             self.exchange_reader = reader
-            self.exchange_status.value = (
+            self.exchange_status.value = t(
                 "Observando current.json cada 2 s · emisor no autenticado · sin LIVE ni autoridad"
             )
         except ValueError as exc:
             self.exchange_reader = None
-            self.exchange_status.value = "Intercambio RECHAZADO · " + str(exc)
+            self.exchange_status.value = t("Intercambio RECHAZADO · ") + str(exc)
         self.page.update()
 
     def stop_exchange(self, e=None):
         self.exchange_reader = None
-        self.exchange_status.value = "Observación detenida · última vista válida conservada"
+        self.exchange_status.value = t("Observación detenida · última vista válida conservada")
         if not self.closed:
             self.page.update()
 
@@ -1018,21 +1058,25 @@ class FleetApp:
                 return  # unchanged bytes; retain any previous rejection
             self.adapter.ingest(result.document)
             self.exchange_updates += 1
-            self.exchange_status.value = (
-                f"Intercambio aceptado · actualización {self.exchange_updates} · "
-                f"{result.document['exchange']['content']} · SHA-256 {result.sha256}\n"
-                f"{result.access_note} · hash de consistencia, no autentica al productor · NO LIVE"
+            self.exchange_status.value = t(
+                "Intercambio aceptado · actualización {exchange_updates} · {content} · SHA-256 {sha256}\n{access_note} · hash de consistencia, no autentica al productor · NO LIVE",
+                exchange_updates=self.exchange_updates,
+                content=result.document["exchange"]["content"],
+                sha256=result.sha256,
+                access_note=result.access_note,
             )
-            self.mission_import_status.value = "Snapshot aceptado desde current.json · solo lectura"
+            self.mission_import_status.value = t(
+                "Snapshot aceptado desde current.json · solo lectura"
+            )
             self._mission_render_key = None
             self.render_mission()
             self.page.update()
         except Exception as exc:
             if not self.closed and reader is self.exchange_reader:
                 self.exchange_status.value = (
-                    "Intercambio RECHAZADO · "
+                    t("Intercambio RECHAZADO · ")
                     + str(exc)[:300]
-                    + " · se conserva la última vista válida"
+                    + t(" · se conserva la última vista válida")
                 )
                 self.page.update()
 
@@ -1048,17 +1092,17 @@ class FleetApp:
                 filename="observation.json",
                 document_parser=parse_observation,
             )
-            self.observation_status.value = (
+            self.observation_status.value = t(
                 "Observando observation.json cada 0,5 s · fuente externa sin autoridad"
             )
         except ValueError as exc:
             self.observation_reader = None
-            self.observation_status.value = "Observación RECHAZADA · " + str(exc)
+            self.observation_status.value = t("Observación RECHAZADA · ") + str(exc)
         self.page.update()
 
     def stop_observation(self, e=None):
         self.observation_reader = None
-        self.observation_status.value = (
+        self.observation_status.value = t(
             "Lector de observaciones detenido · la última vista caducará por su timestamp"
         )
         if not self.closed:
@@ -1075,32 +1119,39 @@ class FleetApp:
             if result.document is None:
                 if (
                     self.observation_accepted_digest == result.sha256
-                    and self.observation_status.value.startswith("Observación RECHAZADA")
+                    and self.observation_status.value.startswith(t("Observación RECHAZADA · "))
                 ):
-                    self.observation_status.value = "Observación sin cambios · archivo idéntico a la última vista válida · sin nueva aceptación"
+                    self.observation_status.value = t(
+                        "Observación sin cambios · archivo idéntico a la última vista válida · sin nueva aceptación"
+                    )
                     self.page.update()
                 return
             self.observation_adapter.ingest(result.document)
             self.observation_updates += 1
             self.observation_accepted_digest = result.sha256
-            self.observation_status.value = f"Observación aceptada · actualización {self.observation_updates} · hash de consistencia, emisor no autenticado"
+            self.observation_status.value = t(
+                "Observación aceptada · actualización {observation_updates} · hash de consistencia, emisor no autenticado",
+                observation_updates=self.observation_updates,
+            )
             self._observation_render_key = None
             self.render_observations()
             self.page.update()
         except FileNotFoundError:
             if not self.closed and reader is self.observation_reader:
                 self.observation_status.value = (
-                    "Esperando observation.json · aún no publicado"
+                    t("Esperando observation.json · aún no publicado")
                     if self.observation_adapter.observation is None
-                    else "Observación NO DISPONIBLE · archivo ausente · última vista conservada con su antigüedad"
+                    else t(
+                        "Observación NO DISPONIBLE · archivo ausente · última vista conservada con su antigüedad"
+                    )
                 )
                 self.page.update()
         except Exception as exc:
             if not self.closed and reader is self.observation_reader:
                 self.observation_status.value = (
-                    "Observación RECHAZADA · "
+                    t("Observación RECHAZADA · ")
                     + str(exc)[:240]
-                    + " · última vista válida conservada"
+                    + t(" · última vista válida conservada")
                 )
                 self.page.update()
 
@@ -1151,25 +1202,34 @@ class FleetApp:
         clock = view.get("replay_clock") or {}
         source = {
             "REPLAY": "REPLAY — ARDUPILOT SITL",
-            "SYNTHETIC": "SYNTHETIC — DATOS DE PRUEBA",
-            "LIVE": "LIVE DECLARADO — EMISOR NO AUTENTICADO",
+            "SYNTHETIC": t("SYNTHETIC — DATOS DE PRUEBA"),
+            "LIVE": t("LIVE DECLARADO — EMISOR NO AUTENTICADO"),
         }[cls]
         self.observation_title.value = source + (
-            " · CADUCADO" if view["stale"] else " · recepción de archivos"
+            t(" · CADUCADO") if view["stale"] else t(" · recepción de archivos")
         )
         self.observation_title.color = "#94a3b8" if view["stale"] else "#5eead4"
         self.observation_map_legend.value = (
             source
-            + (" · CADUCADO" if view["stale"] else "")
-            + " · Mapa: Esri World Imagery y proveedores · D1/drone_01, D2/drone_02, R1/rover_01. Trazas muestreadas; gris = posición histórica, no vigente."
+            + (t(" · CADUCADO") if view["stale"] else "")
+            + t(
+                " · Mapa: Esri World Imagery y proveedores · D1/drone_01, D2/drone_02, R1/rover_01. Trazas muestreadas; gris = posición histórica, no vigente."
+            )
         )
         original = (
             clock.get("event_utc")
             or datetime.fromtimestamp(view["publication_timestamp"], UTC).isoformat()
         )
-        self.observation_clock.value = (
-            f"Vuelo original {original} · velocidad de reproducción {clock.get('speed', 'N/D')}×\n"
-            f"Última publicación hace {view['publication_age_s']:.1f} s · {'sin actualizaciones >5 s; datos caducados' if view['stale'] else 'REPLAY no es LIVE' if cls == 'REPLAY' else 'fuente externa, sin autenticación'}"
+        self.observation_clock.value = t(
+            "Vuelo original {original} · velocidad de reproducción {get}×\nÚltima publicación hace {publication_age_s:.1f} s · {value}",
+            original=original,
+            get=clock.get("speed", "N/D"),
+            publication_age_s=view["publication_age_s"],
+            value="sin actualizaciones >5 s; datos caducados"
+            if view["stale"]
+            else "REPLAY no es LIVE"
+            if cls == "REPLAY"
+            else "fuente externa, sin autenticación",
         )
         ids = [v["vehicle_id"] for v in view["vehicles"]]
         self.observation_selector.options = [
@@ -1195,9 +1255,9 @@ class FleetApp:
             alt = e["altitudes"]
             widgets = self.observation_widget_cache.setdefault(name, {})
             freshness = (
-                "CADUCADO · valores del último documento"
+                t("CADUCADO · valores del último documento")
                 if e["stale"]
-                else "Observación recibida, no conexión local"
+                else t("Observación recibida, no conexión local")
             )
             position = (
                 e["position"]
@@ -1228,7 +1288,7 @@ class FleetApp:
                 marker.content.tooltip = (
                     name
                     + f" · SYSID {e['sysid']} · "
-                    + ("posición histórica" if historic else "posición observada en " + cls)
+                    + (t("posición histórica") if historic else t("posición observada en ") + cls)
                 )
                 markers.append(marker)
             if len(e["trace"]) > 1:
@@ -1241,18 +1301,29 @@ class FleetApp:
                         stroke_width=3,
                     )
                 )
-            armed = "N/D" if e["armed"] is None else "SÍ" if e["armed"] else "NO"
+            armed = "N/D" if e["armed"] is None else t("SÍ") if e["armed"] else "NO"
             text = (
-                f"{name} · SYSID {e['sysid']} · {e['state']}\n{freshness}\n"
-                f"Modo {e['mode'] or 'N/D'} · Armado {armed} · batería {observation_number(e.get('battery_percent'), '%')}\n"
-                f"Velocidad H {observation_number(e['horizontal_speed_mps'], ' m/s')} · V {observation_number(e['vertical_up_mps'], ' m/s')}\n"
-                f"AMSL {observation_number(alt['msl_m'], ' m')} · HOME {observation_number(alt['relative_home_m'], ' m')} · AGL {observation_number(alt['agl_m'], ' m')}\n"
-                + (
-                    f"Posición {position['lat']:.7f}, {position['lon']:.7f}"
-                    if position
-                    else "Posición vigente: N/D"
+                t(
+                    "{name} · SYSID {sysid} · {state}\n{freshness}\nModo {value} · Armado {armed} · batería {observation_number}\nVelocidad H {observation_number2} · V {observation_number3}\nAMSL {observation_number4} · HOME {observation_number5} · AGL {observation_number6}\n",
+                    name=name,
+                    sysid=e["sysid"],
+                    state=e["state"],
+                    freshness=freshness,
+                    value=e["mode"] or "N/D",
+                    armed=armed,
+                    observation_number=observation_number(e.get("battery_percent"), "%"),
+                    observation_number2=observation_number(e["horizontal_speed_mps"], " m/s"),
+                    observation_number3=observation_number(e["vertical_up_mps"], " m/s"),
+                    observation_number4=observation_number(alt["msl_m"], " m"),
+                    observation_number5=observation_number(alt["relative_home_m"], " m"),
+                    observation_number6=observation_number(alt["agl_m"], " m"),
                 )
-                + f"\nTraza: {len(e['trace'])} posiciones recibidas"
+                + (
+                    t("Posición {lat:.7f}, {lon:.7f}", lat=position["lat"], lon=position["lon"])
+                    if position
+                    else t("Posición vigente: N/D")
+                )
+                + t("\nTraza: {len} posiciones recibidas", len=len(e["trace"]))
             )
             if "card" not in widgets:
                 widgets["text"] = ft.Text(size=12, selectable=True)
@@ -1285,20 +1356,30 @@ class FleetApp:
             )
         record = self.adapter.mission_view()
         self.observation_relation.value = (
-            f"Registro histórico {record['state']} · relación {relation['status']} · estados de observación independientes"
+            t(
+                "Registro histórico {state} · relación {status} · estados de observación independientes",
+                state=record["state"],
+                status=relation["status"],
+            )
             if record and relation
-            else "Sin registro de misión relacionado; observación externa independiente"
+            else t("Sin registro de misión relacionado; observación externa independiente")
         )
         selected_relation = (relation or {}).get("vehicles", {}).get(self.observation_selected, {})
-        self.observation_details.value = (
-            f"Consulta {selected['vehicle_id']} · procedencia {selected['provenance']} · COMPID {selected['component']}\n"
-            f"Última recepción ORIGINAL del vehículo {selected['vehicle_event_utc'] or 'sin replay_clock'} · edad de publicación del dato {selected['publication_age_s']:.1f} s\n"
-            f"Estado acreditado por el productor: {selected['task_state']} · evento {selected['task_event_id']}\n"
-            f"Relación con la misión: {selected_relation.get('relation', 'sin comparación')} · {selected_relation.get('explanation', 'sin evidencia relacionada')}\n"
-            f"Enlace registrado {selected['link']} · errores {selected['errors']}\n"
-            f"Aterrizaje {selected.get('landed_state') or 'N/D'} · actitud NED/FRD en grados {selected['attitude_deg'] if selected['attitude_deg'] is not None else 'N/D'}\n"
-            "La misión histórica y la observación del instante son evidencias distintas. El rover puede ser UNKNOWN aunque current.json diga COMPLETED; no se infiere finalización por aterrizar o llegar a la meta.\n"
-            "La fecha de publicación no es la fecha del vuelo. No se exporta tiempo individual por campo; no se inventa sincronización ni AGL."
+        self.observation_details.value = t(
+            "Consulta {vehicle_id} · procedencia {provenance} · COMPID {component}\nÚltima recepción ORIGINAL del vehículo {value} · edad de publicación del dato {publication_age_s:.1f} s\nEstado acreditado por el productor: {task_state} · evento {task_event_id}\nRelación con la misión: {get} · {get2}\nEnlace registrado {link} · errores {errors}\nAterrizaje {value2} · actitud NED/FRD en grados {value3}\nLa misión histórica y la observación del instante son evidencias distintas. El rover puede ser UNKNOWN aunque current.json diga COMPLETED; no se infiere finalización por aterrizar o llegar a la meta.\nLa fecha de publicación no es la fecha del vuelo. No se exporta tiempo individual por campo; no se inventa sincronización ni AGL.",
+            vehicle_id=selected["vehicle_id"],
+            provenance=selected["provenance"],
+            component=selected["component"],
+            value=selected["vehicle_event_utc"] or "sin replay_clock",
+            publication_age_s=selected["publication_age_s"],
+            task_state=selected["task_state"],
+            task_event_id=selected["task_event_id"],
+            get=selected_relation.get("relation", "sin comparación"),
+            get2=selected_relation.get("explanation", "sin evidencia relacionada"),
+            link=selected["link"],
+            errors=selected["errors"],
+            value2=selected.get("landed_state") or "N/D",
+            value3=selected["attitude_deg"] if selected["attitude_deg"] is not None else "N/D",
         )
         known = {e["vehicle_id"] for e in view["vehicles"] if e["trace"]}
         if markers and (
@@ -1310,7 +1391,7 @@ class FleetApp:
     def render_mission(self):
         view = self.adapter.mission_view()
         if view is None:
-            self.mission_title.value = "Snapshot sin extensión de misión"
+            self.mission_title.value = t("Snapshot sin extensión de misión")
             self.mission_basis.value = ""
             self.mission_vehicle_cards.controls = []
             self.mission_timeline.value = ""
@@ -1329,44 +1410,74 @@ class FleetApp:
             return
         self._mission_render_key = key
         self.mission_title.value = (
-            f"{view['classification']} · {view['state']} · {view['mission_id']}"
+            f"{t(view['classification'])} · {view['state']} · {view['mission_id']}"
         )
         self.mission_title.color = "#fbbf24" if view["classification"] == "HISTÓRICA" else "#93c5fd"
         verification = view["run_verification"]
         verification_text = (
-            f"{verification['status']} · {verification['checks']} comprobaciones; fallos {verification['failed_checks']}"
+            t(
+                "{status} · {checks} comprobaciones; fallos {failed_checks}",
+                status=verification["status"],
+                checks=verification["checks"],
+                failed_checks=verification["failed_checks"],
+            )
             if verification
-            else "sin registro de ejecución"
+            else t("sin registro de ejecución")
         )
-        self.mission_basis.value = (
-            f"Ejecución {view['execution_id'] or 'no iniciada'} · versión del plan {view['plan_version']}\n"
-            f"Datos {view['data_kind']} · planificación {view['planning_data_kind']} · antigüedad {view['age_s']:.0f} s · {'OBSOLETO' if view['stale'] else 'reciente, NO LIVE acreditado'}\n"
-            f"Manifiesto SHA-256 {view['manifest_sha256']}\nRetención {view['hold']}\n"
-            f"Verificación declarada por el productor: {verification_text}\n"
-            "SafeFlight comprueba el documento; no reverifica aquí los archivos del vuelo ni autentica al emisor.\n"
-            f"Procedencia {view['source']}\nDependencias {view['dependencies']}"
+        self.mission_basis.value = t(
+            "Ejecución {value} · versión del plan {plan_version}\nDatos {data_kind} · planificación {planning_data_kind} · antigüedad {age_s:.0f} s · {value2}\nManifiesto SHA-256 {manifest_sha256}\nRetención {hold}\nVerificación declarada por el productor: {verification_text}\nSafeFlight comprueba el documento; no reverifica aquí los archivos del vuelo ni autentica al emisor.\nProcedencia {source}\nDependencias {dependencies}",
+            value=view["execution_id"] or "no iniciada",
+            plan_version=view["plan_version"],
+            data_kind=view["data_kind"],
+            planning_data_kind=view["planning_data_kind"],
+            age_s=view["age_s"],
+            value2="OBSOLETO" if view["stale"] else "reciente, NO LIVE acreditado",
+            manifest_sha256=view["manifest_sha256"],
+            hold=view["hold"],
+            verification_text=verification_text,
+            source=view["source"],
+            dependencies=view["dependencies"],
         )
         cards = []
         for vehicle in view["vehicles"]:
             auth = vehicle["authorization"]
             plan = vehicle["plan"]
             conflict = (
-                f"CONFLICTO SYSID: local {vehicle['local_sysid']} / externo {vehicle['sysid']}"
+                t(
+                    "CONFLICTO SYSID: local {local_sysid} / externo {sysid}",
+                    local_sysid=vehicle["local_sysid"],
+                    sysid=vehicle["sysid"],
+                )
                 if vehicle["sysid_conflict"]
-                else "Sin conexión local registrada"
+                else t("Sin conexión local registrada")
                 if vehicle["local_sysid"] is None
-                else "Identidad local conservada"
+                else t("Identidad local conservada")
             )
             info = (
-                f"{vehicle['vehicle_id']} · SYSID {vehicle['sysid']} · {vehicle['state']}\n"
-                f"Origen SYSID {vehicle['sysid_source']} · {conflict}\n"
-                f"Rol {vehicle['role']} · {vehicle['vehicle_class']} · origen {vehicle['source_vehicle_id']}\n"
-                f"Plan {plan['id']}\nSHA-256 {plan['sha256']}\nPerfil {plan['profile']}\n"
-                f"Evidencia: {'; '.join(vehicle['state_basis'])}\nEstado fuente: {vehicle['source_status']}\n"
-                f"Autorización EXTERNA {auth['status']} · firmada {auth['signed']}\n"
-                f"Vencimiento {auth['valid_until'] or 'sin autorización vigente'}"
-                + (" · VENCIDA" if vehicle["authorization_expired"] else "")
-                + f"\nProblemas {auth['problems']}\nSolo informativa: no habilita comandos locales"
+                t(
+                    "{vehicle_id} · SYSID {sysid} · {state}\nOrigen SYSID {sysid_source} · {conflict}\nRol {role} · {vehicle_class} · origen {source_vehicle_id}\nPlan {id}\nSHA-256 {sha256}\nPerfil {profile}\nEvidencia: {join}\nEstado fuente: {source_status}\nAutorización EXTERNA {status} · firmada {signed}\nVencimiento {value}",
+                    vehicle_id=vehicle["vehicle_id"],
+                    sysid=vehicle["sysid"],
+                    state=vehicle["state"],
+                    sysid_source=vehicle["sysid_source"],
+                    conflict=conflict,
+                    role=vehicle["role"],
+                    vehicle_class=vehicle["vehicle_class"],
+                    source_vehicle_id=vehicle["source_vehicle_id"],
+                    id=plan["id"],
+                    sha256=plan["sha256"],
+                    profile=plan["profile"],
+                    join="; ".join(vehicle["state_basis"]),
+                    source_status=vehicle["source_status"],
+                    status=auth["status"],
+                    signed=auth["signed"],
+                    value=auth["valid_until"] or "sin autorización vigente",
+                )
+                + (t(" · VENCIDA") if vehicle["authorization_expired"] else "")
+                + t(
+                    "\nProblemas {problems}\nSolo informativa: no habilita comandos locales",
+                    problems=auth["problems"],
+                )
             )
             cards.append(
                 ft.Container(
@@ -1402,11 +1513,17 @@ class FleetApp:
                         if snap.armed is True
                         else "DISARM"
                         if snap.armed is False
-                        else "ARMADO DESCONOCIDO"
+                        else t("ARMADO DESCONOCIDO")
                     )
-                    self.labels[
-                        key
-                    ].value = f"SYSID {snap.system_id or s.config.system_id} · {snap.mode or 'SIN ENLACE'} · {armed_text}\npuntos {progress.get('current_index', 0)}/{len(s.trajectory.points)} · {s.manager.guard.state}"
+                    self.labels[key].value = t(
+                        "SYSID {value} · {value2} · {armed_text}\npuntos {get}/{len} · {state}",
+                        value=snap.system_id or s.config.system_id,
+                        value2=snap.mode or "SIN ENLACE",
+                        armed_text=armed_text,
+                        get=progress.get("current_index", 0),
+                        len=len(s.trajectory.points),
+                        state=s.manager.guard.state,
+                    )
                     live = self.live.get(key)
                     if live is not None:
                         # Also while a synthetic source is shown: it applies the pending pause.
@@ -1417,7 +1534,7 @@ class FleetApp:
                         video = self.videos[key]
                         video_state = video.snapshot()
                         self.labels[key].value += (
-                            "\nVídeo: " + video_state["status"] + " · " + video_state["source"]
+                            t("\nVídeo: ") + video_state["status"] + " · " + video_state["source"]
                         )
                         frame = video.display_frame()
                         self.images[key].src = (
@@ -1427,7 +1544,7 @@ class FleetApp:
                         video_state = live.snapshot()
                         reason = " · " + video_state.reason if video_state.reason else ""
                         self.labels[key].value += (
-                            "\nVídeo: "
+                            t("\nVídeo: ")
                             + video_state.label.upper()
                             + reason
                             + " · "
@@ -1448,15 +1565,22 @@ class FleetApp:
                     state = progress
                     battery = getattr(vehicle, "battery", None) if vehicle else None
                     level = getattr(battery, "level", None)
-                    self.labels[
-                        key
-                    ].value += f"\nBatería {str(level) + '%' if level is not None and level >= 0 else 'N/D'} · autonomía N/D · {'COMPLETADA' if state.get('finished') else 'NAVEGANDO' if state.get('is_active') else 'EN ESPERA'} · último WP {state.get('current_index', 0)}"
+                    self.labels[key].value += t(
+                        "\nBatería {value} · autonomía N/D · {value2} · último WP {get}",
+                        value=str(level) + "%" if level is not None and level >= 0 else "N/D",
+                        value2="COMPLETADA"
+                        if state.get("finished")
+                        else "NAVEGANDO"
+                        if state.get("is_active")
+                        else "EN ESPERA",
+                        get=state.get("current_index", 0),
+                    )
                     self.labels[
                         key
                     ].value += f"\n{'ENLACE VIGENTE' if fresh else 'SIN TELEMETRÍA VIGENTE'} · ALT {alt_text} · HB {age}"
                     if vehicle and fresh and snap.armed is False:
                         self.labels[key].value += " · PRE-ARM " + (
-                            "LISTO" if vehicle.is_armable else "NO LISTO"
+                            t("LISTO") if vehicle.is_armable else t("NO LISTO")
                         )
                     if vehicle:
                         loc = vehicle.location.global_relative_frame
@@ -1516,11 +1640,11 @@ class FleetApp:
                     if key in self.labels:
                         state = self.adapter.external_view(key)
                         self.labels[key].value += (
-                            "\nTFG EXTERNO · "
-                            + state["classification"]
+                            t("\nTFG EXTERNO · ")
+                            + t(state["classification"])
                             + " · "
                             + external["state"]
-                            + (" · ANTIGUO" if state["stale"] else " · solo lectura, no LIVE")
+                            + (t(" · ANTIGUO") if state["stale"] else t(" · solo lectura, no LIVE"))
                         )
                 if self.mission_view.visible:
                     self.render_mission()
@@ -1533,20 +1657,29 @@ class FleetApp:
                 h = stats["horizontal_mps"]
                 v = stats["vertical_up_mps"]
                 self.speed_status.value = (
-                    f"H medida {h:.2f} m/s · V {v:+.2f} m/s"
+                    t("H medida {h:.2f} m/s · V {v:+.2f} m/s", h=h, v=v)
                     if h is not None
-                    else "Velocidad medida: N/D"
-                ) + f" · consigna {s.manager.requested_speed_mps:g} m/s · {stats['request_state']}"
+                    else t("Velocidad medida: N/D")
+                ) + t(
+                    " · consigna {requested_speed_mps:g} m/s · {request_state}",
+                    requested_speed_mps=s.manager.requested_speed_mps,
+                    request_state=stats["request_state"],
+                )
                 if stats["sustained"]:
-                    self.speed_status.value += " · EXCESO SOSTENIDO"
+                    self.speed_status.value += t(" · EXCESO SOSTENIDO")
                 prediction = s.manager.return_forecast(
                     max((p.z for p in s.trajectory.points), default=0), s.config.validated_ceiling_m
                 )
                 self.return_status.value = (
                     (
-                        f"RTL previsto {prediction.relative_target_m:.1f} m HOME · ascenso {prediction.climb_m:.1f} m · cota conservadora {prediction.conservative_upper_m:.1f} m"
+                        t(
+                            "RTL previsto {relative_target_m:.1f} m HOME · ascenso {climb_m:.1f} m · cota conservadora {conservative_upper_m:.1f} m",
+                            relative_target_m=prediction.relative_target_m,
+                            climb_m=prediction.climb_m,
+                            conservative_upper_m=prediction.conservative_upper_m,
+                        )
                         if prediction.known
-                        else "RTL DESCONOCIDO"
+                        else t("RTL DESCONOCIDO")
                     )
                     + "\n"
                     + prediction.reason
@@ -1559,7 +1692,12 @@ class FleetApp:
                 armed = sum(
                     x.manager.snapshot().armed is True for x in self.fleet.vehicles.values()
                 )
-                self.global_status.value = f"Flota operativa local: {len(self.fleet.vehicles)} vehículos · {armed} armados · órdenes pendientes: {self.pending or 'ninguna'}"
+                self.global_status.value = t(
+                    "Flota operativa local: {len} vehículos · {armed} armados · órdenes pendientes: {value}",
+                    len=len(self.fleet.vehicles),
+                    armed=armed,
+                    value=self.pending or "ninguna",
+                )
                 self.status.value = s.manager.guard.status_text() + (
                     "\n" + s.fault if s.fault else ""
                 )
@@ -1575,7 +1713,7 @@ class FleetApp:
                 self.page.update()
             except Exception as exc:
                 if not self.closed:
-                    self.message.value = "Actualización: " + str(exc)
+                    self.message.value = t("Actualización: ") + str(exc)
             await asyncio.sleep(0.25)
 
     def close(self, e=None):
@@ -1603,7 +1741,9 @@ class FleetApp:
         if unsafe:
             self.fleet.detach_ui()
             self.show(
-                "Cierre bloqueado: vehículo armado o estado desconocido; enlaces conservados, sesiones revocadas. Autoriza recuperación LAND/RTL."
+                t(
+                    "Cierre bloqueado: vehículo armado o estado desconocido; enlaces conservados, sesiones revocadas. Autoriza recuperación LAND/RTL."
+                )
             )
             return
         self.close()

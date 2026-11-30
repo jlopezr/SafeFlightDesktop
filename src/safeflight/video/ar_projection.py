@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from safeflight.config.app_paths import user_config_dir
+from safeflight.i18n import t
 
 FILE_NAME = "ar_camera.json"
 EARTH_RADIUS_M = 6371000.0
@@ -49,21 +50,26 @@ class CameraModel:
     mount_pitch_deg: float = 0.0
     calibrated: bool = False
     stabilized: bool = False  # gimbal compensating vehicle pitch/roll
-    name: str = "IMX708 estándar, 16:9 (valores nominales)"
+    name: str = t("IMX708 estándar, 16:9 (valores nominales)")
 
     def validate(self) -> CameraModel:
         if not (10.0 <= self.hfov_deg <= 170.0 and 10.0 <= self.vfov_deg <= 170.0):
-            raise ValueError("FOV fuera de rango (10–170°)")
+            raise ValueError(t("FOV fuera de rango (10–170°)"))
         if not -90.0 <= self.mount_pitch_deg <= 30.0:
-            raise ValueError("inclinación de cámara fuera de rango (-90–30°)")
+            raise ValueError(t("inclinación de cámara fuera de rango (-90–30°)"))
         return self
 
     def describe(self) -> str:
-        state = "calibrada" if self.calibrated else "SIN CALIBRAR"
-        mount = "con gimbal estabilizado" if self.stabilized else "fija al dron"
-        return (
-            f"Cámara {state}, {mount}: FOV {self.hfov_deg:.0f}×{self.vfov_deg:.0f}°, "
-            f"inclinación {self.mount_pitch_deg:+.0f}° ({self.name})"
+        state = "calibrada" if self.calibrated else t("SIN CALIBRAR")
+        mount = t("con gimbal estabilizado") if self.stabilized else t("fija al dron")
+        return t(
+            "Cámara {state}, {mount}: FOV {hfov_deg:.0f}×{vfov_deg:.0f}°, inclinación {mount_pitch_deg:+.0f}° ({name})",
+            state=state,
+            mount=mount,
+            hfov_deg=self.hfov_deg,
+            vfov_deg=self.vfov_deg,
+            mount_pitch_deg=self.mount_pitch_deg,
+            name=self.name,
         )
 
 
@@ -83,11 +89,13 @@ def load_camera(config_dir=None) -> tuple:
             mount_pitch_deg=float(data.get("mount_pitch_deg", DEFAULT_CAMERA.mount_pitch_deg)),
             calibrated=bool(data.get("calibrated", False)),
             stabilized=bool(data.get("stabilized", False)),
-            name=str(data.get("name", "configuración de usuario")),
+            name=str(data.get("name", t("configuración de usuario"))),
         ).validate()
         return cam, None
     except (OSError, ValueError, TypeError, AttributeError) as exc:
-        return DEFAULT_CAMERA, f"{FILE_NAME} ignorado ({exc}); se usan valores nominales"
+        return DEFAULT_CAMERA, t(
+            "{FILE_NAME} ignorado ({exc}); se usan valores nominales", FILE_NAME=FILE_NAME, exc=exc
+        )
 
 
 @dataclass(frozen=True)
@@ -115,13 +123,13 @@ def accuracy(camera: CameraModel, attitude) -> str | None:
     ``attitude`` is (pitch_deg, roll_deg) of the vehicle, or None when unknown.
     """
     if not camera.calibrated:
-        return "cámara sin calibrar"
+        return t("cámara sin calibrar")
     if camera.stabilized:
         return None
     if attitude is None or None in attitude:
-        return "actitud del vehículo desconocida"
+        return t("actitud del vehículo desconocida")
     if abs(attitude[1]) > ATTITUDE_TOLERANCE_DEG:
-        return "alabeo del vehículo no compensado"
+        return t("alabeo del vehículo no compensado")
     return None
 
 

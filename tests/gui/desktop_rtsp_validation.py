@@ -100,6 +100,7 @@ def launch_app():
     env = {
         **os.environ,
         "SAFEFLIGHT_CONFIG_DIR": str(g.CONFIG_DIR),
+        "SAFEFLIGHT_LANG": "es",  # the checks look for the Spanish texts
         "SAFEFLIGHT_LOG_DIR": str(g.LOG_DIR),
         "PYTHONIOENCODING": "utf-8",
     }

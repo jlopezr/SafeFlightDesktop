@@ -233,6 +233,7 @@ class Run:
         env = {
             **os.environ,
             "SAFEFLIGHT_CONFIG_DIR": str(self.config),
+            "SAFEFLIGHT_LANG": "es",  # the checks look for the Spanish texts
             "SAFEFLIGHT_LOG_DIR": str(self.work / "logs"),
         }
         self.console = (self.out / "console.txt").open("w", encoding="utf-8")

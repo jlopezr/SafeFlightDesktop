@@ -67,6 +67,7 @@ class App:
         env = {
             **os.environ,
             "SAFEFLIGHT_CONFIG_DIR": str(WORK / "config"),
+            "SAFEFLIGHT_LANG": "es",  # the checks look for the Spanish texts
             "SAFEFLIGHT_LOG_DIR": str(WORK / "logs"),
         }
         self.proc = subprocess.Popen(

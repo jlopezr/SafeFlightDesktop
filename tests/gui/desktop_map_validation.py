@@ -38,6 +38,7 @@ def launch(exe):
     env = {
         **os.environ,
         "SAFEFLIGHT_CONFIG_DIR": str(CONFIG),
+        "SAFEFLIGHT_LANG": "es",  # the checks look for the Spanish texts
         "SAFEFLIGHT_LOG_DIR": str(WORK / "logs"),
         "PYTHONIOENCODING": "utf-8",
     }

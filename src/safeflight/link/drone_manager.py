@@ -6,6 +6,7 @@ import time
 from dotenv import load_dotenv
 from dronekit import VehicleMode
 
+from safeflight.i18n import t
 from safeflight.link import flight_conditions as fc
 from safeflight.link.drone_connection import DroneConnection
 from safeflight.link.heartbeat_monitor import HeartbeatMonitor
@@ -89,7 +90,7 @@ class DroneManager:
         else:
             print(f"ERROR: Modo desconocido '{mode}'. Usa 'SIM' o 'REAL'.")
             return False
-        self.guard.revoke("Nueva conexión")
+        self.guard.revoke(t("Nueva conexión"))
         self.identity = None
         self._position_rx = {}
         self.observed_parameters = {}
@@ -353,7 +354,7 @@ class DroneManager:
         )
         if not self._speed_ack.wait(3) or self._speed_ack_result != 0:
             self.speed_request_state = "UNCONFIRMED"
-            return self._fail("Velocidad no confirmada por ACK: no se inicia trayectoria")
+            return self._fail(t("Velocidad no confirmada por ACK: no se inicia trayectoria"))
         self.requested_speed_mps = float(speed)
         self._applied_speed_mps = float(speed)
         self.speed_request_state = "ACK_ACCEPTED"
@@ -381,7 +382,7 @@ class DroneManager:
     def set_vehicle_mode(self, name, should_stop=lambda: False):
         vehicle = self.link.vehicle if self.link else None
         if vehicle is None:
-            return self._fail("Sin vehículo")
+            return self._fail(t("Sin vehículo"))
         kind = name if name in (cg.LAND, cg.RTL) else cg.MODE
         decision = self.guard.request(kind, mode=None if kind != cg.MODE else name)
         if not decision:
@@ -391,7 +392,11 @@ class DroneManager:
             lambda: vehicle.mode.name == name, self.MODE_CHANGE_TIMEOUT_S, should_stop
         ):
             return self._fail(
-                f"El autopiloto no confirmó el modo {name} (modo actual {vehicle.mode.name})"
+                t(
+                    "El autopiloto no confirmó el modo {name} (modo actual {name2})",
+                    name=name,
+                    name2=vehicle.mode.name,
+                )
             )
         return True
 
@@ -405,7 +410,7 @@ class DroneManager:
         """
         vehicle = self.link.vehicle if self.link else None
         if not vehicle:
-            return self._fail("Sin vehículo")
+            return self._fail(t("Sin vehículo"))
         self.last_error = ""
 
         def should_stop():
@@ -419,13 +424,13 @@ class DroneManager:
             return False
 
         if self.guard.state != cg.AUTHORIZED:
-            return self._fail("Sesión de control no autorizada (solo monitorización)")
+            return self._fail(t("Sesión de control no autorizada (solo monitorización)"))
 
         if vehicle.armed and (
             self._landed_state == 2
             or self.current_mode in (self.MODE_GUIDED_STATIONARY, self.MODE_FOLLOW_TRAJECTORY)
         ):
-            return self._fail("TAKEOFF repetido bloqueado: vehículo ya en vuelo")
+            return self._fail(t("TAKEOFF repetido bloqueado: vehículo ya en vuelo"))
 
         self.home_location = vehicle.location.global_relative_frame
         if vehicle.mode.name != "GUIDED" and not self.set_vehicle_mode("GUIDED", should_stop):
@@ -435,14 +440,16 @@ class DroneManager:
         # Keep the authorised TAKEOFF checks; never request a duplicate ARM.
         if not vehicle.armed:
             if not self._wait(lambda: vehicle.is_armable, self.ARMABLE_TIMEOUT_S, should_stop, 0.5):
-                return self._fail("El autopiloto no está listo para armar (pre-arm, GPS o EKF)")
+                return self._fail(t("El autopiloto no está listo para armar (pre-arm, GPS o EKF)"))
 
             decision = self.guard.request(cg.ARM)
             if not decision:
                 return self._fail(decision.reason)
             vehicle.armed = True
             if not self._wait(lambda: vehicle.armed, self.ARM_TIMEOUT_S, should_stop):
-                return self._fail("El autopiloto no confirmó el armado (revisar mensajes PreArm)")
+                return self._fail(
+                    t("El autopiloto no confirmó el armado (revisar mensajes PreArm)")
+                )
 
         decision = self.guard.request(cg.TAKEOFF, altitude=float(altitude))
         if not decision:
@@ -455,7 +462,13 @@ class DroneManager:
             return alt is not None and alt >= altitude * 0.95
 
         if not self._wait(reached, climb_timeout, should_stop, 0.5):
-            return self._fail(f"No se alcanzó {altitude:.1f} m en {climb_timeout:.0f} s")
+            return self._fail(
+                t(
+                    "No se alcanzó {altitude:.1f} m en {climb_timeout:.0f} s",
+                    altitude=altitude,
+                    climb_timeout=climb_timeout,
+                )
+            )
         print(f"[CMD] Altitud alcanzada: {vehicle.location.global_relative_frame.alt:.1f} m")
         self.current_mode = self.MODE_GUIDED_STATIONARY
         return True
@@ -493,7 +506,7 @@ class DroneManager:
 
     def set_mode_infantil(self):
         if self.guard.state != cg.AUTHORIZED:
-            return self._fail("Control por teclado bloqueado: sesión no autorizada")
+            return self._fail(t("Control por teclado bloqueado: sesión no autorizada"))
         if self.link and self.link.is_connected:
             self.stop_active_controller()
             self.current_mode = self.MODE_MANUAL_KEYBOARD
@@ -504,7 +517,7 @@ class DroneManager:
 
     def set_mode_trajectory(self, trajectory):
         if self.guard.state != cg.AUTHORIZED:
-            return self._fail("Trayectoria bloqueada: sesión no autorizada")
+            return self._fail(t("Trayectoria bloqueada: sesión no autorizada"))
         vehicle = self.link.vehicle if self.link else None
         if not vehicle or not self.trajectory_controller:
             return False
@@ -516,9 +529,9 @@ class DroneManager:
             return False
         self.stop_active_controller()
         if self.gps_position_age_s() is None or self.gps_position_age_s() > 2:
-            return self._fail("Posición antigua: no se prepara navegación")
+            return self._fail(t("Posición antigua: no se prepara navegación"))
         if not self.trajectory_controller.hold_current_position():
-            return self._fail("No se pudo solicitar posición actual antes de aplicar velocidad")
+            return self._fail(t("No se pudo solicitar posición actual antes de aplicar velocidad"))
         if not self.apply_navigation_speed(self.trajectory_controller.speed):
             return False
         self.trajectory_controller.load_trajectory(trajectory)
@@ -537,7 +550,7 @@ class DroneManager:
         so that only pilot-requested LAND/RTL can be sent.
         """
         print("[LINK] Pérdida de enlace: controladores detenidos, sin comandos automáticos.")
-        self.guard.suspend("Pérdida de enlace")
+        self.guard.suspend(t("Pérdida de enlace"))
         self._stop_controllers_silently()
         self.current_mode = self.MODE_EMERGENCY
 
@@ -563,7 +576,9 @@ class DroneManager:
         self._stop_controllers_silently()
         if self.current_mode in (self.MODE_MANUAL_KEYBOARD, self.MODE_FOLLOW_TRAJECTORY):
             self.current_mode = self.MODE_GUIDED_STATIONARY
-        self.guard.suspend(f"Interfaz cerrada o recargada ({reason}) durante el vuelo")
+        self.guard.suspend(
+            t("Interfaz cerrada o recargada ({reason}) durante el vuelo", reason=reason)
+        )
         return True
 
     def _stop_controllers_silently(self):

@@ -26,6 +26,7 @@ import re
 from pathlib import Path
 
 from safeflight.config.app_paths import user_config_dir
+from safeflight.i18n import t
 
 RECEIPT_SCHEMA = "safeflight.sitl-receipt"
 RECEIPT_VERSION = 1
@@ -99,11 +100,14 @@ def parse_key(text: str) -> bytes:
     value = text.strip()
     if not re.fullmatch(r"[0-9a-fA-F]{64}", value):
         raise KeyFileError(
-            f"la clave debe tener exactamente {KEY_BYTES * 2} caracteres hexadecimales"
+            t(
+                "la clave debe tener exactamente {value} caracteres hexadecimales",
+                value=KEY_BYTES * 2,
+            )
         )
     key = bytes.fromhex(value)
     if key == TEST_VECTOR_KEY:
-        raise KeyFileError("es la clave pública del vector de prueba; genera una clave propia")
+        raise KeyFileError(t("es la clave pública del vector de prueba; genera una clave propia"))
     return key
 
 
@@ -111,14 +115,14 @@ def load_key(path: os.PathLike | None = None) -> tuple[bytes | None, str]:
     """(key, note). Without a usable key returns (None, reason): results stay unverified."""
     path = Path(path) if path else default_key_path()
     if not path.is_file():
-        return None, f"sin clave SITL configurada ({path})"
+        return None, t("sin clave SITL configurada ({path})", path=path)
     try:
         key = parse_key(path.read_text(encoding="ascii"))
     except (OSError, UnicodeDecodeError) as exc:
-        return None, f"clave SITL ilegible ({type(exc).__name__})"
+        return None, t("clave SITL ilegible ({name__})", name__=type(exc).__name__)
     except KeyFileError as exc:
-        return None, f"clave SITL no válida: {exc}"
-    return key, f"clave SITL {key_id(key)}"
+        return None, t("clave SITL no válida: {exc}", exc=exc)
+    return key, t("clave SITL {key_id}", key_id=key_id(key))
 
 
 # -- verification --------------------------------------------------------------------
@@ -128,15 +132,15 @@ def verify_receipt(
     try:
         r = json.loads(receipt_bytes.decode("utf-8"))
     except UnicodeDecodeError, ValueError:
-        return False, "recibo ilegible"
+        return False, t("recibo ilegible")
     if not isinstance(r, dict) or set(r) != RECEIPT_FIELDS:
-        return False, "recibo mal formado (campos distintos de los del formato v1)"
+        return False, t("recibo mal formado (campos distintos de los del formato v1)")
     if (
         r["schema"] != RECEIPT_SCHEMA
         or r["schema_version"] != RECEIPT_VERSION
         or r["algorithm"] != ALGORITHM
     ):
-        return False, "formato o algoritmo de recibo no soportado"
+        return False, t("formato o algoritmo de recibo no soportado")
     if not (
         isinstance(r["run_id"], str)
         and RUN_ID.match(r["run_id"])
@@ -146,16 +150,16 @@ def verify_receipt(
         and isinstance(r["key_id"], str)
         and _HEX16.match(r["key_id"])
     ):
-        return False, "recibo mal formado"
+        return False, t("recibo mal formado")
     if r["run_id"] != run_id:
-        return False, "el recibo es de otra ejecución (run_id distinto)"
+        return False, t("el recibo es de otra ejecución (run_id distinto)")
     if r["result_sha256"] != hashlib.sha256(result_bytes).hexdigest():
-        return False, "result.json no coincide con el recibo (modificado tras emitirlo)"
+        return False, t("result.json no coincide con el recibo (modificado tras emitirlo)")
     if r["key_id"] != key_id(key):
-        return False, "recibo emitido con otra clave"
+        return False, t("recibo emitido con otra clave")
     if not hmac.compare_digest(sign(key, run_id, r["result_sha256"]), r["hmac_sha256"]):
-        return False, "HMAC no válido"
-    return True, f"recibo HMAC válido (clave {r['key_id']})"
+        return False, t("HMAC no válido")
+    return True, t("recibo HMAC válido (clave {key_id})", key_id=r["key_id"])
 
 
 def make_verifier(key: bytes | None):
@@ -163,16 +167,16 @@ def make_verifier(key: bytes | None):
 
     def verify(assessment, result_bytes: bytes, base_dir: Path | None) -> tuple[bool, str]:
         if key is None:
-            return False, "sin clave SITL configurada"
+            return False, t("sin clave SITL configurada")
         if base_dir is None:
-            return False, "sin acceso al directorio del resultado"
+            return False, t("sin acceso al directorio del resultado")
         receipt = Path(base_dir) / RECEIPT_FILE
         if not receipt.is_file():
-            return False, f"sin recibo {RECEIPT_FILE}"
+            return False, t("sin recibo {RECEIPT_FILE}", RECEIPT_FILE=RECEIPT_FILE)
         try:
             data = receipt.read_bytes()
         except OSError:
-            return False, "recibo ilegible"
+            return False, t("recibo ilegible")
         return verify_receipt(key, data, assessment.run_id, result_bytes)
 
     return verify

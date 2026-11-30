@@ -15,6 +15,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from safeflight.config.app_paths import user_config_dir, user_log_dir
+from safeflight.i18n import t
 from safeflight.link.drone_manager import DroneManager
 from safeflight.link.isolated_connection import Endpoint, IsolatedConnection
 from safeflight.mission.trajectory import Trajectory
@@ -33,16 +34,16 @@ class VehicleConfig:
 
     def validate(self):
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,47}", self.vehicle_id):
-            raise ValueError("Identificador de vehículo inválido")
+            raise ValueError(t("Identificador de vehículo inválido"))
         if not self.name.strip() or not 1 <= self.system_id <= 254:
-            raise ValueError("Nombre y SYSID 1–254 obligatorios")
+            raise ValueError(t("Nombre y SYSID 1–254 obligatorios"))
         self.endpoint.validate()
         if not math.isfinite(self.requested_speed_mps) or not 0.1 <= self.requested_speed_mps <= 5:
-            raise ValueError("Velocidad solicitada 0.1–5 m/s")
+            raise ValueError(t("Velocidad solicitada 0.1–5 m/s"))
         if self.validated_ceiling_m is not None and (
             not math.isfinite(self.validated_ceiling_m) or self.validated_ceiling_m <= 0
         ):
-            raise ValueError("Techo validado debe ser positivo")
+            raise ValueError(t("Techo validado debe ser positivo"))
 
 
 @dataclass
@@ -92,11 +93,11 @@ class Fleet:
         config.validate()
         with self.lock:
             if config.vehicle_id in self.vehicles:
-                raise ValueError("Identificador duplicado")
+                raise ValueError(t("Identificador duplicado"))
             for s in self.vehicles.values():
                 if s.config.system_id == config.system_id:
-                    self._fault(s, "SYSID duplicado en el registro")
-                    raise ValueError("SYSID duplicado; sesión existente revocada")
+                    self._fault(s, t("SYSID duplicado en el registro"))
+                    raise ValueError(t("SYSID duplicado; sesión existente revocada"))
                 if (
                     s.config.endpoint.transport,
                     s.config.endpoint.host,
@@ -106,7 +107,7 @@ class Fleet:
                     and config.endpoint.local_port
                     and s.config.endpoint.local_port == config.endpoint.local_port
                 ):
-                    raise ValueError("Cada vehículo requiere un destino y socket exclusivos")
+                    raise ValueError(t("Cada vehículo requiere un destino y socket exclusivos"))
             self.vehicles[config.vehicle_id] = VehicleSession(config)
             self.active_id = self.active_id or config.vehicle_id
 
@@ -126,19 +127,19 @@ class Fleet:
         with self.lock:
             session = self.vehicles[config.vehicle_id]
             if session.busy or (session.manager.link and session.manager.link.is_connected):
-                raise ValueError("Desconecta este vehículo antes de editar su conexión")
+                raise ValueError(t("Desconecta este vehículo antes de editar su conexión"))
             for other in self.vehicles.values():
                 if other is session:
                     continue
                 a, b = other.config.endpoint, config.endpoint
                 if other.config.system_id == config.system_id:
-                    raise ValueError("SYSID duplicado")
+                    raise ValueError(t("SYSID duplicado"))
                 if (a.transport, a.host, a.port) == (b.transport, b.host, b.port) or (
                     a.transport == b.transport == "udp"
                     and b.local_port
                     and a.local_port == b.local_port
                 ):
-                    raise ValueError("Cada vehículo requiere un destino y socket exclusivos")
+                    raise ValueError(t("Cada vehículo requiere un destino y socket exclusivos"))
             session.config = config
 
     def _fault(self, session, reason):
@@ -163,25 +164,25 @@ class Fleet:
 
             def route_error():
                 if session.manager is not manager or session.connection_id != token:
-                    return "Generación de conexión sustituida"
+                    return t("Generación de conexión sustituida")
                 if session.fault:
                     return session.fault
                 link = manager.link
                 if not link or not link.is_connected or link.fault:
-                    return "Enlace desconectado o ambiguo"
+                    return t("Enlace desconectado o ambiguo")
                 if link.route_error():
                     return link.route_error()
                 if manager.identity is None or manager.identity[:2] != (
                     session.config.system_id,
                     1,
                 ):
-                    return "Identidad del vehículo no confirmada"
+                    return t("Identidad del vehículo no confirmada")
                 snap = manager.snapshot()
                 if snap.heartbeat_age_s is None or snap.heartbeat_age_s > cg.HEARTBEAT_MAX_AGE_S:
                     # Do not mask a broken inbound link with outgoing GCS
                     # heartbeats. Let this SITL's own GCS failsafe act.
                     link.heartbeat_inhibited = True
-                    return "Pérdida de enlace: autorización revocada"
+                    return t("Pérdida de enlace: autorización revocada")
                 return ""
 
             manager.guard.bind_route(token, (session.config.system_id, 1), route_error)
@@ -214,7 +215,7 @@ class Fleet:
             with session.operation_lock:
                 return self.disconnect(vehicle_id, _locked=True)
         manager = session.manager
-        manager.guard.revoke("Desconexión individual")
+        manager.guard.revoke(t("Desconexión individual"))
         manager._stop_controllers_silently()
         if manager.health:
             manager.health.stop()
@@ -227,10 +228,10 @@ class Fleet:
     ):
         session = self.vehicles[vehicle_id]
         if session.connection_id != connection_id or session.busy:
-            return cg.Decision(False, "La conexión cambió; vuelve a abrir la autorización")
+            return cg.Decision(False, t("La conexión cambió; vuelve a abrir la autorización"))
         # Fleet is SITL-only. The legacy physical checklist remains in the single-drone UI.
         if len(confirmations) != 5:
-            return cg.Decision(False, "Se requieren las cinco confirmaciones SITL")
+            return cg.Decision(False, t("Se requieren las cinco confirmaciones SITL"))
         if not recovery_only:
             reason = self.flight_reason(session, "NEW_FLIGHT", None)
             if reason:
@@ -248,12 +249,12 @@ class Fleet:
         maximum = max((p.z for p in session.trajectory.points), default=0)
         forecast = session.manager.return_forecast(maximum, session.config.validated_ceiling_m)
         if not forecast.known or not forecast.compatible:
-            return "Condiciones de vuelo: " + forecast.reason
+            return t("Condiciones de vuelo: ") + forecast.reason
         if (
             session.config.validated_ceiling_m is not None
             and maximum > session.config.validated_ceiling_m
         ):
-            return "Trayectoria supera el techo relativo validado"
+            return t("Trayectoria supera el techo relativo validado")
         return ""
 
     def set_trajectory(self, vehicle_id, points):
@@ -262,13 +263,13 @@ class Fleet:
             session.manager.trajectory_controller
             and session.manager.trajectory_controller.is_active
         ):
-            raise ValueError("Detén la trayectoria antes de editarla")
+            raise ValueError(t("Detén la trayectoria antes de editarla"))
         trajectory = Trajectory(vehicle_id + " GUIDED")
         for lat, lon, alt in points:
             if not all(math.isfinite(x) for x in (lat, lon, alt)) or not (
                 -90 <= lat <= 90 and -180 <= lon <= 180 and 1 <= alt <= 10
             ):
-                raise ValueError("Waypoint inválido (altura 1–10 m)")
+                raise ValueError(t("Waypoint inválido (altura 1–10 m)"))
             trajectory.add_point(lat, lon, alt)
         session.trajectory = trajectory
         self.log(vehicle_id, "TRAJECTORY", trajectory.to_dict())
@@ -324,7 +325,7 @@ class Fleet:
                         ),
                     )
             except Exception as exc:
-                self._fault(session, "Fallo de supervisión: " + str(exc))
+                self._fault(session, t("Fallo de supervisión: ") + str(exc))
 
     def start(self):
         if getattr(self, "thread", None) and self.thread.is_alive():
@@ -341,7 +342,7 @@ class Fleet:
     def detach_ui(self):
         for session in self.vehicles.values():
             session.stop_event.set()
-            session.manager.guard.revoke("Interfaz cerrada: nueva autorización requerida")
+            session.manager.guard.revoke(t("Interfaz cerrada: nueva autorización requerida"))
             session.manager._stop_controllers_silently()
         # Keep telemetry and supervision while the host process lives, for reattachment.
 
@@ -374,7 +375,7 @@ class Fleet:
             return cls(default_configs(), **kwargs)
         data = json.loads(path.read_text(encoding="utf-8"))
         if data.get("schema") != 1:
-            raise ValueError("Versión de configuración de flota desconocida")
+            raise ValueError(t("Versión de configuración de flota desconocida"))
         fleet = cls(**kwargs)
         for raw in data["vehicles"]:
             config = VehicleConfig(
@@ -397,7 +398,7 @@ class Fleet:
 def default_configs():
     return [
         VehicleConfig(
-            f"drone_0{i}", f"Dron {i}", i, Endpoint(port=15760 + i - 1), f"sim:drone_0{i}"
+            f"drone_0{i}", t("Dron {i}", i=i), i, Endpoint(port=15760 + i - 1), f"sim:drone_0{i}"
         )
         for i in (1, 2)
     ]

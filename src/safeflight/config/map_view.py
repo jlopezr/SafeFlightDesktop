@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from safeflight.config.app_paths import user_config_dir
+from safeflight.i18n import t
 
 FILE_NAME = "map_view.json"
 SCHEMA_VERSION = 1
@@ -84,20 +85,22 @@ class MapViewStore:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             if data.get("schema_version") != SCHEMA_VERSION:
-                raise ValueError("versión de esquema no soportada")
+                raise ValueError(t("versión de esquema no soportada"))
             view = data.get("initial_view")
             if view is not None:
                 lat, lon, zoom = view["lat"], view["lon"], view["zoom"]
                 if not valid_coordinates(lat, lon) or not _finite(zoom) or not 1 <= zoom <= 22:
-                    raise ValueError("vista inicial fuera de rango")
+                    raise ValueError(t("vista inicial fuera de rango"))
                 self.saved = MapView(float(lat), float(lon), float(zoom), "saved")
         except (OSError, ValueError, KeyError, TypeError) as exc:
-            self.warning = f"Vista inicial del mapa ignorada ({exc}); se usa la vista mundial."
+            self.warning = t(
+                "Vista inicial del mapa ignorada ({exc}); se usa la vista mundial.", exc=exc
+            )
         return self
 
     def save_view(self, lat, lon, zoom) -> MapView:
         if not valid_coordinates(lat, lon) or not _finite(zoom):
-            raise ValueError("vista del mapa no válida")
+            raise ValueError(t("vista del mapa no válida"))
         view = MapView(float(lat), float(lon), float(min(max(zoom, 1.0), 22.0)), "saved")
         self._write(
             {

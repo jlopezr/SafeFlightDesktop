@@ -15,6 +15,7 @@ import time
 from PIL import Image, ImageDraw
 
 from safeflight.config.connection_profiles import redact_url
+from safeflight.i18n import t
 
 
 class FleetVideo:
@@ -25,7 +26,7 @@ class FleetVideo:
         self.stop_event = threading.Event()
         self.paused = threading.Event()
         self.frame = None
-        self.status = "SIN SEÑAL"
+        self.status = t("SIN SEÑAL")
         self.frame_count = 0
         self.last_frame_at = None
         self.last_change_at = None
@@ -45,13 +46,13 @@ class FleetVideo:
             stale = age is None or age > self.stale_s
             frozen = not stale and unchanged is not None and unchanged > self.frozen_s
             status = (
-                "CERRADO"
+                t("CERRADO")
                 if self.stop_event.is_set()
-                else "SIN SEÑAL"
+                else t("SIN SEÑAL")
                 if age is None
-                else "VÍDEO OBSOLETO"
+                else t("VÍDEO OBSOLETO")
                 if stale
-                else "SIN CAMBIOS: posible congelación"
+                else t("SIN CAMBIOS: posible congelación")
                 if frozen
                 else self.status
             )
@@ -86,7 +87,7 @@ class FleetVideo:
             self.last_frame_at = now
             self.frame = base64.b64encode(raw).decode()
             self.frame_count += 1
-            self.status = "SIMULADO" if self.source.startswith("sim:") else "RECIBIENDO"
+            self.status = t("SIMULADO") if self.source.startswith("sim:") else t("RECIBIENDO")
 
     def _run(self):
         while not self.stop_event.is_set():

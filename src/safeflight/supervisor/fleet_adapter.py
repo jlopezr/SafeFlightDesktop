@@ -10,26 +10,27 @@ import re
 import time
 from datetime import UTC, datetime
 
+from safeflight.i18n import N_, t
 from safeflight.supervisor.mission import validate_mission
 
 
 def timestamp(value):
     if not isinstance(value, str):
-        raise ValueError("Timestamp externo ISO 8601 obligatorio")
+        raise ValueError(t("Timestamp externo ISO 8601 obligatorio"))
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
             raise ValueError()
         return parsed.timestamp()
     except ValueError:
-        raise ValueError("Timestamp externo requiere fecha, hora y zona") from None
+        raise ValueError(t("Timestamp externo requiere fecha, hora y zona")) from None
 
 
 def number(value, minimum=None, maximum=None):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError("Medida externa no finita")
+        raise ValueError(t("Medida externa no finita"))
     if (minimum is not None and value < minimum) or (maximum is not None and value > maximum):
-        raise ValueError("Medida externa fuera de rango")
+        raise ValueError(t("Medida externa fuera de rango"))
     return value
 
 
@@ -50,10 +51,10 @@ class SupervisorFleetAdapter:
 
     def ingest(self, snapshot):
         if not isinstance(snapshot, dict):
-            raise ValueError("Snapshot externo debe ser un objeto")
+            raise ValueError(t("Snapshot externo debe ser un objeto"))
         schema = snapshot.get("schema")
         if schema not in ("safeflight.supervisor-view/1", "safeflight.supervisor-view/2"):
-            raise ValueError("Contrato de estado del supervisor desconocido")
+            raise ValueError(t("Contrato de estado del supervisor desconocido"))
         version2 = schema.endswith("/2")
         received = self.clock()
         mission, mission_summary = None, None
@@ -71,23 +72,23 @@ class SupervisorFleetAdapter:
             if not isinstance(run, str) or not re.fullmatch(
                 r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", run
             ):
-                raise ValueError("run_id externo inválido")
+                raise ValueError(t("run_id externo inválido"))
             created = timestamp(snapshot.get("timestamp"))
             if created > received + 30:
-                raise ValueError("Reloj externo adelantado")
+                raise ValueError(t("Reloj externo adelantado"))
             if run in self.previous_runs or (
                 self.latest_timestamp is not None and created <= self.latest_timestamp
             ):
-                raise ValueError("Snapshot externo repetido o anterior al mostrado")
+                raise ValueError(t("Snapshot externo repetido o anterior al mostrado"))
         if not isinstance(snapshot.get("vehicles"), list) or len(snapshot["vehicles"]) > 64:
-            raise ValueError("Lista externa de vehículos inválida")
+            raise ValueError(t("Lista externa de vehículos inválida"))
         prepared = {}
         for item in snapshot["vehicles"]:
             key = item["vehicle_id"]
             if key not in self.fleet.vehicles and key != "rover":
-                raise ValueError("Identidad externa no registrada: " + key)
+                raise ValueError(t("Identidad externa no registrada: ") + key)
             if key in prepared:
-                raise ValueError("Identidad externa duplicada")
+                raise ValueError(t("Identidad externa duplicada"))
             data = dict(
                 vehicle_id=key,
                 state=str(item.get("state", "UNKNOWN"))[:80],
@@ -99,7 +100,7 @@ class SupervisorFleetAdapter:
                 received_at=received,
             )
             if not isinstance(data["trajectory"], list) or len(data["trajectory"]) > 10000:
-                raise ValueError("Trayectoria externa inválida")
+                raise ValueError(t("Trayectoria externa inválida"))
             for point in data["trajectory"] + (
                 [data["position"]] if data["position"] is not None else []
             ):
@@ -110,7 +111,7 @@ class SupervisorFleetAdapter:
             if version2:
                 updated = timestamp(item.get("timestamp", snapshot["timestamp"]))
                 if updated > created + 1:
-                    raise ValueError("Vehículo posterior al snapshot externo")
+                    raise ValueError(t("Vehículo posterior al snapshot externo"))
                 data["source_timestamp"] = updated
                 plan = item.get("plan")
                 if plan is not None:
@@ -119,11 +120,11 @@ class SupervisorFleetAdapter:
                         or not isinstance(plan.get("id"), str)
                         or not plan["id"].strip()
                     ):
-                        raise ValueError("Identificación del plan externo inválida")
+                        raise ValueError(t("Identificación del plan externo inválida"))
                     if not isinstance(plan.get("sha256"), str) or not re.fullmatch(
                         r"[0-9a-f]{64}", plan["sha256"]
                     ):
-                        raise ValueError("Hash SHA-256 de plan externo inválido")
+                        raise ValueError(t("Hash SHA-256 de plan externo inválido"))
                 data["plan"] = copy.deepcopy(plan)
                 progress = item.get("progress")
                 if progress is not None:
@@ -133,11 +134,11 @@ class SupervisorFleetAdapter:
                         or type(total) is not int
                         or not 0 <= current <= total <= 10000
                     ):
-                        raise ValueError("Progreso externo inválido")
+                        raise ValueError(t("Progreso externo inválido"))
                     if type(progress.get("finished")) is not bool:
-                        raise ValueError("Finalización externa inválida")
+                        raise ValueError(t("Finalización externa inválida"))
                     if progress["finished"] and current != total:
-                        raise ValueError("Finalización externa contradice progreso")
+                        raise ValueError(t("Finalización externa contradice progreso"))
                 data["progress"] = copy.deepcopy(progress)
                 for field in ("horizontal_speed_mps", "vertical_up_mps", "relative_altitude_m"):
                     value = item.get(field)
@@ -154,17 +155,17 @@ class SupervisorFleetAdapter:
                     "STABILIZE",
                     "UNKNOWN",
                 ):
-                    raise ValueError("Modo externo inválido")
+                    raise ValueError(t("Modo externo inválido"))
                 armed = item.get("armed")
                 if armed is not None and type(armed) is not bool:
-                    raise ValueError("Armado externo inválido")
+                    raise ValueError(t("Armado externo inválido"))
                 errors = item.get("errors", [])
                 if (
                     not isinstance(errors, list)
                     or len(errors) > 100
                     or any(not isinstance(e, str) or len(e) > 1000 for e in errors)
                 ):
-                    raise ValueError("Errores externos inválidos")
+                    raise ValueError(t("Errores externos inválidos"))
                 data.update(mode=mode, armed=armed, errors=copy.deepcopy(errors))
             prepared[key] = data
         if observation and self.observation and run == self.latest_run:
@@ -292,7 +293,7 @@ class SupervisorFleetAdapter:
         # The v1 contract explicitly has no live observation producer. A recent
         # export time or REAL_SITL data kind is never a live-channel credential.
         return (
-            "HISTÓRICA"
+            N_("HISTÓRICA")  # data: compared and stored; translated where shown
             if self.mission and self.mission["run_verification"] is not None
             else "OFFLINE"
         )

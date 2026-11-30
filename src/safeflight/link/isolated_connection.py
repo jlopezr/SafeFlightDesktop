@@ -17,6 +17,8 @@ from dronekit import Vehicle
 from dronekit.mavlink import MAVConnection
 from pymavlink import mavutil
 
+from safeflight.i18n import t
+
 
 def packet_source(message):
     if not message.get_type().startswith("UNKNOWN_"):
@@ -42,9 +44,9 @@ class Endpoint:
     def validate(self):
         # Fleet control is deliberately restricted to this host in this iteration.
         if self.transport not in ("tcp", "udp") or self.host != "127.0.0.1":
-            raise ValueError("Flota SITL: solo TCP/UDP con IP 127.0.0.1; hardware bloqueado")
+            raise ValueError(t("Flota SITL: solo TCP/UDP con IP 127.0.0.1; hardware bloqueado"))
         if not 1 <= self.port <= 65535 or not 0 <= self.local_port <= 65535:
-            raise ValueError("Puerto fuera de rango")
+            raise ValueError(t("Puerto fuera de rango"))
 
 
 class FixedPeerUDP(mavutil.mavudp):
@@ -84,7 +86,7 @@ class FleetVehicle(Vehicle):
         def wait_for(predicate):
             while not predicate():
                 if not self._handler._alive or time.monotonic() - start > heartbeat_timeout:
-                    raise TimeoutError("SITL handshake incompleto")
+                    raise TimeoutError(t("SITL handshake incompleto"))
                 time.sleep(0.05)
 
         wait_for(lambda: self._heartbeat_lastreceived != start)
@@ -144,9 +146,9 @@ class IsolatedConnection:
             return self.fault
         try:
             if self.handler.master.port.getpeername() != (self.endpoint.host, self.endpoint.port):
-                return "El destino efectivo de la conexión cambió"
+                return t("El destino efectivo de la conexión cambió")
         except AttributeError, OSError:
-            return "No se puede comprobar el destino efectivo de la conexión"
+            return t("No se puede comprobar el destino efectivo de la conexión")
         return ""
 
     def connect(self):
@@ -190,15 +192,19 @@ class IsolatedConnection:
                     source = packet_source(msg)
                     if source != (self.system_id, 1):
                         self._fault(
-                            f"Identidad ambigua ({msg.get_type()}): esperado {self.system_id}/1, recibido "
-                            f"{source}"
+                            t(
+                                "Identidad ambigua ({get_type}): esperado {system_id}/1, recibido {source}",
+                                get_type=msg.get_type(),
+                                system_id=self.system_id,
+                                source=source,
+                            )
                         )
                         continue
                     if msg.get_type().startswith("UNKNOWN_"):
                         continue
                     if msg.get_type() == "HEARTBEAT" and (msg.autopilot != 3 or msg.type == 6):
                         self._fault(
-                            "HEARTBEAT GCS/companion no puede acreditar un autopiloto ArduPilot"
+                            t("HEARTBEAT GCS/companion no puede acreditar un autopiloto ArduPilot")
                         )
                         continue
                     return msg
@@ -218,7 +224,7 @@ class IsolatedConnection:
 
     def disconnect(self):
         self.is_connected = False
-        self.guard.revoke("Conexión cerrada")
+        self.guard.revoke(t("Conexión cerrada"))
         if self.handler:
             # Discard queued commands rather than waiting for DroneKit.close's
             # queue drain after stopping its consumer thread.

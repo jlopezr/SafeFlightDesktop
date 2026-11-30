@@ -34,6 +34,7 @@ def run(executable, output, source=None):
         "ENV_MODE": "dev",
         "PYTHONUNBUFFERED": "1",
         "SAFEFLIGHT_CONFIG_DIR": str(config),
+        "SAFEFLIGHT_LANG": "es",  # the checks look for the Spanish texts
         "SAFEFLIGHT_LOG_DIR": str(output / "logs"),
     }
     for key in ("SIM_CONN_STR", "REAL_CONN_STR"):

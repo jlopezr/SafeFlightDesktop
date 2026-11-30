@@ -36,6 +36,8 @@ from dataclasses import dataclass
 
 from pymavlink.dialects.v20 import ardupilotmega as mavlink2
 
+from safeflight.i18n import t
+
 MONITOR = "MONITOR"
 AUTHORIZED = "AUTHORIZED"
 SUSPENDED = "SUSPENDED"
@@ -230,7 +232,7 @@ class CommandGuard:
 
     def bind_route(self, token, system, check):
         """Opt-in fleet isolation. A connection generation owns its authorisation."""
-        self.revoke("Cambio de conexión de vehículo")
+        self.revoke(t("Cambio de conexión de vehículo"))
         self._route_token, self._route_system, self._route_check = token, system, check
 
     def _route_error(self):
@@ -239,13 +241,13 @@ class CommandGuard:
         try:
             return self._route_check() or ""
         except Exception as exc:
-            return f"No se pudo verificar la conexión: {exc}"
+            return t("No se pudo verificar la conexión: {exc}", exc=exc)
 
     def _transport_error(self):
         try:
             return self._transport_check()
         except Exception:
-            return "No se puede comprobar el destino UDP"
+            return t("No se puede comprobar el destino UDP")
 
     # ------------------------------------------------------------------ audit
     def _record(self, event: str, detail: str) -> None:
@@ -280,18 +282,20 @@ class CommandGuard:
             return self._deny("SESSION", self._transport_error())
         if self._route_check is not None:
             return self._deny(
-                "SESSION", "La flota requiere autorización SITL, nunca autorización física"
+                "SESSION", t("La flota requiere autorización SITL, nunca autorización física")
             )
         if self._route_error():
             return self._deny("SESSION", self._route_error())
         if not confirmations or not all(confirmations):
-            return self._deny("SESSION", "Faltan confirmaciones de la lista previa")
+            return self._deny("SESSION", t("Faltan confirmaciones de la lista previa"))
         if not snap.connected or snap.system_id is None:
-            return self._deny("SESSION", "Sin vehículo identificado")
+            return self._deny("SESSION", t("Sin vehículo identificado"))
         if snap.heartbeat_age_s is None or snap.heartbeat_age_s > HEARTBEAT_MAX_AGE_S:
-            return self._deny("SESSION", "Telemetría no vigente")
+            return self._deny("SESSION", t("Telemetría no vigente"))
         if str(typed_system_id).strip() != str(snap.system_id):
-            return self._deny("SESSION", "El SYSID escrito no coincide con el vehículo conectado")
+            return self._deny(
+                "SESSION", t("El SYSID escrito no coincide con el vehículo conectado")
+            )
         now = self._clock()
         with self._lock:
             self.session = Session(
@@ -302,11 +306,11 @@ class CommandGuard:
             self.suspend_reason = ""
             self._permits.clear()
         self._record(
-            "SESIÓN AUTORIZADA",
+            t("SESIÓN AUTORIZADA"),
             f"SYSID {snap.system_id} COMPID {snap.component_id} tipo {snap.vehicle_type} "
             f"durante {int(duration_s // 60)} min",
         )
-        return Decision(True, "Sesión de control autorizada", "SESSION")
+        return Decision(True, t("Sesión de control autorizada"), "SESSION")
 
     def set_provenance_source(self, fn) -> None:
         self._provenance_fn = fn
@@ -333,26 +337,28 @@ class CommandGuard:
         if self._route_error():
             return self._deny("SESSION", self._route_error())
         if not confirmations or not all(confirmations):
-            return self._deny("SESSION", "Faltan confirmaciones de la lista SITL")
+            return self._deny("SESSION", t("Faltan confirmaciones de la lista SITL"))
         if self._provenance_fn is None:
-            return self._deny("SESSION", "Procedencia de simulación no disponible")
+            return self._deny("SESSION", t("Procedencia de simulación no disponible"))
         verdict, evidence = self._provenance_fn()
         if not verdict.verified:
             return self._deny(
-                "SESSION", "No es un simulador verificado: " + "; ".join(verdict.reasons)
+                "SESSION", t("No es un simulador verificado: ") + "; ".join(verdict.reasons)
             )
         if not snap.connected or snap.system_id is None:
-            return self._deny("SESSION", "Sin vehículo identificado")
+            return self._deny("SESSION", t("Sin vehículo identificado"))
         if verdict.system != (snap.system_id, snap.component_id or 0):
             return self._deny(
-                "SESSION", "La procedencia verificada no corresponde al vehículo conectado"
+                "SESSION", t("La procedencia verificada no corresponde al vehículo conectado")
             )
         if snap.heartbeat_age_s is None or snap.heartbeat_age_s > HEARTBEAT_MAX_AGE_S:
-            return self._deny("SESSION", "Telemetría no vigente")
+            return self._deny("SESSION", t("Telemetría no vigente"))
         if str(typed_system_id).strip() != str(snap.system_id):
-            return self._deny("SESSION", "El SYSID escrito no coincide con el vehículo conectado")
+            return self._deny(
+                "SESSION", t("El SYSID escrito no coincide con el vehículo conectado")
+            )
         if recovery_only and self._route_check is None:
-            return self._deny("SESSION", "Recuperación solo disponible en la flota aislada")
+            return self._deny("SESSION", t("Recuperación solo disponible en la flota aislada"))
         reasons = sp.session_preconditions(evidence, armed=False if recovery_only else snap.armed)
         if reasons:
             return self._deny("SESSION", "; ".join(reasons))
@@ -372,15 +378,19 @@ class CommandGuard:
             self.suspend_reason = ""
             self._permits.clear()
         self._record(
-            "SESIÓN SITL AUTORIZADA",
-            f"SIMULACIÓN verificada · SYSID {snap.system_id} COMPID {snap.component_id} durante "
-            f"{int(duration_s // 60)} min",
+            t("SESIÓN SITL AUTORIZADA"),
+            t(
+                "SIMULACIÓN verificada · SYSID {system_id} COMPID {component_id} durante {int} min",
+                system_id=snap.system_id,
+                component_id=snap.component_id,
+                int=int(duration_s // 60),
+            ),
         )
         return Decision(
-            True, "Sesión de control SITL autorizada (simulación verificada)", "SESSION"
+            True, t("Sesión de control SITL autorizada (simulación verificada)"), "SESSION"
         )
 
-    def revoke(self, reason: str = "Revocada por el operador") -> None:
+    def revoke(self, reason: str = t("Revocada por el operador")) -> None:
         with self._lock:
             was = self.state
             self.state = MONITOR
@@ -410,10 +420,10 @@ class CommandGuard:
             return
         route_error = self._route_error()
         if session and (route_error or session.route_token != self._route_token):
-            self.revoke(route_error or "Conexión distinta de la autorizada")
+            self.revoke(route_error or t("Conexión distinta de la autorizada"))
             return
         if session and now > session.expires_at:
-            self.revoke("Sesión expirada")
+            self.revoke(t("Sesión expirada"))
             return
         if (
             session
@@ -423,7 +433,7 @@ class CommandGuard:
                 or (snap.component_id or 0) != session.component_id
             )
         ):
-            self.revoke(f"Cambio de vehículo (SYSID {snap.system_id})")
+            self.revoke(t("Cambio de vehículo (SYSID {system_id})", system_id=snap.system_id))
             return
         if session and session.simulation:
             # A SITL session lives only while the link still proves simulation (e.g. a non-loopback source or a
@@ -435,8 +445,8 @@ class CommandGuard:
                 or verdict.system != (session.system_id, session.component_id)
             ):
                 self.revoke(
-                    "Procedencia de simulación perdida: "
-                    + ("; ".join(verdict.reasons) if verdict else "sin datos")
+                    t("Procedencia de simulación perdida: ")
+                    + ("; ".join(verdict.reasons) if verdict else t("sin datos"))
                 )
                 return
         if self.state == AUTHORIZED and (
@@ -444,18 +454,27 @@ class CommandGuard:
             or snap.heartbeat_age_s is None
             or snap.heartbeat_age_s > HEARTBEAT_MAX_AGE_S
         ):
-            self.suspend("Pérdida o retraso de heartbeat")
+            self.suspend(t("Pérdida o retraso de heartbeat"))
 
     def status_text(self) -> str:
         if self.state == AUTHORIZED and self.session:
             remaining = max(0, int(self.session.expires_at - self._clock()))
-            sim = "SIMULACIÓN SITL · " if self.session.simulation else ""
+            sim = t("SIMULACIÓN SITL · ") if self.session.simulation else ""
             if self.session.recovery_only:
-                sim += "RECUPERACIÓN SOLO LAND/RTL · "
-            return f"{sim}CONTROL AUTORIZADO · SYSID {self.session.system_id} · {remaining // 60:02d}:{remaining % 60:02d}"
+                sim += t("RECUPERACIÓN SOLO LAND/RTL · ")
+            return t(
+                "{sim}CONTROL AUTORIZADO · SYSID {system_id} · {value:02d}:{value2:02d}",
+                sim=sim,
+                system_id=self.session.system_id,
+                value=remaining // 60,
+                value2=remaining % 60,
+            )
         if self.state == SUSPENDED:
-            return f"CONTROL SUSPENDIDO · {self.suspend_reason} · solo LAND/RTL"
-        return "SOLO MONITORIZACIÓN · comandos bloqueados"
+            return t(
+                "CONTROL SUSPENDIDO · {suspend_reason} · solo LAND/RTL",
+                suspend_reason=self.suspend_reason,
+            )
+        return t("SOLO MONITORIZACIÓN · comandos bloqueados")
 
     # --------------------------------------------------------------- requests
     def _deny(self, kind: str, reason: str) -> Decision:
@@ -481,27 +500,33 @@ class CommandGuard:
         snap = self.snapshot()
         now = self._clock()
         if self.state == MONITOR:
-            return self._deny(label, "Solo monitorización: no hay sesión de control autorizada")
+            return self._deny(label, t("Solo monitorización: no hay sesión de control autorizada"))
         if self.state == SUSPENDED and kind not in EMERGENCY_KINDS:
-            return self._deny(label, f"Sesión suspendida ({self.suspend_reason}); solo LAND/RTL")
+            return self._deny(
+                label,
+                t(
+                    "Sesión suspendida ({suspend_reason}); solo LAND/RTL",
+                    suspend_reason=self.suspend_reason,
+                ),
+            )
         session = self.session
         if session is None or snap.system_id != session.system_id:
-            return self._deny(label, "Vehículo no coincide con la sesión autorizada")
+            return self._deny(label, t("Vehículo no coincide con la sesión autorizada"))
         if session.recovery_only and kind not in EMERGENCY_KINDS:
-            return self._deny(label, "Sesión de recuperación: solo LAND/RTL")
+            return self._deny(label, t("Sesión de recuperación: solo LAND/RTL"))
         if self.state == AUTHORIZED and (
             snap.heartbeat_age_s is None or snap.heartbeat_age_s > HEARTBEAT_MAX_AGE_S
         ):
-            return self._deny(label, "Telemetría no vigente")
+            return self._deny(label, t("Telemetría no vigente"))
         if kind in EMERGENCY_KINDS:
             # A failed LAND/RTL must be retryable at once: only a request for the
             # mode the vehicle already reports is redundant.
             if snap.mode == kind:
-                return self._deny(label, f"El vehículo ya está en {kind}")
+                return self._deny(label, t("El vehículo ya está en {kind}", kind=kind))
         elif kind not in MOVEMENT_KINDS:
             last = self._last_request.get(label)
             if last is not None and now - last < DUPLICATE_WINDOW_S:
-                return self._deny(label, "Comando duplicado")
+                return self._deny(label, t("Comando duplicado"))
 
         condition = self.flight_check(kind, mode)
         if condition:
@@ -523,7 +548,7 @@ class CommandGuard:
     def _build_predicate(self, kind, mode, altitude, snap: Snapshot, speed=None):
         if kind == SPEED:
             if speed is None or not 0.1 <= speed <= 5 or snap.mode != "GUIDED" or not snap.armed:
-                return None, "Velocidad requiere GUIDED armado y consigna 0.1–5 m/s"
+                return None, t("Velocidad requiere GUIDED armado y consigna 0.1–5 m/s")
             return (
                 lambda m: (
                     _is_command(m, mavlink2.MAV_CMD_DO_CHANGE_SPEED)
@@ -536,11 +561,11 @@ class CommandGuard:
         gps_ok = snap.gps_fix is not None and snap.gps_fix >= MIN_GPS_FIX
         if kind == ARM:
             if snap.armed:
-                return None, "El vehículo ya está armado"
+                return None, t("El vehículo ya está armado")
             if snap.mode not in ("GUIDED", "LOITER", "ALT_HOLD", "STABILIZE"):
-                return None, f"Modo {snap.mode} no admitido para armar"
+                return None, t("Modo {mode} no admitido para armar", mode=snap.mode)
             if snap.mode in ("GUIDED", "LOITER") and not gps_ok:
-                return None, "GPS sin fix 3D"
+                return None, t("GPS sin fix 3D")
             return (
                 lambda m: (
                     _is_command(m, mavlink2.MAV_CMD_COMPONENT_ARM_DISARM)
@@ -559,7 +584,7 @@ class CommandGuard:
         if kind in (MODE, LAND, RTL):
             name = mode if kind == MODE else kind
             if name not in REQUESTABLE_MODES:
-                return None, f"Modo {name} no permitido"
+                return None, t("Modo {name} no permitido", name=name)
             mode_id = _mode_id(name)
             return (lambda m: _matches_mode(m, mode_id)), ""
         if kind == TAKEOFF:
@@ -568,30 +593,34 @@ class CommandGuard:
                 and self.validated_altitude_limit_m is not None
                 and altitude > self.validated_altitude_limit_m
             ):
-                return None, "TAKEOFF supera techo relativo validado"
+                return None, t("TAKEOFF supera techo relativo validado")
             if altitude is None or not MIN_TAKEOFF_ALT_M <= altitude <= MAX_TAKEOFF_ALT_M:
                 return (
                     None,
-                    f"Altura fuera de rango ({MIN_TAKEOFF_ALT_M:g}-{MAX_TAKEOFF_ALT_M:g} m)",
+                    t(
+                        "Altura fuera de rango ({MIN_TAKEOFF_ALT_M:g}-{MAX_TAKEOFF_ALT_M:g} m)",
+                        MIN_TAKEOFF_ALT_M=MIN_TAKEOFF_ALT_M,
+                        MAX_TAKEOFF_ALT_M=MAX_TAKEOFF_ALT_M,
+                    ),
                 )
             if not snap.armed:
-                return None, "El vehículo no está armado"
+                return None, t("El vehículo no está armado")
             if snap.mode != "GUIDED":
-                return None, "TAKEOFF requiere modo GUIDED"
+                return None, t("TAKEOFF requiere modo GUIDED")
             if not gps_ok:
-                return None, "GPS sin fix 3D"
+                return None, t("GPS sin fix 3D")
             return (lambda m: _is_command(m, mavlink2.MAV_CMD_NAV_TAKEOFF)), ""
         if kind in MOVEMENT_KINDS:
             if not snap.armed or snap.mode != "GUIDED":
-                return None, "Movimiento solo en GUIDED y armado"
+                return None, t("Movimiento solo en GUIDED y armado")
             if kind == POSITION and not gps_ok:
-                return None, "GPS sin fix 3D"
+                return None, t("GPS sin fix 3D")
             if kind == VELOCITY:
                 return (lambda m: m.get_type() == "SET_POSITION_TARGET_LOCAL_NED"), ""
             if kind == POSITION:
                 return (lambda m: m.get_type() == "SET_POSITION_TARGET_GLOBAL_INT"), ""
             return (lambda m: _is_command(m, mavlink2.MAV_CMD_CONDITION_YAW)), ""
-        return None, f"Tipo de comando desconocido: {kind}"
+        return None, t("Tipo de comando desconocido: {kind}", kind=kind)
 
     # ---------------------------------------------------------- transport
     def filter_bytes(self, buf: bytes) -> bytes:
@@ -680,7 +709,7 @@ class CommandGuard:
 
         if udp_listener:
             self._transport_check = lambda: (
-                "Varios emisores UDP: control bloqueado; reconecta un destino único"
+                t("Varios emisores UDP: control bloqueado; reconecta un destino único")
                 if len(peers()) > 1
                 else ""
             )
@@ -702,7 +731,9 @@ class CommandGuard:
 
         master.write = guarded_write
         master._safeflight_guarded = True
-        self._record("FILTRO INSTALADO", "Comandos de control bloqueados salvo permiso explícito")
+        self._record(
+            "FILTRO INSTALADO", t("Comandos de control bloqueados salvo permiso explícito")
+        )
 
     def on_command_ack(self, command: int, result: int) -> None:
         if command in READ_ONLY_COMMANDS:

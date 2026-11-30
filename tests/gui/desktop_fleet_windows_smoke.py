@@ -64,6 +64,7 @@ def run(executable, output, source=None):
         **os.environ,
         "ENV_MODE": "dev",
         "SAFEFLIGHT_CONFIG_DIR": str(config),
+        "SAFEFLIGHT_LANG": "es",  # the checks look for the Spanish texts
         "SAFEFLIGHT_LOG_DIR": str(output / "logs"),
     }
     for name in ("SIM_CONN_STR", "REAL_CONN_STR"):

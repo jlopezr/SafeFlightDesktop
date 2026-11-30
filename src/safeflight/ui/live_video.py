@@ -38,6 +38,7 @@ from collections.abc import Callable, Sequence
 import flet as ft
 import flet_video as fv
 
+from safeflight.i18n import t
 from safeflight.video.video_status import VideoSnapshot, VideoStatusTracker
 
 POLL_S = 0.5
@@ -46,7 +47,7 @@ POLL_S = 0.5
 CALL_TIMEOUT_S = 1.5
 # Time for the client to dispose a removed player before the window closes.
 RELEASE_WAIT_S = 0.7
-WEB_NOTICE = "Vídeo no disponible en la versión web: el navegador no reproduce RTSP."
+WEB_NOTICE = t("Vídeo no disponible en la versión web: el navegador no reproduce RTSP.")
 
 
 def player_properties(rtsp_transport: str) -> dict:

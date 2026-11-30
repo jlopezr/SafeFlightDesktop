@@ -25,6 +25,7 @@ def main():
     env = {
         **os.environ,
         "SAFEFLIGHT_CONFIG_DIR": str(config),
+        "SAFEFLIGHT_LANG": "es",  # the checks look for the Spanish texts
         "SAFEFLIGHT_LOG_DIR": str(work / "logs"),
     }
     report = dict(native_windows=True, flight_requested=False, completed=False)

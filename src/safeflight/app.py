@@ -1,6 +1,7 @@
 # SafeFlight v0.2.0 RC - video RTP/RTSP
 # The package init comes first (DroneKit shim), also when this file is run directly.
 import safeflight  # noqa: F401
+from safeflight.i18n import t
 
 # isort: split
 import argparse
@@ -251,7 +252,7 @@ class SafeFlightApp:
         self.pending_wp_coords = None
 
         self.wp_alt_field = ft.TextField(
-            label="Altura relativa (m)",
+            label=t("Altura relativa (m)"),
             autofocus=True,
             keyboard_type=ft.KeyboardType.NUMBER,
             bgcolor="#1b1b1b",
@@ -274,13 +275,13 @@ class SafeFlightApp:
                     spacing=12,
                     controls=[
                         ft.Text("Waypoint", size=20, weight=ft.FontWeight.BOLD, color="white"),
-                        ft.Text("Introduce la altura relativa del waypoint.", color="white"),
+                        ft.Text(t("Introduce la altura relativa del waypoint."), color="white"),
                         self.wp_alt_field,
                         ft.Row(
                             alignment=ft.MainAxisAlignment.END,
                             controls=[
-                                ft.TextButton("Cancelar", on_click=self._cancel_wp_alt_dialog),
-                                ft.Button("Aceptar", on_click=self._confirm_wp_alt_dialog),
+                                ft.TextButton(t("Cancelar"), on_click=self._cancel_wp_alt_dialog),
+                                ft.Button(t("Aceptar"), on_click=self._confirm_wp_alt_dialog),
                             ],
                         ),
                     ],
@@ -346,22 +347,24 @@ class SafeFlightApp:
             return
         if getattr(e, "has_gesture", False) and self.map_follower.user_moved_map():
             self.follow_drone_switch.value = False
-            self._update_map_source_text("Seguimiento desactivado al mover el mapa")
+            self._update_map_source_text(t("Seguimiento desactivado al mover el mapa"))
             self._safe_page_update()
 
     def _update_map_source_text(self, extra=None):
         if self.map_follower.last_position is not None:
-            source = "posición del dron (GPS 3D)"
+            source = t("posición del dron (GPS 3D)")
         elif self.map_view_store.saved is not None:
-            source = "vista inicial guardada"
+            source = t("vista inicial guardada")
         else:
-            source = "vista mundial (sin GPS válido del dron)"
-        self.map_source_text.value = f"Mapa: {source}" + (f" · {extra}" if extra else "")
+            source = t("vista mundial (sin GPS válido del dron)")
+        self.map_source_text.value = t("Mapa: {source}", source=source) + (
+            f" · {extra}" if extra else ""
+        )
 
     async def _on_follow_drone_change(self, e):
         view = self.map_follower.set_follow(bool(self.follow_drone_switch.value))
         if self.follow_drone_switch.value and view is None:
-            self._update_map_source_text("se centrará con el primer GPS 3D válido")
+            self._update_map_source_text(t("se centrará con el primer GPS 3D válido"))
         else:
             self._update_map_source_text()
         if view is not None:
@@ -375,20 +378,22 @@ class SafeFlightApp:
                 camera.center.latitude, camera.center.longitude, camera.zoom
             )
         except Exception as exc:
-            self._show_message(f"No se pudo guardar la vista del mapa: {exc}", error=True)
+            self._show_message(
+                t("No se pudo guardar la vista del mapa: {exc}", exc=exc), error=True
+            )
             return
         print(
             f"[MAPA] Vista inicial guardada: {view.lat:.6f}, {view.lon:.6f} · zoom {view.zoom:.1f}",
             flush=True,
         )
         self._update_map_source_text()
-        self._show_message("Vista guardada como ubicación inicial del mapa.")
+        self._show_message(t("Vista guardada como ubicación inicial del mapa."))
 
     def _clear_map_view(self, e=None):
         self.map_view_store.clear()
         self._update_map_source_text()
         self._show_message(
-            "Vista inicial eliminada: el mapa abrirá en la vista mundial sin GPS del dron."
+            t("Vista inicial eliminada: el mapa abrirá en la vista mundial sin GPS del dron.")
         )
 
     def _on_page_disconnect(self, e):
@@ -452,7 +457,7 @@ class SafeFlightApp:
     # ========================================================
     def _build_sidebar(self):
         self.profile_dropdown = ft.Dropdown(
-            label="Perfil de conexión",
+            label=t("Perfil de conexión"),
             value=self.active_profile.id,
             dense=True,
             options=self._profile_options(),
@@ -468,11 +473,11 @@ class SafeFlightApp:
             color="white",
         )
         self.btn_edit_profiles = ft.TextButton(
-            "Editar perfiles…",
+            t("Editar perfiles…"),
             on_click=self._open_profiles_panel,
             disabled=bool(self.page.web),
         )
-        self.link_status_text = ft.Text("MAVLink: sin conexión", size=12, color="#aaaaaa")
+        self.link_status_text = ft.Text(t("MAVLink: sin conexión"), size=12, color="#aaaaaa")
 
         self.speed_value_text = ft.Text("1.0 m/s", color="#3b8ed0", size=13)
         self.alt_value_text = ft.Text("2 m", color="#3b8ed0", size=13)
@@ -548,15 +553,15 @@ class SafeFlightApp:
             style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=10)),
         )
         self.control_status_text = ft.Text(
-            "SOLO MONITORIZACIÓN · comandos bloqueados",
+            t("SOLO MONITORIZACIÓN · comandos bloqueados"),
             size=12,
             color="#f0b429",
             weight=ft.FontWeight.BOLD,
         )
         self.btn_authorize = ft.TextButton(
-            "Autorizar control…", on_click=self._open_authorize_dialog, disabled=True
+            t("Autorizar control…"), on_click=self._open_authorize_dialog, disabled=True
         )
-        self.btn_revoke = ft.TextButton("Revocar", on_click=self._revoke_session, disabled=True)
+        self.btn_revoke = ft.TextButton(t("Revocar"), on_click=self._revoke_session, disabled=True)
 
         self.traj_switch = ft.Switch(
             label="Create trajectory",
@@ -597,17 +602,17 @@ class SafeFlightApp:
 
         self.mission_plan = None
         self.btn_import_plan = ft.Button(
-            "Importar .plan",
+            t("Importar .plan"),
             icon=ft.Icons.MAP_OUTLINED,
             on_click=self._import_mission_plan,
         )
         self.btn_clear_plan = ft.TextButton(
-            "Quitar misión",
+            t("Quitar misión"),
             on_click=self._clear_mission_plan,
             disabled=True,
         )
         self.mission_status_text = ft.Text(
-            "Sin misión cargada", color="#aaaaaa", size=12, weight=ft.FontWeight.BOLD
+            t("Sin misión cargada"), color="#aaaaaa", size=12, weight=ft.FontWeight.BOLD
         )
         self.mission_summary_text = ft.Text("", color="#dddddd", size=11, visible=False)
         self.mission_issues_text = ft.Text(
@@ -615,7 +620,7 @@ class SafeFlightApp:
         )
         self.mission_result = None
         self.btn_import_result = ft.TextButton(
-            "Importar resultado SITL",
+            t("Importar resultado SITL"),
             icon=ft.Icons.FACT_CHECK_OUTLINED,
             on_click=self._import_sitl_result,
             disabled=True,
@@ -626,16 +631,16 @@ class SafeFlightApp:
         )
 
         self.follow_drone_switch = ft.Switch(
-            label="Seguir dron",
+            label=t("Seguir dron"),
             value=True,
             on_change=self._on_follow_drone_change,
         )
         self.btn_save_map_view = ft.TextButton(
-            "Guardar esta vista como ubicación inicial",
+            t("Guardar esta vista como ubicación inicial"),
             on_click=self._save_map_view,
         )
         self.btn_clear_map_view = ft.TextButton(
-            "Olvidar vista guardada",
+            t("Olvidar vista guardada"),
             on_click=self._clear_map_view,
         )
         self.map_source_text = ft.Text("", color="#aaaaaa", size=11)
@@ -643,23 +648,25 @@ class SafeFlightApp:
 
         self.ar_info_text = ft.Text(self._ar_info(), color="#aaaaaa", size=10)
         self.vr_switch = ft.Switch(
-            label="Realidad aumentada (AR)",
+            label=t("Realidad aumentada (AR)"),
             value=False,
             on_change=self._on_vr_switch_change,
         )
 
         self.video_port_info_text = ft.Text(
-            f"Fuente en uso: {self.active_profile.video_summary()}",
+            t("Fuente en uso: {video_summary}", video_summary=self.active_profile.video_summary()),
             color="#aaaaaa",
             size=11,
         )
         self.video_state_text = ft.Text(
-            "● Conectando", color="#facc15", size=13, weight=ft.FontWeight.BOLD
+            t("● Conectando"), color="#facc15", size=13, weight=ft.FontWeight.BOLD
         )
         self.video_summary_text = ft.Text("—", color="#dddddd", size=12)
         self.video_reason_text = ft.Text("", color="#fb923c", size=11, visible=False)
         self.video_diag_text = ft.Text("", color="#9ca3af", size=10, selectable=True, visible=False)
-        self.btn_video_diag = ft.TextButton("Diagnóstico", on_click=self._toggle_video_diagnostics)
+        self.btn_video_diag = ft.TextButton(
+            t("Diagnóstico"), on_click=self._toggle_video_diagnostics
+        )
         self.video_panel = ft.Column(
             spacing=3,
             controls=[
@@ -667,14 +674,14 @@ class SafeFlightApp:
                 self.video_summary_text,
                 self.video_reason_text,
                 self.video_port_info_text,
-                ft.Text("Se cambia en el perfil (Editar perfiles…).", color="#777777", size=10),
+                ft.Text(t("Se cambia en el perfil (Editar perfiles…)."), color="#777777", size=10),
                 self.btn_video_diag,
                 self.video_diag_text,
             ],
         )
         log_path = active_log_path()
         self.log_path_text = ft.Text(
-            f"Log: {log_path}" if log_path else "Log: solo consola",
+            f"Log: {log_path}" if log_path else t("Log: solo consola"),
             color="#777777",
             size=10,
             selectable=True,
@@ -734,13 +741,13 @@ class SafeFlightApp:
                     self.btn_clear_traj,
                     ft.Divider(color="#333333"),
                     ft.Text(
-                        "MISIÓN (.plan)",
+                        t("MISIÓN (.plan)"),
                         size=12,
                         weight=ft.FontWeight.BOLD,
                         color="gray",
                     ),
                     ft.Text(
-                        "Solo visualización y validación: no se envía nada al vehículo.",
+                        t("Solo visualización y validación: no se envía nada al vehículo."),
                         color="#777777",
                         size=10,
                     ),
@@ -753,7 +760,7 @@ class SafeFlightApp:
                     self.mission_result_text,
                     ft.Divider(color="#333333"),
                     ft.Text(
-                        "MAPA",
+                        t("MAPA"),
                         size=12,
                         weight=ft.FontWeight.BOLD,
                         color="gray",
@@ -773,7 +780,7 @@ class SafeFlightApp:
                     self.ar_info_text,
                     ft.Divider(color="#333333"),
                     ft.Text(
-                        "VÍDEO",
+                        t("VÍDEO"),
                         size=12,
                         weight=ft.FontWeight.BOLD,
                         color="gray",
@@ -803,7 +810,7 @@ class SafeFlightApp:
         # Indicador independiente del fotograma: mantiene su tamaño en
         # la vista previa pequeña y en la vista principal.
         self.video_status_text = ft.Text(
-            "● CONECTANDO",
+            t("● CONECTANDO"),
             color="#facc15",
             size=11,
             weight=ft.FontWeight.BOLD,
@@ -919,7 +926,7 @@ class SafeFlightApp:
         )
 
         self.btn_swap = ft.IconButton(
-            tooltip="Intercambiar mapa y vídeo",
+            tooltip=t("Intercambiar mapa y vídeo"),
             icon=ft.Icons.REPEAT_ROUNDED,
             width=50,
             height=50,
@@ -932,7 +939,7 @@ class SafeFlightApp:
         )
 
         self.btn_toggle_sidebar = ft.IconButton(
-            tooltip="Mostrar u ocultar controles",
+            tooltip=t("Mostrar u ocultar controles"),
             icon=ft.Icons.MENU_ROUNDED,
             width=50,
             height=50,
@@ -945,7 +952,7 @@ class SafeFlightApp:
         )
 
         self.btn_toggle_telemetry = ft.IconButton(
-            tooltip="Mostrar u ocultar telemetría",
+            tooltip=t("Mostrar u ocultar telemetría"),
             icon=ft.Icons.BAR_CHART_ROUNDED,
             width=50,
             height=50,
@@ -1240,11 +1247,13 @@ class SafeFlightApp:
 
     def _ar_info(self):
         cam = self.ar_camera
-        text = f"Mostrar Home y puntos de misión sobre el vídeo. {cam.describe()}."
+        text = t(
+            "Mostrar Home y puntos de misión sobre el vídeo. {describe}.", describe=cam.describe()
+        )
         if not cam.calibrated:
-            text += " Posiciones APROXIMADAS (distancias con «~»)."
+            text += t(" Posiciones APROXIMADAS (distancias con «~»).")
         elif not cam.stabilized:
-            text += " Aproximadas también si falta la actitud del dron o hay alabeo > 5°."
+            text += t(" Aproximadas también si falta la actitud del dron o hay alabeo > 5°.")
         return text
 
     def _ar_pose(self, vehicle):
@@ -1269,11 +1278,11 @@ class SafeFlightApp:
         """Top-right AR status label on the AR canvas."""
         reason = arp.accuracy(self.ar_camera, attitude)
         if not has_pose:
-            label, color = "AR: SIN POSICION GPS VALIDA", "#ff0000"
-        elif reason == "cámara sin calibrar":
-            label, color = "AR APROXIMADA: CAMARA SIN CALIBRAR", "#ffc800"
+            label, color = t("AR: SIN POSICION GPS VALIDA"), "#ff0000"
+        elif reason == t("cámara sin calibrar"):
+            label, color = t("AR APROXIMADA: CAMARA SIN CALIBRAR"), "#ffc800"
         elif reason:
-            label, color = "AR APROXIMADA: ORIENTACION DE CAMARA NO FIABLE", "#ffc800"
+            label, color = t("AR APROXIMADA: ORIENTACION DE CAMARA NO FIABLE"), "#ffc800"
         else:
             label, color = "AR", "#00ff00"
         width, _ = self.ar_canvas_size
@@ -1306,12 +1315,14 @@ class SafeFlightApp:
             profile.timeouts.video_reconnect_interval_s,
             profile.timeouts.video_stale_s,
         )
-        self.video_port_info_text.value = f"Fuente en uso: {profile.video_summary()}"
+        self.video_port_info_text.value = t(
+            "Fuente en uso: {video_summary}", video_summary=profile.video_summary()
+        )
         print(f"[VIDEO CONFIG] Fuente aplicada: {profile.video_summary()}")
         if self.live_video.transport_pending_restart:
             # libmpv takes the transport when the player is created (ui/LiveVideo.py).
             self._show_message(
-                "El transporte RTSP (TCP/UDP) nuevo se aplicará al reiniciar SafeFlight."
+                t("El transporte RTSP (TCP/UDP) nuevo se aplicará al reiniciar SafeFlight.")
             )
 
     def _mavlink_session_active(self) -> bool:
@@ -1331,8 +1342,9 @@ class SafeFlightApp:
             and self.connected_profile_id != profile.id
         ):
             self._show_message(
-                "Vídeo actualizado. La sesión MAVLink actual se mantiene; "
-                "el nuevo endpoint se usará al reiniciar SafeFlight.",
+                t(
+                    "Vídeo actualizado. La sesión MAVLink actual se mantiene; el nuevo endpoint se usará al reiniciar SafeFlight."
+                ),
             )
         self._safe_page_update()
 
@@ -1344,7 +1356,7 @@ class SafeFlightApp:
             profile = self.profile_store.select(profile_id)
             self.profile_store.save()
         except (KeyError, OSError) as exc:
-            self._show_message(f"No se pudo seleccionar el perfil: {exc}", error=True)
+            self._show_message(t("No se pudo seleccionar el perfil: {exc}", exc=exc), error=True)
             return
         self._activate_profile(profile)
 
@@ -1356,7 +1368,7 @@ class SafeFlightApp:
 
     def _on_profile_saved(self, profile: ConnectionProfile):
         self._activate_profile(self.profile_store.active)
-        self._show_message(f"Perfil '{profile.name}' guardado y seleccionado.")
+        self._show_message(t("Perfil '{name}' guardado y seleccionado.", name=profile.name))
 
     def _update_link_status(self, vehicle):
         """Muestra el tiempo desde el último HEARTBEAT recibido."""
@@ -1366,11 +1378,11 @@ class SafeFlightApp:
             age = None
         stale_after = self.active_profile.timeouts.telemetry_stale_s
         if age is None:
-            text, color = "MAVLink: sin heartbeat", "#aaaaaa"
+            text, color = t("MAVLink: sin heartbeat"), "#aaaaaa"
         elif age <= stale_after:
-            text, color = f"MAVLink: OK · último heartbeat {age:.1f} s", "#4ade80"
+            text, color = t("MAVLink: OK · último heartbeat {age:.1f} s", age=age), "#4ade80"
         else:
-            text, color = f"MAVLink: TELEMETRÍA OBSOLETA · {age:.1f} s", "#fb7185"
+            text, color = t("MAVLink: TELEMETRÍA OBSOLETA · {age:.1f} s", age=age), "#fb7185"
         if self.link_status_text.value != text:
             self.link_status_text.value = text
             self.link_status_text.color = color
@@ -1397,15 +1409,20 @@ class SafeFlightApp:
         self.video_state_text.value = f"● {snap.label}"
         self.video_state_text.color = snap.color
         self.video_summary_text.value = snap.summary()
-        self.video_reason_text.value = f"Motivo: {snap.reason}" if snap.reason else ""
+        self.video_reason_text.value = (
+            t("Motivo: {reason}", reason=snap.reason) if snap.reason else ""
+        )
         self.video_reason_text.visible = bool(snap.reason)
         self.video_diag_text.value = "\n".join(
             [
-                f"Fuente: {redact_url(snap.source) if snap.source else '—'}",
+                t("Fuente: {value}", value=redact_url(snap.source) if snap.source else "—"),
                 f"Protocolo: {snap.protocol} · reproductor nativo (libmpv)",
-                f"Intentos de conexión: {snap.attempts}",
-                f"Sin imagen nueva durante más de {self.active_profile.timeouts.video_stale_s:.1f} s → 'Sin señal'",
-                f"Último error: {snap.last_error or '—'}",
+                t("Intentos de conexión: {attempts}", attempts=snap.attempts),
+                t(
+                    "Sin imagen nueva durante más de {video_stale_s:.1f} s → 'Sin señal'",
+                    video_stale_s=self.active_profile.timeouts.video_stale_s,
+                ),
+                t("Último error: {value}", value=snap.last_error or "—"),
             ]
         )
         self._safe_control_update(self.video_status_overlay, "video_status_overlay.update")
@@ -1414,7 +1431,7 @@ class SafeFlightApp:
     def _toggle_video_diagnostics(self, e=None):
         self.video_diag_text.visible = not self.video_diag_text.visible
         self.btn_video_diag.content = (
-            "Ocultar diagnóstico" if self.video_diag_text.visible else "Diagnóstico"
+            t("Ocultar diagnóstico") if self.video_diag_text.visible else t("Diagnóstico")
         )
         self._refresh_video_status(force=True)
 
@@ -1880,7 +1897,7 @@ class SafeFlightApp:
 
             raw = (self.wp_alt_field.value or "").strip()
             if not raw:
-                self._show_message("Introduce una altura.", error=True)
+                self._show_message(t("Introduce una altura."), error=True)
                 return
 
             alt = float(raw)
@@ -1896,7 +1913,7 @@ class SafeFlightApp:
 
         except Exception as ex:
             print(f"[WP CONFIRM ERROR] {ex}")
-            self._show_message(f"Altura inválida: {ex}", error=True)
+            self._show_message(t("Altura inválida: {ex}", ex=ex), error=True)
 
     def _add_trajectory_point(self, lat: float, lon: float, alt: float):
         self.current_trajectory.add_point(lat, lon, alt)
@@ -1913,7 +1930,7 @@ class SafeFlightApp:
             return
         if self.connection_thread and self.connection_thread.is_alive():
             return
-        self.btn_connect.text = "CONECTANDO..."
+        self.btn_connect.text = t("CONECTANDO...")
         self.btn_connect.disabled = True
         self._safe_page_update()
 
@@ -1960,12 +1977,12 @@ class SafeFlightApp:
             else:
                 self._safe_run_task(
                     self._apply_connection_error,
-                    "No s'ha pogut establir la sessio Mavlink. Revisa la IP/Port.",
+                    t("No s'ha pogut establir la sessio Mavlink. Revisa la IP/Port."),
                 )
         except Exception as e:
             self._safe_run_task(
                 self._apply_connection_error,
-                f"Error critic al connectar: {e}",
+                t("Error critic al connectar: {e}", e=e),
             )
         finally:
             try:
@@ -1999,7 +2016,7 @@ class SafeFlightApp:
     def _takeoff_action(self, e=None):
         if self.drone_manager.guard.state != cg.AUTHORIZED:
             self._show_message(
-                "TAKEOFF bloqueado: autoriza primero una sesión de control.", error=True
+                t("TAKEOFF bloqueado: autoriza primero una sesión de control."), error=True
             )
             return
         if self.takeoff_thread and self.takeoff_thread.is_alive():
@@ -2019,7 +2036,7 @@ class SafeFlightApp:
         self.btn_save_traj.disabled = True
         self.btn_load_traj.disabled = True
         self.controlmode_radio.disabled = True
-        self.btn_takeoff.text = "EN PROCESO..."
+        self.btn_takeoff.text = t("EN PROCESO...")
         self.btn_takeoff.bgcolor = "gray"
         self._safe_page_update()
 
@@ -2050,7 +2067,7 @@ class SafeFlightApp:
                     )
                     if success and hover_only:
                         self._show_message(
-                            "Despegue completado: estacionario en GUIDED (sin trayectoria)."
+                            t("Despegue completado: estacionario en GUIDED (sin trayectoria).")
                         )
                         self.btn_takeoff.text = "FLYING"
                     elif success:
@@ -2060,11 +2077,13 @@ class SafeFlightApp:
                             )
                             if task is False:
                                 self._show_message(
-                                    "No se pudo activar el modo de control seleccionado.",
+                                    t("No se pudo activar el modo de control seleccionado."),
                                     error=True,
                                 )
                         except Exception as ex:
-                            self._show_message(f"Error iniciando control: {ex}", error=True)
+                            self._show_message(
+                                t("Error iniciando control: {ex}", ex=ex), error=True
+                            )
                         self.btn_land.text = "LAND"
                         self.btn_takeoff.text = "FLYING"
                     else:
@@ -2081,7 +2100,10 @@ class SafeFlightApp:
                         self.btn_takeoff.text = "TAKEOFF"
                         self.btn_takeoff.bgcolor = "#3b8ed0"
                         self._show_message(
-                            f"Despegue detenido: {self.drone_manager.last_error or 'sin confirmación'}",
+                            t(
+                                "Despegue detenido: {value}",
+                                value=self.drone_manager.last_error or "sin confirmación",
+                            ),
                             error=True,
                         )
                     self._safe_page_update()
@@ -2119,9 +2141,13 @@ class SafeFlightApp:
         def worker():
             ok = action()
             if ok:
-                msg = f"{label} confirmado por el autopiloto."
+                msg = t("{label} confirmado por el autopiloto.", label=label)
             else:
-                msg = f"{label} no ejecutado: {self.drone_manager.last_error}"
+                msg = t(
+                    "{label} no ejecutado: {last_error}",
+                    label=label,
+                    last_error=self.drone_manager.last_error,
+                )
             self._safe_run_task(self._async_message, msg, not ok)
 
         threading.Thread(target=worker, name=f"cmd-{label.lower()}", daemon=True).start()
@@ -2163,11 +2189,11 @@ class SafeFlightApp:
         self.auth_checks = [
             ft.Checkbox(label=text, value=False)
             for text in (
-                "Piloto con mando RC presente y control manual verificado",
-                "Zona despejada; hélices, estructura y batería inspeccionadas",
-                "Comprobaciones pre-arm del autopiloto sin errores",
-                "Failsafes del autopiloto configurados (RC, batería, GCS)",
-                "Autorizo esta sesión de pruebas (caduca a los 20 min)",
+                t("Piloto con mando RC presente y control manual verificado"),
+                t("Zona despejada; hélices, estructura y batería inspeccionadas"),
+                t("Comprobaciones pre-arm del autopiloto sin errores"),
+                t("Failsafes del autopiloto configurados (RC, batería, GCS)"),
+                t("Autorizo esta sesión de pruebas (caduca a los 20 min)"),
             )
         ]
         # SITL variant: offered ONLY when the link proves an ArduPilot simulator (safeflight.safety.simulation_provenance).
@@ -2178,16 +2204,20 @@ class SafeFlightApp:
         self.auth_checks_sitl = [
             ft.Checkbox(label=text, value=False, visible=False)
             for text in (
-                "SIMULACIÓN: el enlace prueba un ArduPilot SITL (AUTOPILOT_VERSION de SITL, SIM_SPEEDUP, origen local, un solo autopiloto)",
-                "Ningún vehículo físico (Cube Orange, Raspberry Pi, radio) está conectado a este equipo durante la prueba",
-                "Comprobaciones pre-arm del autopiloto simulado sin errores",
-                "Failsafe de estación de tierra del autopiloto simulado activo",
-                "Autorizo esta sesión de pruebas EN SIMULACIÓN (caduca a los 20 min)",
+                t(
+                    "SIMULACIÓN: el enlace prueba un ArduPilot SITL (AUTOPILOT_VERSION de SITL, SIM_SPEEDUP, origen local, un solo autopiloto)"
+                ),
+                t(
+                    "Ningún vehículo físico (Cube Orange, Raspberry Pi, radio) está conectado a este equipo durante la prueba"
+                ),
+                t("Comprobaciones pre-arm del autopiloto simulado sin errores"),
+                t("Failsafe de estación de tierra del autopiloto simulado activo"),
+                t("Autorizo esta sesión de pruebas EN SIMULACIÓN (caduca a los 20 min)"),
             )
         ]
         self.auth_provenance_text = ft.Text("", size=12, color="#93c5fd", selectable=True)
         self.auth_sysid_field = ft.TextField(
-            label="Escribe el SYSID del vehículo",
+            label=t("Escribe el SYSID del vehículo"),
             width=260,
             dense=True,
             bgcolor="#1b1b1b",
@@ -2211,14 +2241,15 @@ class SafeFlightApp:
                     scroll=ft.ScrollMode.AUTO,
                     controls=[
                         ft.Text(
-                            "Autorizar sesión de control",
+                            t("Autorizar sesión de control"),
                             size=20,
                             weight=ft.FontWeight.BOLD,
                             color="white",
                         ),
                         ft.Text(
-                            "Permite enviar comandos de vuelo (ARM, TAKEOFF, LAND, RTL, movimiento) a este "
-                            "vehículo. Las comprobaciones del autopiloto no se omiten.",
+                            t(
+                                "Permite enviar comandos de vuelo (ARM, TAKEOFF, LAND, RTL, movimiento) a este vehículo. Las comprobaciones del autopiloto no se omiten."
+                            ),
                             color="#aaaaaa",
                             size=12,
                         ),
@@ -2231,9 +2262,9 @@ class SafeFlightApp:
                         ft.Row(
                             alignment=ft.MainAxisAlignment.END,
                             controls=[
-                                ft.TextButton("Cancelar", on_click=self._close_authorize_dialog),
+                                ft.TextButton(t("Cancelar"), on_click=self._close_authorize_dialog),
                                 ft.Button(
-                                    "Autorizar",
+                                    t("Autorizar"),
                                     bgcolor="#c0392b",
                                     color="white",
                                     on_click=self._confirm_authorize,
@@ -2251,11 +2282,17 @@ class SafeFlightApp:
         vehicle = self.drone_manager.link.vehicle if self.drone_manager.link else None
         version = str(getattr(vehicle, "version", "")) if vehicle else ""
         age = f"{snap.heartbeat_age_s:.1f} s" if snap.heartbeat_age_s is not None else "—"
-        self.auth_identity_text.value = (
-            f"Vehículo: SYSID {snap.system_id} · COMPID {snap.component_id} · "
-            f"tipo MAV {snap.vehicle_type} · {version}\n"
-            f"Modo {snap.mode} · {'ARMADO' if snap.armed else 'desarmado'} · GPS fix {snap.gps_fix} "
-            f"({snap.satellites} sats) · último heartbeat {age}"
+        self.auth_identity_text.value = t(
+            "Vehículo: SYSID {system_id} · COMPID {component_id} · tipo MAV {vehicle_type} · {version}\nModo {mode} · {value} · GPS fix {gps_fix} ({satellites} sats) · último heartbeat {age}",
+            system_id=snap.system_id,
+            component_id=snap.component_id,
+            vehicle_type=snap.vehicle_type,
+            version=version,
+            mode=snap.mode,
+            value="ARMADO" if snap.armed else "desarmado",
+            gps_fix=snap.gps_fix,
+            satellites=snap.satellites,
+            age=age,
         )
         self.drone_manager.request_provenance()
         verdict, evidence = self.drone_manager.provenance()
@@ -2265,14 +2302,17 @@ class SafeFlightApp:
         for box in self.auth_checks_sitl:
             box.visible = self.auth_sitl
         if self.auth_sitl:
-            self.auth_provenance_text.value = (
-                f"SIMULACIÓN SITL VERIFICADA (SYSID {verdict.system[0]}): board/vendor/product/uid = 0, "
-                f"SIM_SPEEDUP = {evidence.sim_speedup}, origen {sorted(evidence.source_hosts)}. "
-                f"Pre-arm {'OK' if evidence.prearm_ok else 'NO superado'} · FS_GCS_ENABLE = {evidence.fs_gcs_enable}"
+            self.auth_provenance_text.value = t(
+                "SIMULACIÓN SITL VERIFICADA (SYSID {value}): board/vendor/product/uid = 0, SIM_SPEEDUP = {sim_speedup}, origen {sorted}. Pre-arm {value2} · FS_GCS_ENABLE = {fs_gcs_enable}",
+                value=verdict.system[0],
+                sim_speedup=evidence.sim_speedup,
+                sorted=sorted(evidence.source_hosts),
+                value2="OK" if evidence.prearm_ok else "NO superado",
+                fs_gcs_enable=evidence.fs_gcs_enable,
             )
         else:
             self.auth_provenance_text.value = (
-                "Vehículo tratado como HARDWARE ("
+                t("Vehículo tratado como HARDWARE (")
                 + verdict.status
                 + "): "
                 + "; ".join(verdict.reasons)
@@ -2306,13 +2346,13 @@ class SafeFlightApp:
             return
         self.auth_dialog.visible = False
         self._refresh_control_ui()
-        self._show_message("Sesión de control autorizada. Los comandos se registran en el log.")
+        self._show_message(t("Sesión de control autorizada. Los comandos se registran en el log."))
         self._safe_page_update()
 
     def _revoke_session(self, e=None):
-        self.drone_manager.guard.revoke("Revocada por el operador")
+        self.drone_manager.guard.revoke(t("Revocada por el operador"))
         self._refresh_control_ui()
-        self._show_message("Sesión de control revocada: solo monitorización.")
+        self._show_message(t("Sesión de control revocada: solo monitorización."))
         self._safe_page_update()
 
     # ========================================================
@@ -2320,7 +2360,7 @@ class SafeFlightApp:
     # ========================================================
     async def _save_trajectory_to_file(self, e=None):
         if not self.current_trajectory or not self.current_trajectory.points:
-            self._show_message("No hay puntos en la trayectoria actual.", error=True)
+            self._show_message(t("No hay puntos en la trayectoria actual."), error=True)
             return
 
         try:
@@ -2328,7 +2368,7 @@ class SafeFlightApp:
             payload = json.dumps(data, indent=2).encode("utf-8")
 
             file_path = await self.file_picker.save_file(
-                dialog_title="Guardar trayectoria",
+                dialog_title=t("Guardar trayectoria"),
                 file_name="trajectory.json",
                 file_type=ft.FilePickerFileType.CUSTOM,
                 allowed_extensions=["json"],
@@ -2336,20 +2376,20 @@ class SafeFlightApp:
             )
 
             if self.page.web:
-                self._show_message("Trayectoria descargada correctamente.")
+                self._show_message(t("Trayectoria descargada correctamente."))
                 return
 
             if not file_path:
-                self._show_message("Guardado cancelado.", error=True)
+                self._show_message(t("Guardado cancelado."), error=True)
                 return
 
             with open(file_path, "wb") as f:
                 f.write(payload)
 
-            self._show_message("Trayectoria guardada correctamente.")
+            self._show_message(t("Trayectoria guardada correctamente."))
 
         except Exception as ex:
-            self._show_message(f"Error al guardar archivo: {ex}", error=True)
+            self._show_message(t("Error al guardar archivo: {ex}", ex=ex), error=True)
 
     async def _load_trajectory_from_file(self, e=None):
         if self.closing:
@@ -2357,21 +2397,21 @@ class SafeFlightApp:
 
         try:
             files = await self.file_picker.pick_files(
-                dialog_title="Importar trayectoria",
+                dialog_title=t("Importar trayectoria"),
                 with_data=True,
                 allow_multiple=False,
                 allowed_extensions=["json"],
             )
 
             if not files:
-                self._show_message("No se seleccionó ningún archivo.", error=True)
+                self._show_message(t("No se seleccionó ningún archivo."), error=True)
                 return
 
             selected = files[0]
 
             if self.page.web:
                 if not selected.bytes:
-                    self._show_message("No se pudo leer el contenido del archivo.", error=True)
+                    self._show_message(t("No se pudo leer el contenido del archivo."), error=True)
                     return
                 data = json.loads(selected.bytes.decode("utf-8"))
             else:
@@ -2383,10 +2423,10 @@ class SafeFlightApp:
             self.selected_waypoint_index = len(points) - 1 if points else None
             self._rebuild_trajectory_layers()
             self._safe_page_update()
-            self._show_message("Trayectoria importada correctamente.")
+            self._show_message(t("Trayectoria importada correctamente."))
 
         except Exception as ex:
-            self._show_message(f"Error de archivo: {ex}", error=True)
+            self._show_message(t("Error de archivo: {ex}", ex=ex), error=True)
 
     def _on_file_picker_result(self, e):
         if self.closing:
@@ -2398,22 +2438,24 @@ class SafeFlightApp:
             print(f"File Picker Result: action={action}, e={e}")
             if action == "save_trajectory":
                 if not getattr(e, "path", None):
-                    self.showmessage("No se recibió ruta de guardado.", error=True)
+                    self.showmessage(t("No se recibió ruta de guardado."), error=True)
                     return
                 file_path = e.path
                 data = self.current_trajectory.to_dict()
                 with open(file_path, "w", encoding="utf-8") as f:
                     json.dump(data, f, indent=2)
-                self._show_message("Trayectoria guardada correctamente.")
+                self._show_message(t("Trayectoria guardada correctamente."))
 
             elif action == "load_trajectory":
                 if not e.files:
-                    self.showmessage("No se seleccionó ningún archivo.", error=True)
+                    self.showmessage(t("No se seleccionó ningún archivo."), error=True)
                     return
                 selected = e.files[0]
                 if self.page.web:
                     if not selected.bytes:
-                        self._show_message("No se pudo leer el contenido del archivo.", error=True)
+                        self._show_message(
+                            t("No se pudo leer el contenido del archivo."), error=True
+                        )
                         return
                     data = json.loads(selected.bytes.decode("utf-8"))
                 else:
@@ -2426,10 +2468,10 @@ class SafeFlightApp:
                 self._rebuild_trajectory_layers()
                 # self._safe_update_map()
                 self._safe_page_update()
-                self._show_message("Trayectoria importada correctamente.")
+                self._show_message(t("Trayectoria importada correctamente."))
 
         except Exception as ex:
-            self._show_message(f"Error de archivo: {ex}", error=True)
+            self._show_message(t("Error de archivo: {ex}", ex=ex), error=True)
 
     # ========================================================
     # MISIÓN .plan (solo visualización, sin transferencia)
@@ -2446,7 +2488,7 @@ class SafeFlightApp:
             return
         try:
             files = await self.file_picker.pick_files(
-                dialog_title="Importar misión QGroundControl (.plan)",
+                dialog_title=t("Importar misión QGroundControl (.plan)"),
                 with_data=bool(self.page.web),
                 allow_multiple=False,
                 file_type=ft.FilePickerFileType.CUSTOM,
@@ -2462,7 +2504,7 @@ class SafeFlightApp:
                     data = f.read()
             plan = mplan.parse_plan_bytes(data, source_name=selected.name)
         except Exception as ex:
-            self._show_message(f"No se pudo leer el archivo: {ex}", error=True)
+            self._show_message(t("No se pudo leer el archivo: {ex}", ex=ex), error=True)
             return
 
         self.mission_plan = plan
@@ -2481,16 +2523,17 @@ class SafeFlightApp:
             # Centring on the mission is a deliberate view change: stop following the drone.
             if self.map_follower.user_moved_map():
                 self.follow_drone_switch.value = False
-            self._update_map_source_text("centrado en la misión")
+            self._update_map_source_text(t("centrado en la misión"))
             await self._move_map_to(view)
         self._safe_page_update()
         if plan.errors:
             self._show_message(
-                f"Misión rechazada: {len(plan.errors)} error(es). Revisa el panel.", error=True
+                t("Misión rechazada: {len} error(es). Revisa el panel.", len=len(plan.errors)),
+                error=True,
             )
         else:
             self._show_message(
-                "Misión importada y validada (pendiente de simulación). No se ha enviado nada."
+                t("Misión importada y validada (pendiente de simulación). No se ha enviado nada.")
             )
 
     async def _import_sitl_result(self, e=None):
@@ -2499,7 +2542,7 @@ class SafeFlightApp:
             return
         try:
             files = await self.file_picker.pick_files(
-                dialog_title="Importar resultado SITL (result.json)",
+                dialog_title=t("Importar resultado SITL (result.json)"),
                 with_data=bool(self.page.web),
                 allow_multiple=False,
                 file_type=ft.FilePickerFileType.CUSTOM,
@@ -2520,7 +2563,7 @@ class SafeFlightApp:
                 result = sitl.load_result(selected.path, self.mission_plan, verifier)
             del key
         except Exception as ex:
-            self._show_message(f"No se pudo leer el resultado: {ex}", error=True)
+            self._show_message(t("No se pudo leer el resultado: {ex}", ex=ex), error=True)
             return
 
         self.mission_result = result
@@ -2557,32 +2600,52 @@ class SafeFlightApp:
         lines = []
         if r.synthetic:
             lines.append(
-                "⚠ RESULTADO SINTÉTICO DE PRUEBA: solo prueba el lector, no valida la misión."
+                t("⚠ RESULTADO SINTÉTICO DE PRUEBA: solo prueba el lector, no valida la misión.")
             )
         elif not r.provenance_verified:
             lines.append(
-                f"⚠ Procedencia no verificada ({r.provenance_note}). "
-                "No cambia el estado de la misión."
+                t(
+                    "⚠ Procedencia no verificada ({provenance_note}). No cambia el estado de la misión.",
+                    provenance_note=r.provenance_note,
+                )
             )
         else:
             lines.append(
-                f"✔ Procedencia: {r.provenance_note}. Autentica el resultado con la clave "
-                "compartida; no demuestra por sí solo que Gazebo ejecutara la misión."
+                t(
+                    "✔ Procedencia: {provenance_note}. Autentica el resultado con la clave compartida; no demuestra por sí solo que Gazebo ejecutara la misión.",
+                    provenance_note=r.provenance_note,
+                )
             )
         lines += [f"✖ {x}" for x in r.rejections] + [f"⚠ {x}" for x in r.pending_reasons]
         if r.run_id:
             lines.append(
-                f"Ejecución {r.run_id} · {r.vehicle_id or '?'} · {r.simulator or '?'} · {r.created_at}"
+                t(
+                    "Ejecución {run_id} · {value} · {value2} · {created_at}",
+                    run_id=r.run_id,
+                    value=r.vehicle_id or "?",
+                    value2=r.simulator or "?",
+                    created_at=r.created_at,
+                )
             )
         if r.verdict:
-            lines.append(f"Veredicto {r.verdict.upper()} · ejecución {r.execution_status}")
+            lines.append(
+                t(
+                    "Veredicto {upper} · ejecución {execution_status}",
+                    upper=r.verdict.upper(),
+                    execution_status=r.execution_status,
+                )
+            )
         lines += [f"  · {x}" for x in r.verdict_reasons]
         if r.transformed:
             lines += [f"  ↻ {x}" for x in r.transformations]
         marks = {"pass": "✔", "fail": "✖", "not_evaluated": "–"}
         for c in r.criteria:
             measured = f" {c['measured']}{c.get('unit', '')}" if "measured" in c else ""
-            limit = f" (límite {c['threshold']}{c.get('unit', '')})" if "threshold" in c else ""
+            limit = (
+                t(" (límite {threshold}{get})", threshold=c["threshold"], get=c.get("unit", ""))
+                if "threshold" in c
+                else ""
+            )
             lines.append(f"{marks[c['result']]} {c['id']}{measured}{limit}")
         for name, m in r.metrics.items():
             lines.append(f"  {name}: {m['value']:g} {m['unit']}")
@@ -2594,9 +2657,16 @@ class SafeFlightApp:
             sitl.EV_NOT_CHECKED: "?",
         }
         for ev in r.evidence:
-            lines.append(f"{ev_marks[ev.state]} evidencia {ev.path} ({ev.state})")
-        lines.append(f"resultado sha256 {r.result_sha256[:16]}…")
-        lines.append("Un resultado importado no autoriza ninguna ejecución física.")
+            lines.append(
+                t(
+                    "{value} evidencia {path} ({state})",
+                    value=ev_marks[ev.state],
+                    path=ev.path,
+                    state=ev.state,
+                )
+            )
+        lines.append(t("resultado sha256 {value}…", value=r.result_sha256[:16]))
+        lines.append(t("Un resultado importado no autoriza ninguna ejecución física."))
         return lines
 
     def _render_mission_plan(self):
@@ -2609,7 +2679,7 @@ class SafeFlightApp:
         if plan is None:
             self.mission_path_layer.polylines = []
             self.mission_marker_layer.markers = []
-            self.mission_status_text.value = "Sin misión cargada"
+            self.mission_status_text.value = t("Sin misión cargada")
             self.mission_status_text.color = "#aaaaaa"
             self.mission_summary_text.visible = False
             self.mission_issues_text.visible = False
@@ -2623,7 +2693,7 @@ class SafeFlightApp:
             and result is not None
             and result.outcome != sitl.RESULT_REJECTED
         ):
-            label = "Pendiente de validación SITL real"
+            label = t("Pendiente de validación SITL real")
         self.mission_status_text.value = f"● {label}"
         self.mission_status_text.color = color
         self.mission_summary_text.value = f"{plan.source_name}\n{plan.summary()}"
@@ -2633,7 +2703,7 @@ class SafeFlightApp:
             lines.append(mplan.REJECTION_LABELS[plan.rejection_kind] + ":")
         lines += [f"✖ {i}" for i in plan.errors] + [f"⚠ {i}" for i in plan.warnings]
         if not lines:
-            lines = ["✔ Formato, comandos y vehículo verificados."]
+            lines = [t("✔ Formato, comandos y vehículo verificados.")]
         lines.append(f"sha256 {plan.sha256[:16]}…")
         self.mission_issues_text.value = "\n".join(lines)
         self.mission_issues_text.visible = True
@@ -2722,7 +2792,7 @@ class SafeFlightApp:
         self.btn_connect.disabled = False
         self.btn_connect.bgcolor = "#28a745"
         self.profile_dropdown.disabled = False
-        self.link_status_text.value = "MAVLink: error de conexión"
+        self.link_status_text.value = t("MAVLink: error de conexión")
         self.link_status_text.color = "#fb7185"
         self._safe_page_update()
         self._show_message(message, error=True)
@@ -2982,11 +3052,11 @@ def _show_session_busy(page: ft.Page):
             page.update()
             SafeFlightApp(page)
         else:
-            status.value = "Sigue habiendo otra sesión abierta."
+            status.value = t("Sigue habiendo otra sesión abierta.")
             page.update()
 
     status = ft.Text("", color="#fbbf24")
-    page.title = "SafeFlight - sesión ocupada"
+    page.title = t("SafeFlight - sesión ocupada")
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = "#111111"
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
@@ -2995,13 +3065,14 @@ def _show_session_busy(page: ft.Page):
         ft.Column(
             [
                 ft.Text(
-                    "SafeFlight ya está abierto en otra pestaña o equipo",
+                    t("SafeFlight ya está abierto en otra pestaña o equipo"),
                     size=22,
                     weight=ft.FontWeight.BOLD,
                 ),
                 ft.Text(
-                    "Solo se permite una sesión a la vez: el enlace con el vehículo y el vídeo son únicos.\n"
-                    "Cierra o recarga la otra pestaña y pulsa Reintentar."
+                    t(
+                        "Solo se permite una sesión a la vez: el enlace con el vehículo y el vídeo son únicos.\nCierra o recarga la otra pestaña y pulsa Reintentar."
+                    )
                 ),
                 ft.Button("Reintentar", on_click=retry),
                 status,
@@ -3061,7 +3132,10 @@ def run_self_check() -> int:
 
         import flet_video  # noqa: F401  (Python side; libmpv ships inside the Flet client)
 
-        return f"flet-video {version('flet-video')} (RTSP con libmpv en el cliente Flet)"
+        return t(
+            "flet-video {version} (RTSP con libmpv en el cliente Flet)",
+            version=version("flet-video"),
+        )
 
     check("assets", lambda: require_file(res / "assets" / "drone_icon.png"))
     check("native_video", native_video)

@@ -20,6 +20,8 @@ from __future__ import annotations
 import ipaddress
 from dataclasses import dataclass, field
 
+from safeflight.i18n import t
+
 VERIFIED = "SITL_VERIFIED"
 NOT_SIMULATION = "NOT_SIMULATION"
 INCOMPLETE = "INCOMPLETE"
@@ -63,24 +65,29 @@ def assess(ev: SimEvidence) -> Verdict:
     physical, missing = [], []
     ids = (ev.board_version, ev.vendor_id, ev.product_id, ev.uid)
     if None in ids:
-        missing.append("AUTOPILOT_VERSION no recibido")
+        missing.append(t("AUTOPILOT_VERSION no recibido"))
     elif any(ids):
         physical.append(
-            f"AUTOPILOT_VERSION de hardware (board {ev.board_version}, vendor {ev.vendor_id}, "
-            f"product {ev.product_id}, uid {ev.uid})"
+            t(
+                "AUTOPILOT_VERSION de hardware (board {board_version}, vendor {vendor_id}, product {product_id}, uid {uid})",
+                board_version=ev.board_version,
+                vendor_id=ev.vendor_id,
+                product_id=ev.product_id,
+                uid=ev.uid,
+            )
         )
     if ev.sim_speedup is None:
-        missing.append("parámetro SIM_SPEEDUP no recibido (solo existe en SITL)")
+        missing.append(t("parámetro SIM_SPEEDUP no recibido (solo existe en SITL)"))
     if not ev.source_hosts:
-        missing.append("sin dirección de origen de los paquetes")
+        missing.append(t("sin dirección de origen de los paquetes"))
     else:
         remote = sorted(h for h in ev.source_hosts if not _loopback(h))
         if remote:
-            physical.append(f"paquetes desde direcciones no locales {remote}")
+            physical.append(t("paquetes desde direcciones no locales {remote}", remote=remote))
     if len(ev.autopilots) > 1:
-        physical.append(f"varios autopilotos en el enlace {sorted(ev.autopilots)}")
+        physical.append(t("varios autopilotos en el enlace {sorted}", sorted=sorted(ev.autopilots)))
     elif not ev.autopilots:
-        missing.append("ningún autopiloto identificado")
+        missing.append(t("ningún autopiloto identificado"))
     if physical:
         return Verdict(NOT_SIMULATION, physical + missing)
     if missing:
@@ -92,9 +99,9 @@ def session_preconditions(ev: SimEvidence, *, armed: bool | None) -> list:
     """Autopilot-side conditions a SITL session still requires (reasons; empty = all met)."""
     reasons = []
     if armed is not False:
-        reasons.append("el vehículo simulado debe estar desarmado")
+        reasons.append(t("el vehículo simulado debe estar desarmado"))
     if ev.prearm_ok is not True:
-        reasons.append("pre-arm del autopiloto simulado no superado (SYS_STATUS)")
+        reasons.append(t("pre-arm del autopiloto simulado no superado (SYS_STATUS)"))
     if not ev.fs_gcs_enable:
-        reasons.append("failsafe de estación de tierra (FS_GCS_ENABLE) desactivado")
+        reasons.append(t("failsafe de estación de tierra (FS_GCS_ENABLE) desactivado"))
     return reasons

@@ -23,6 +23,7 @@ from safeflight.camera.virtual_camera import (
     utc,
     validate_pose,
 )
+from safeflight.i18n import t
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,7 @@ def _unique(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError("Propiedad JSON duplicada: " + key)
+            raise ValueError(t("Propiedad JSON duplicada: ") + key)
         result[key] = value
     return result
 
@@ -50,7 +51,7 @@ def _bytes(path, limit):
     with path.open("rb") as source:
         data = source.read(limit + 1)
     if len(data) > limit:
-        raise ValueError("Archivo de captura demasiado grande")
+        raise ValueError(t("Archivo de captura demasiado grande"))
     return data
 
 
@@ -58,7 +59,7 @@ def _decode(data):
     return json.loads(
         data,
         object_pairs_hook=_unique,
-        parse_constant=lambda _: (_ for _ in ()).throw(ValueError("JSON no finito")),
+        parse_constant=lambda _: (_ for _ in ()).throw(ValueError(t("JSON no finito"))),
     )
 
 
@@ -68,17 +69,17 @@ def _json(path):
 
 def _child(root, value):
     if not isinstance(value, str) or "\\" in value:
-        raise ValueError("Ruta de captura inválida")
+        raise ValueError(t("Ruta de captura inválida"))
     relative = PurePosixPath(value)
     if (
         relative.is_absolute()
         or not relative.parts
         or any(p in ("..", ".") for p in relative.parts)
     ):
-        raise ValueError("Ruta de captura fuera del álbum")
+        raise ValueError(t("Ruta de captura fuera del álbum"))
     target = (root / value).resolve()
     if not target.is_relative_to(root):
-        raise ValueError("Ruta de captura fuera del álbum")
+        raise ValueError(t("Ruta de captura fuera del álbum"))
     return target
 
 
@@ -126,11 +127,11 @@ def read_photo_report(
         or report.get("flight_commands") is not False
         or type(report.get("completed")) is not bool
     ):
-        raise ValueError("Contrato de fotografías virtuales no válido")
+        raise ValueError(t("Contrato de fotografías virtuales no válido"))
     MapSource(**report["source"]).validate()
     sample_bytes = _bytes(_child(root, "input-samples.json"), 2 * 1024 * 1024)
     if sha256(sample_bytes) != report.get("samples_sha256"):
-        raise ValueError("Hash de muestras del álbum no coincide")
+        raise ValueError(t("Hash de muestras del álbum no coincide"))
     samples = _decode(sample_bytes)
     rows = report.get("results")
     if (
@@ -139,7 +140,7 @@ def read_photo_report(
         or not isinstance(samples, list)
         or len(rows) != len(samples)
     ):
-        raise ValueError("Lista de fotografías/muestras inválida")
+        raise ValueError(t("Lista de fotografías/muestras inválida"))
     prepared, capture_ids, systems = {}, set(), set()
     now = now or datetime.now(UTC)
     for row, raw_sample in zip(rows, samples, strict=False):
@@ -155,7 +156,7 @@ def read_photo_report(
             or not isinstance(capture, str)
             or not re.fullmatch(r"[0-9a-f]{32}", capture)
         ):
-            raise ValueError("Identidad/SYSID de fotografía desconocida o duplicada")
+            raise ValueError(t("Identidad/SYSID de fotografía desconocida o duplicada"))
         # Structure is checked at the observation time; an archived sample is
         # not rejected just for being old, and is never promoted to live data.
         validate_pose(
@@ -165,16 +166,18 @@ def read_photo_report(
             30,
         )
         if (utc(sample.timestamp_utc) - now).total_seconds() > 30:
-            raise ValueError("Fotografía con timestamp futuro")
+            raise ValueError(t("Fotografía con timestamp futuro"))
         systems.add(system)
         capture_ids.add(capture)
         state = row["state"]
         if state not in ("OK", "REJECTED", "TIMEOUT", "UNAVAILABLE"):
-            raise ValueError("Estado de fotografía desconocido")
+            raise ValueError(t("Estado de fotografía desconocido"))
         title = f"{key} · SYSID {system} · {state}"
-        label = title + f"\nHISTÓRICA · OFFLINE · pose {sample.source_kind}"
+        label = title + t(
+            "\nHISTÓRICA · OFFLINE · pose {source_kind}", source_kind=sample.source_kind
+        )
         if sample.recorded_source_kind:
-            label += " · origen " + sample.recorded_source_kind
+            label += t(" · origen ") + sample.recorded_source_kind
         label += f"\n{sample.timestamp_utc}\nAGL {sample.altitude_m:g} m · {sample.agl_source}"
         image_bytes, digest = None, None
         if state == "OK":
@@ -188,28 +191,31 @@ def read_photo_report(
                 or meta.get("photogrammetric_validated") is not False
                 or meta.get("source") != report["source"]
             ):
-                raise ValueError("El sidecar no corresponde a la captura y a sus muestras")
+                raise ValueError(t("El sidecar no corresponde a la captura y a sus muestras"))
             optics = Optics(**{k: meta["optics"][k] for k in ("width_px", "height_px", "hfov_deg")})
             optics.validate()
             if not geometry_matches(meta.get("geometry"), footprint(sample, optics)):
-                raise ValueError("Huella del sidecar incoherente con su pose")
+                raise ValueError(t("Huella del sidecar incoherente con su pose"))
             image_bytes = _bytes(_child(root, row["image_path"]), 10 * 1024 * 1024)
             digest = sha256(image_bytes)
             if digest != meta.get("image_sha256"):
-                raise ValueError("SHA-256 de fotografía no coincide")
+                raise ValueError(t("SHA-256 de fotografía no coincide"))
             with Image.open(io.BytesIO(image_bytes)) as image:
                 if image.format != "PNG" or image.size != (optics.width_px, optics.height_px):
-                    raise ValueError("Formato o dimensiones de fotografía no coinciden")
+                    raise ValueError(t("Formato o dimensiones de fotografía no coinciden"))
                 image.verify()
-            label += f"\nCapture ID {capture}\nIntegridad SHA-256 comprobada · sin autenticación del emisor"
+            label += t(
+                "\nCapture ID {capture}\nIntegridad SHA-256 comprobada · sin autenticación del emisor",
+                capture=capture,
+            )
             label += "\n" + report["source"]["attribution"]
         else:
             if row.get("image_path") is not None:
-                raise ValueError("Una captura fallida no puede suministrar una imagen")
-            label += "\nImagen no disponible · " + str(row.get("reason", ""))[:300]
+                raise ValueError(t("Una captura fallida no puede suministrar una imagen"))
+            label += t("\nImagen no disponible · ") + str(row.get("reason", ""))[:300]
         prepared[key] = VirtualPhoto(
             key, system, capture, state, label, image_bytes, digest, report["source"]["attribution"]
         )
     if report["completed"] != all(p.state == "OK" for p in prepared.values()):
-        raise ValueError("El resultado del álbum contradice sus capturas")
+        raise ValueError(t("El resultado del álbum contradice sus capturas"))
     return prepared

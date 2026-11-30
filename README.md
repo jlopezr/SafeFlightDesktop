@@ -72,6 +72,7 @@ Esta rama incorpora un proveedor de fotografías con motor externo fijado y dos 
 ```powershell
 uv run pytest -q
 uv run ruff check . && uv run ruff format --check .   # lint y formato (Ruff)
+uv run pyright                                    # tipos: mismo motor que Pylance
 uv run python build.py --target desktop
 ```
 

@@ -11,6 +11,7 @@ import stat
 from dataclasses import dataclass
 from pathlib import Path
 
+from safeflight.i18n import t
 from safeflight.supervisor.mission import validate_mission
 
 SCHEMA = "tfg.safeflight-exchange/1"
@@ -168,9 +169,11 @@ class ExchangeReader:
         if not windows_access and ds.st_mode & 0o022:
             raise ExchangeRejected("EXCHANGE_DIR_WRITABLE_BY_OTHER_ACCOUNTS")
         note = (
-            "ACL de Windows: revisar quién puede sustituir current.json"
+            t("ACL de Windows: revisar quién puede sustituir current.json")
             if windows_access
-            else "Directorio POSIX sin escritura de grupo/otros; identidad del escritor no autenticada"
+            else t(
+                "Directorio POSIX sin escritura de grupo/otros; identidad del escritor no autenticada"
+            )
         )
         path = self.directory / self.filename
         metadata = path.lstat()

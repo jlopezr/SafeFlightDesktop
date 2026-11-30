@@ -19,18 +19,20 @@ import threading
 import time
 from dataclasses import dataclass
 
+from safeflight.i18n import t
+
 LIVE = "live"
 CONNECTING = "connecting"
 NO_SIGNAL = "no_signal"
-ERROR = "error"
+ERROR = t("error")
 DISABLED = "disabled"
 
 LABELS = {
-    LIVE: "En directo",
+    LIVE: t("En directo"),
     CONNECTING: "Conectando",
-    NO_SIGNAL: "Sin señal",
-    ERROR: "Error de recepción",
-    DISABLED: "Sin vídeo",
+    NO_SIGNAL: t("Sin señal"),
+    ERROR: t("Error de recepción"),
+    DISABLED: t("Sin vídeo"),
 }
 COLORS = {
     LIVE: "#4ade80",
@@ -52,18 +54,18 @@ def classify_error(message: str) -> tuple:
     """(state, short Spanish reason) for an error message of the native player (libmpv/FFmpeg)."""
     low = (message or "").lower()
     if "connection refused" in low:
-        return ERROR, "conexión rechazada (¿servidor RTSP arrancado?)"
+        return ERROR, t("conexión rechazada (¿servidor RTSP arrancado?)")
     if any(k in low for k in ("401", "unauthorized", "403", "forbidden")):
-        return ERROR, "el servidor RTSP exige credenciales"
+        return ERROR, t("el servidor RTSP exige credenciales")
     if "404" in low or "not found" in low:
-        return ERROR, "ruta RTSP no encontrada en el servidor"
+        return ERROR, t("ruta RTSP no encontrada en el servidor")
     if "timed out" in low or "timeout" in low:
-        return NO_SIGNAL, "sin datos dentro del tiempo de espera"
+        return NO_SIGNAL, t("sin datos dentro del tiempo de espera")
     if any(k in low for k in ("no route to host", "network is unreachable", "host is down")):
-        return ERROR, "equipo inalcanzable en la red"
+        return ERROR, t("equipo inalcanzable en la red")
     if GENERIC_PLAYER_ERROR in low:
-        return ERROR, "no se pudo abrir el flujo (¿URL o ruta RTSP correctas?)"
-    return ERROR, (message or "").strip() or "error del reproductor"
+        return ERROR, t("no se pudo abrir el flujo (¿URL o ruta RTSP correctas?)")
+    return ERROR, (message or "").strip() or t("error del reproductor")
 
 
 @dataclass
@@ -84,7 +86,7 @@ class VideoSnapshot:
         """Compact line: protocol · time live (only what is known)."""
         parts = [self.protocol]
         if self.state == LIVE and self.live_for_s is not None:
-            parts.append(f"en directo {self.live_for_s:.0f} s")
+            parts.append(t("en directo {live_for_s:.0f} s", live_for_s=self.live_for_s))
         return " · ".join(parts)
 
 
@@ -166,7 +168,7 @@ class VideoStatusTracker:
         with self._lock:
             if generation == self._generation and self._attempt_over_at is None:
                 self._attempt_over_at = self._clock()
-                self._reason = "el flujo se interrumpió"
+                self._reason = t("el flujo se interrumpió")
                 self._live_since = None
 
     # -- queries (UI) -------------------------------------------------------------
@@ -192,7 +194,7 @@ class VideoStatusTracker:
                 self._live_since = None
             reason = None
             if state in (NO_SIGNAL, ERROR):
-                reason = self._reason or ("no llegan imágenes" if self._ever_live else None)
+                reason = self._reason or (t("no llegan imágenes") if self._ever_live else None)
             return VideoSnapshot(
                 state=state,
                 label=LABELS[state],

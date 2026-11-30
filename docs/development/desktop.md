@@ -59,7 +59,7 @@ uv run pytest                    # tests/desktop, tests/fleet y tests/camera
 uv run pytest -m "not integration"      # sin sockets locales
 ```
 
-## Lint y formato (Ruff)
+## Lint, formato y tipos
 
 ```bash
 uv run ruff check .              # lint
@@ -67,6 +67,7 @@ uv run ruff check . --fix        # aplicar las correcciones seguras
 uv run ruff format .             # formatear
 uv run ruff format --check .     # comprobar el formato sin tocar ficheros
 uv run ruff check . --watch      # lint continuo mientras se edita
+uv run pyright                   # comprobación de tipos (motor de Pylance)
 ```
 
 Una sola configuración, en `pyproject.toml` (`[tool.ruff]`): la usan la terminal,
@@ -77,6 +78,13 @@ la CI (`.github/workflows/lint.yml`, que falla ante avisos, código sin formatea
 Ruff del entorno (en *Output → Ruff* debe salir el ejecutable de `.venv`, no el
 integrado). Los Markdown no se formatean: `docs/contracts` y `shared/protocols`
 son referencias congeladas con hash.
+
+Pyright usa `pyrightconfig.json`, que también lee Pylance en VS Code; analiza
+`src/safeflight` y excluye los binarios, pruebas y herramientas. Así el diagnóstico
+mostrado por el editor se puede reproducir con `uv run pyright` y se publica en la
+CI. Durante la adopción inicial es informativo en CI: Flet y DroneKit tienen una
+superficie dinámica todavía sin anotaciones. Los errores nuevos deben corregirse o
+anotarse antes de convertir esta comprobación en obligatoria.
 
 Las excepciones van en la línea, con la regla (`# noqa: E402`), y solo si el código
 es intencionado. El formateo masivo está en `.git-blame-ignore-revs`; para que

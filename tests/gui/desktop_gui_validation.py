@@ -227,6 +227,7 @@ def launch():
     env = {
         **os.environ,
         "SAFEFLIGHT_CONFIG_DIR": str(CONFIG_DIR),
+        "SAFEFLIGHT_LANG": "es",  # the checks look for the Spanish texts
         "SAFEFLIGHT_LOG_DIR": str(LOG_DIR),
     }
     console = open(WORK / f"console-{int(time.time())}.txt", "w", encoding="utf-8")  # noqa: SIM115
