@@ -63,6 +63,28 @@ python -m pytest -m "not integration"   # sin sockets locales
 | `test_video_status.py` | Estado del vídeo y decisiones de reconexión del reproductor nativo |
 | `test_imports.py` | Importación de módulos y `--self-check` |
 
+## Vídeo en la app real (macOS)
+
+```bash
+.venv/bin/python -m pytest tests/ui_video          # ≈1 min; abre ventanas, no tocar
+```
+
+Fuera del `pytest` normal porque necesita pantalla y Docker. Arranca el servidor RTSP
+de prueba si no está en marcha y ejecuta la app real, cada escenario en su proceso:
+
+| Escenario | Qué comprueba |
+|---|---|
+| `single` | Vista principal: vídeo en directo, intercambio mapa/vídeo sin reiniciar el reproductor, fuente rechazada, sin vídeo, caída y vuelta del servidor |
+| `fleet` | Flota: cambios RTSP ↔ simulado en las dos tarjetas (la imagen simulada vuelve a verse tras RTSP) y caída del servidor |
+| `flet_quirks` | Comportamiento de `flet_video` del que depende el diseño de `ui/LiveVideo.py`; solo exige que un reproductor funcione y anota el resto en `result.json`. Pasarlo al subir de versión de Flet |
+
+Cada paso espera el estado previsto con un plazo. Las capturas son solo de la ventana de la
+app y se comprueban por color (el magenta del patrón de prueba, el morado del vídeo simulado
+de drone_02). Falla también si el cliente Flet deja un informe de cierre inesperado en
+`~/Library/Logs/DiagnosticReports`. Resultados y capturas en `build/ui-video/<fecha>/`.
+La ventana se mantiene siempre encima: macOS deja de redibujar una ventana tapada y Flutter
+no pinta el vídeo ni crea reproductores.
+
 ## Validación de la interfaz (Windows)
 
 ```bash
@@ -73,7 +95,7 @@ python tests/gui/desktop_gui_validation.py       # ≈3 min; toma el foco del te
 ```
 
 Recorre 12 pasos sobre el ejecutable empaquetado (crear/duplicar/seleccionar perfiles,
-persistencia, CONNECT, vídeo RTP y RTSP en la ventana, pérdida de heartbeat, cierre y logs)
+persistencia, CONNECT, vídeo RTSP en la ventana, pérdida de heartbeat, cierre y logs)
 y deja `build/gui-evidence/report.json` con capturas. Método: [ADR-0009](../adr/ADR-0009-gui-validation-method.md).
 
 ## Herramientas de prueba sin hardware
