@@ -816,18 +816,20 @@ class FleetApp:
                     progress=tc.get_status() if tc else {}
                     armed_text = 'ARM' if snap.armed is True else 'DISARM' if snap.armed is False else 'ARMADO DESCONOCIDO'
                     self.labels[key].value=f"SYSID {snap.system_id or s.config.system_id} · {snap.mode or 'SIN ENLACE'} · {armed_text}\npuntos {progress.get('current_index',0)}/{len(s.trajectory.points)} · {s.manager.guard.state}"
-                    if key in self.live:
-                        live=self.live[key]
+                    live=self.live.get(key)
+                    if live is not None:
+                        # Also while a synthetic source is shown: it applies the pending pause.
                         await live.poll_once()
-                        video_state=live.snapshot()
-                        reason=" · "+video_state.reason if video_state.reason else ""
-                        self.labels[key].value += "\nVídeo: " + video_state.label.upper() + reason + " · " + redact_url(s.config.video_source)
-                    elif key in self.videos:
+                    if key in self.videos:  # synthetic source (the card's player, if any, is paused)
                         video=self.videos[key]
                         video_state=video.snapshot()
                         self.labels[key].value += "\nVídeo: " + video_state['status'] + " · " + video_state['source']
                         frame=video.display_frame()
                         self.images[key].src=base64.b64decode(frame) if frame else self.placeholder
+                    elif live is not None:
+                        video_state=live.snapshot()
+                        reason=" · "+video_state.reason if video_state.reason else ""
+                        self.labels[key].value += "\nVídeo: " + video_state.label.upper() + reason + " · " + redact_url(s.config.video_source)
                     vehicle=s.manager.link.vehicle if s.manager.link else None
                     fresh = snap.connected and snap.heartbeat_age_s is not None and snap.heartbeat_age_s <= cg.HEARTBEAT_MAX_AGE_S and not s.fault
                     age = f"{snap.heartbeat_age_s:.1f}s" if snap.heartbeat_age_s is not None else "—"

@@ -34,3 +34,32 @@ def test_one_video_loss_does_not_revoke_mavlink_or_other_video(pair):
         assert all(s.manager.snapshot().heartbeat_age_s<1 for s in fleet.vehicles.values())
     finally:
         for v in videos:v.close()
+
+
+def test_synthetic_source_after_rtsp_shows_its_frames_again(tmp_path,monkeypatch):
+    """A card that played RTSP keeps its (paused) native player; switching back to a
+    synthetic source must show the synthetic frames and status, not the player's."""
+    import asyncio,base64,importlib
+    from types import SimpleNamespace
+    from models.Fleet import Fleet,default_configs
+    module=importlib.import_module('ui.FleetApp')
+    frame=base64.b64encode(b'synthetic-frame').decode()
+    class Video:
+        def __init__(self,key,source):self.source=source
+        def start(self):return self
+        def snapshot(self):return dict(status='SIMULADO',source=self.source)
+        def display_frame(self):return frame
+        def close(self):pass
+    monkeypatch.setattr(module,'FleetVideo',Video)
+    fleet=Fleet(default_configs(),log_dir=tmp_path/'logs');monkeypatch.setattr(fleet,'start',lambda:None)
+    holder={}
+    page=SimpleNamespace(web=True,add=lambda *args:None,run_task=lambda *_:None,
+        update=lambda:setattr(holder['ui'],'closed',True))  # one refresh pass
+    ui=module.FleetApp(page,fleet);holder['ui']=ui
+    ui.attach_video('drone_02','rtsp://127.0.0.1:18554/test')
+    assert 'drone_02' in ui.live and not ui.image_layers['drone_02'].visible
+    ui.attach_video('drone_02','sim:vuelta')
+    asyncio.run(ui.refresh())
+    assert ui.image_layers['drone_02'].visible
+    assert ui.images['drone_02'].src==b'synthetic-frame'
+    assert 'Vídeo: SIMULADO · sim:vuelta' in ui.labels['drone_02'].value
