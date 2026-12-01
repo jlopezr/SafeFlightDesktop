@@ -2,17 +2,28 @@
 #   docker compose -f docker/sitl/compose.yaml up -d --build     (first build: ~10-20 min)
 #   docker compose -f docker/sitl/compose.yaml logs -f
 #   docker compose -f docker/sitl/compose.yaml down
-# SafeFlight: profile "SITL / SIMULACIÓN" (udpin:0.0.0.0:14560) or a TCP profile to 127.0.0.1:5762.
+# That is vehicle 1. For several vehicles use scripts/sitl/docker_sitl.py (up [N], down, ls),
+# which sets SITL_INSTANCE and the ports below; each vehicle is its own compose project.
+#
+# Vehicle N: SYSID N, MAVLink TCP on 127.0.0.1:(15759+N) (fleet default: drone_01 15760,
+# drone_02 15761...) and 127.0.0.1:(5752+10N) (5762, 5772...). Vehicle 1 also sends UDP to
+# 14560: SafeFlight profile "SITL / SIMULACIÓN" (udpin:0.0.0.0:14560) or TCP 127.0.0.1:5762.
+name: safeflight-sitl-${SITL_INSTANCE:-1}
 services:
   sitl:
     build: .
     image: safeflight-sitl:copter-4.7.3
-    container_name: safeflight-sitl
+    container_name: safeflight-sitl-${SITL_INSTANCE:-1}
     init: true
+    labels:
+      org.safeflight.sitl.instance: "${SITL_INSTANCE:-1}"
     ports:
-      - "127.0.0.1:5762:5762"   # MAVLink TCP, this computer only
+      - "127.0.0.1:${SITL_FLEET_PORT:-15760}:5762"   # MAVLink TCP, this computer only
+      - "127.0.0.1:${SITL_TCP_PORT:-5762}:5762"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
+      SITL_INSTANCE: "${SITL_INSTANCE:-1}"
       MAVLINK_HOST: host.docker.internal
-      MAVLINK_PORT: "14560"
+      MAVLINK_PORT: "${MAVLINK_PORT:-}"
+      SITL_KEEP_EEPROM: "${SITL_KEEP_EEPROM:-0}"   # 1: keep parameters/mission across restarts

@@ -4,7 +4,7 @@ Lista de funcionalidades con una demostración para cada una. Requisitos de cada
 
 - 🟢 solo la app;
 - 🔵 generador de telemetría sintética o servidor RTSP de prueba (Docker), sin hardware;
-- 🟠 SITL de ArduPilot: `docker compose -f docker/sitl/compose.yaml up -d` y perfil «SITL / SIMULACIÓN» (la flota con `fleet_sitl.py` aún usa la imagen local `tfg/safeflight-sitl-base`);
+- 🟠 SITL de ArduPilot: `docker compose -f docker/sitl/compose.yaml up -d` y perfil «SITL / SIMULACIÓN» (un dron). Para la flota, `python scripts/sitl/docker_sitl.py up -n 2` arranca los drones 1 y 2 con SYSID 1/2 en TCP 127.0.0.1:15760/15761, los valores por defecto de la flota (`up` sin número coge el primer número libre; `ls` y `down` para listarlos y pararlos);
 - 🔴 hardware real.
 
 ## Preparación
