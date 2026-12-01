@@ -238,6 +238,55 @@ class FletGui:
         assert actionable, f"No element named {name!r}"
         return actionable[0]
 
+    FIELD_ROLES = ("entry", "edit", "text field", "password text", "AXTextField")
+
+    def field(self, label):
+        """The text field labelled `label`.
+
+        Windows names the field itself; on macOS Flutter drops a text field's label
+        (flutter/flutter#197101), so the app wraps fields in a node named after it
+        and the field is that node's descendant.
+        """
+        for element in self.elements():
+            if label not in element_texts(element):
+                continue
+            if element.role in self.FIELD_ROLES:
+                return element
+            stack = list(element.children or [])
+            while stack:
+                child = stack.pop(0)
+                if child.role in self.FIELD_ROLES:
+                    return child
+                stack.extend(child.children or [])
+        raise AssertionError(f"No text field labelled {label!r}")
+
+    def field_value(self, label):
+        """The field's text. Not reliable on macOS: Flutter reports stale or swapped
+        values there (checked by typing: the screen showed the right text, the
+        accessible values did not), so on macOS check results some other way, such
+        as the file the app saves or a label it updates."""
+        element = self.field(label)
+        for value in (element.text, element.value):
+            if isinstance(value, str):
+                return value
+        return ""
+
+    def type_into(self, label, text):
+        """Replace a field's text by typing, as a user does; checks the field shows it."""
+        element = self.field(label)
+        try:
+            element.focus()
+        except Exception:
+            element.click()
+        time.sleep(0.4)
+        self.gui.send_keys("#(a)" if sys.platform == "darwin" else "^(a)")
+        time.sleep(0.2)
+        self.gui.type_text(text)
+        time.sleep(0.6)
+        if sys.platform != "darwin":  # see field_value
+            shown = self.field_value(label)
+            assert shown == text, f"{label}: typed {text!r}, field shows {shown!r}"
+
     def extents(self, element):
         """Element rectangle (x, y, width, height) relative to the window's screenshot."""
         wx, wy, _, _ = self.gui.geometry(self.window)
