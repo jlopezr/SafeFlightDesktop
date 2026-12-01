@@ -985,7 +985,9 @@ class SafeFlightApp:
 
         self.btn_toggle_sidebar = ft.IconButton(
             tooltip=t("Mostrar u ocultar controles"),
-            icon=ft.Icons.MENU_ROUNDED,
+            # macOS does not expose a tooltip as the accessible name; the icon's
+            # label merges into the button's own node, which carries the action.
+            icon=ft.Icon(ft.Icons.MENU_ROUNDED, semantics_label=t("Mostrar u ocultar controles")),
             width=50,
             height=50,
             style=ft.ButtonStyle(
