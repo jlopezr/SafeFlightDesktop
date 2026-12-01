@@ -972,7 +972,7 @@ class SafeFlightApp:
 
         self.btn_swap = ft.IconButton(
             tooltip=t("Intercambiar mapa y vídeo"),
-            icon=ft.Icons.REPEAT_ROUNDED,
+            icon=ft.Icon(ft.Icons.REPEAT_ROUNDED, semantics_label=t("Intercambiar mapa y vídeo")),
             width=50,
             height=50,
             style=ft.ButtonStyle(
@@ -1000,7 +1000,9 @@ class SafeFlightApp:
 
         self.btn_toggle_telemetry = ft.IconButton(
             tooltip=t("Mostrar u ocultar telemetría"),
-            icon=ft.Icons.BAR_CHART_ROUNDED,
+            icon=ft.Icon(
+                ft.Icons.BAR_CHART_ROUNDED, semantics_label=t("Mostrar u ocultar telemetría")
+            ),
             width=50,
             height=50,
             style=ft.ButtonStyle(

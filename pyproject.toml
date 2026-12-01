@@ -49,8 +49,17 @@ web-tests = ["playwright==1.65.2"]
 plots = ["matplotlib==3.10.8"]
 # Keyboard for the SITL flight console (scripts/sitl/console_flight.py).
 console = ["pynput==1.8.2"]
-# Windows GUI validation of the packaged app (tests/gui/).
+# Windows GUI validation of the packaged app (tests/gui/), still used by the tests not yet
+# moved to the `gui` group.
 gui-windows = ["pywinauto==0.6.9; sys_platform == 'win32'"]
+# Cross-platform GUI tests (tests/gui/, shared helpers in tests/gui/flet_gui.py):
+# UI Automation on Windows, the Accessibility tree on macOS, AT-SPI on Linux.
+# pyguitest is GPL-2.0-or-later: a test tool only, never bundled with the app.
+gui = [
+    "pyguitest[windows]==0.32.0; sys_platform == 'win32'",
+    "pyguitest[macos]==0.32.0; sys_platform == 'darwin'",
+    "pyguitest[atspi]==0.32.0; sys_platform == 'linux'",
+]
 # External flat nadir renderer (docs/VIRTUAL_NADIR_CAMERA.md). Its source is
 # obtained separately; install this group in its own environment:
 #   uv venv --python 3.14 ../camera-runtime-env
