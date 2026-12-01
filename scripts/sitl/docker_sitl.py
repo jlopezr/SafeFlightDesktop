@@ -30,8 +30,15 @@ def ports(n):
 def running():
     """Vehicle numbers of existing containers (running or stopped) -> status."""
     out = subprocess.check_output(
-        ["docker", "ps", "-a", "--filter", f"label={LABEL}",
-         "--format", f'{{{{.Label "{LABEL}"}}}}\t{{{{.Status}}}}'],
+        [
+            "docker",
+            "ps",
+            "-a",
+            "--filter",
+            f"label={LABEL}",
+            "--format",
+            f'{{{{.Label "{LABEL}"}}}}\t{{{{.Status}}}}',
+        ],
         text=True,
     )
     found = {}
@@ -45,16 +52,24 @@ def running():
 def compose(n, *args):
     fleet, tcp = ports(n)
     env = os.environ | {
-        "SITL_INSTANCE": str(n), "SITL_FLEET_PORT": str(fleet), "SITL_TCP_PORT": str(tcp),
+        "SITL_INSTANCE": str(n),
+        "SITL_FLEET_PORT": str(fleet),
+        "SITL_TCP_PORT": str(tcp),
     }
     subprocess.run(["docker", "compose", "-f", str(COMPOSE), *args], env=env, check=True)
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("action", choices=["up", "down", "ls"])
-    parser.add_argument("vehicle", nargs="?", type=int, help="vehicle number 1-254 (default: first free / all)")
-    parser.add_argument("-n", "--count", type=int, default=1, help="with up: how many free numbers to start")
+    parser.add_argument(
+        "vehicle", nargs="?", type=int, help="vehicle number 1-254 (default: first free / all)"
+    )
+    parser.add_argument(
+        "-n", "--count", type=int, default=1, help="with up: how many free numbers to start"
+    )
     args = parser.parse_args()
     if args.vehicle is not None and not 1 <= args.vehicle <= 254:
         parser.error("vehicle number must be 1-254")

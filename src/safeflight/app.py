@@ -510,6 +510,11 @@ class SafeFlightApp:
             bgcolor="#1b1b1b",
             color="white",
         )
+        # Named for screen readers and GUI tests: on macOS Flutter exposes neither a
+        # text field's label nor, reliably, its value (flutter#197101).
+        self.conn_semantics = ft.Semantics(
+            label="MAVLink", value=self.conn_entry.value, container=True, content=self.conn_entry
+        )
         self.btn_edit_profiles = ft.TextButton(
             t("Editar perfiles…"),
             on_click=self._open_profiles_panel,
@@ -738,7 +743,7 @@ class SafeFlightApp:
                 controls=[
                     ft.Text("SAFEFLIGHT", size=22, weight=ft.FontWeight.BOLD),
                     self.profile_dropdown,
-                    self.conn_entry,
+                    self.conn_semantics,
                     self.btn_edit_profiles,
                     self.btn_connect,
                     self.link_status_text,
@@ -1398,6 +1403,7 @@ class SafeFlightApp:
         self.profile_dropdown.options = self._profile_options()
         self.profile_dropdown.value = profile.id
         self.conn_entry.value = profile.mavlink_connection_string()
+        self.conn_semantics.value = self.conn_entry.value
         self._apply_video_source(profile)
         if (
             self._mavlink_session_active()

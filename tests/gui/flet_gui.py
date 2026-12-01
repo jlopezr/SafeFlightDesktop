@@ -271,6 +271,48 @@ class FletGui:
                 return value
         return ""
 
+    def value(self, label):
+        """The value of a node the app names `label` (ft.Semantics(label=..., value=...)).
+
+        Unlike field_value, this is current on every system: the app sets it itself.
+        """
+        element = self.wait(
+            lambda: next((e for e in self.elements() if e.name == label), None), 10, label
+        )
+        for value in (element.text, element.value):
+            if isinstance(value, str) and value:
+                return value
+        return ""
+
+    def select(self, label, option, timeout=10):
+        """Choose `option` in the dropdown named `label`.
+
+        Flutter dropdowns do not open through their accessible action, so the pointer
+        clicks them as a person would; the option, once listed, has an action of its own.
+        """
+        x, y, w, h = self.gui.extents(self.named(label))
+        self.gui.focus_window(self.window)
+        time.sleep(0.3)
+        self.gui.move_mouse(x + w // 2, y + h // 2)
+        time.sleep(0.3)  # hover first: an immediate press can be lost
+        self.gui.click()
+        choice = self.wait(
+            lambda: next(
+                (
+                    e
+                    for e in self.elements()
+                    if option in element_texts(e) and label not in element_texts(e)
+                ),
+                None,
+            ),
+            timeout,
+            f"Option {option!r}",
+        )
+        choice.click()
+        self.wait(
+            lambda: option in element_texts(self.named(label)), timeout, f"{label} = {option}"
+        )
+
     def type_into(self, label, text):
         """Replace a field's text by typing, as a user does; checks the field shows it."""
         element = self.field(label)

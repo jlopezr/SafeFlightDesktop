@@ -60,7 +60,8 @@ def _named(field: ft.TextField) -> ft.Semantics:
     (flutter/flutter#197101), so assistive tools and GUI tests could not tell the
     fields apart. Wrap a field where it is placed; keep the field itself for .value.
     """
-    return ft.Semantics(label=field.label, container=True, content=field)
+    label = field.label if isinstance(field.label, str) else None  # every field here has text
+    return ft.Semantics(label=label, container=True, content=field)
 
 
 def _dropdown(

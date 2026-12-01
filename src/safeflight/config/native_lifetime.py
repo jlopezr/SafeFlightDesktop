@@ -94,7 +94,7 @@ def _report_flet_clients() -> None:
 
     flet_desktop.open_flet_view_async = open_flet_view_async
     flet_desktop.open_flet_view = open_flet_view
-    flet_desktop._safeflight_lifetime = True
+    flet_desktop._safeflight_lifetime = True  # pyright: ignore[reportAttributeAccessIssue]  (our marker)
 
 
 def _alive(pid: int) -> bool:
