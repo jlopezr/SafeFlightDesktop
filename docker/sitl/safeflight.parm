@@ -2,5 +2,5 @@
 # Ground station failsafe on: RTL if the link to SafeFlight is lost (SafeFlight's SITL
 # authorisation requires it).
 FS_GCS_ENABLE 1
-# Horizontal waypoint speed 3 m/s.
-WPNAV_SPEED 300
+# Horizontal waypoint speed 3 m/s (Copter 4.7 name and units; it was WPNAV_SPEED 300 in cm/s).
+WP_SPD 3
