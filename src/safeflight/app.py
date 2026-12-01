@@ -3291,10 +3291,11 @@ def run():
         sys.exit(run_self_check())
     start_session_log()
     ft.context.disable_auto_update()
-    if "--fleet" in sys.argv:
-        from safeflight.config.native_lifetime import bind_frontend_lifetime
+    # Both views: no Flet window may outlive a crashed backend (stale control display).
+    from safeflight.config.native_lifetime import bind_frontend_lifetime
 
-        bind_frontend_lifetime()
+    bind_frontend_lifetime()
+    if "--fleet" in sys.argv:
         from safeflight.ui.fleet_app import main as fleet_main
 
         ft.run(fleet_main)
