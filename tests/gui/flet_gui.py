@@ -212,6 +212,14 @@ class FletGui:
     def wait_for_text(self, text, *, exact=False, timeout=60):
         return self.wait(lambda: self.has_text(text, exact=exact), timeout, f"Text {text!r}")
 
+    def find_text(self, predicate, timeout=10):
+        """The first text matching `predicate` within `timeout`, or None (no failure)."""
+        with contextlib.suppress(TimeoutError):
+            return self.wait(
+                lambda: next((t for t in self.texts() if predicate(t)), None), timeout, "text"
+            )
+        return None
+
     def wait_gone(self, text, *, exact=True, timeout=20):
         return self.wait(lambda: not self.has_text(text, exact=exact), timeout, f"{text!r} gone")
 
@@ -268,6 +276,45 @@ class FletGui:
                     time.sleep(0.4)
                 return True
         return False
+
+    def pick_file(self, button, path, timeout=20):
+        """Press `button`, then choose `path` in the native Open dialog it shows.
+
+        The dialog is a separate window of the client titled "Importar ...". The path
+        is typed where each system takes one: macOS Cmd+Shift+G (Go to folder), GTK
+        Ctrl+L (location), Windows the file name box, focused when the dialog opens.
+        """
+        before = {w.handle for w in self.gui.windows()}
+        self.scroll_into_view(button)
+        self.click(button)
+
+        def dialog():
+            return next(
+                (
+                    w
+                    for w in self.gui.windows()
+                    if w.handle not in before and w.title.startswith("Importar")
+                ),
+                None,
+            )
+
+        window = self.wait(dialog, timeout, "Open dialog")
+        self.gui.focus_window(window)
+        time.sleep(1)
+        if sys.platform == "darwin":
+            self.gui.send_keys("#(+(g))")
+            time.sleep(1)
+        elif sys.platform.startswith("linux"):
+            self.gui.send_keys("^(l)")
+            time.sleep(0.5)
+        self.gui.type_text(str(Path(path).resolve()))
+        time.sleep(0.5)
+        self.gui.tap_key("Return")
+        if sys.platform == "darwin":
+            time.sleep(1)  # the Go-to sheet selects the file; the second Return opens it
+            self.gui.tap_key("Return")
+        assert self.gui.wait_window_close(window, timeout=timeout), "Open dialog did not close"
+        time.sleep(1.5)
 
     def screenshot(self, name):
         self.gui.focus_window(self.window)
