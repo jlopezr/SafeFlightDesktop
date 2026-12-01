@@ -1,6 +1,12 @@
 version = 1
 revision = 5
 requires-python = "==3.14.*"
+resolution-markers = [
+    "sys_platform == 'win32'",
+    "sys_platform == 'darwin'",
+    "sys_platform == 'linux'",
+    "sys_platform != 'darwin' and sys_platform != 'linux' and sys_platform != 'win32'",
+]
 
 [[package]]
 name = "altgraph"
@@ -181,6 +187,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/a9/95/a3dbbb5028f35eafb79008e7522a75244477d2838f38cbb722248dabc2a8/cycler-0.12.1.tar.gz", hash = "sha256:88bb128f02ba341da8ef447245a9e138fae777f6a23943da4540077d3601eb1c", size = 7615, upload-time = "2023-10-07T05:32:18.335Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb316b96de511b418c53d245aae6/cycler-0.12.1-py3-none-any.whl", hash = "sha256:85cef7cff222d8644161529808465972e51340599459b8ac3ccbac5a854e0d30", size = 8321, upload-time = "2023-10-07T05:32:16.783Z" },
+]
+
+[[package]]
+name = "dogtail"
+version = "2.1.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b3/f2/ad6e96466f774ebf5f74c3f72e4ae407cb935380f9d1573e9ef976c761f7/dogtail-2.1.2.tar.gz", hash = "sha256:1110f797ef94ad2778f597bd9869acb9abbecb228974ea9107833734c4bd3ca9", size = 206901, upload-time = "2026-10-26T13:40:28.922Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c8/c8/9ff40b22138e2db900d92e2785a1f7f94621ecc379cfdb460526ddb41134/dogtail-2.1.2-py3-none-any.whl", hash = "sha256:d53c8726d46c4af1c56da3006ee04ed5312e0490b1988d695a1213db5b581ca5", size = 149453, upload-time = "2026-10-26T13:40:27.809Z" },
 ]
 
 [[package]]
@@ -888,6 +903,27 @@ wheels = [
 ]
 
 [[package]]
+name = "pyguitest"
+version = "0.32.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/bc/3e/cfaf782c5f4c23cdd60344cb5c95411a91d21ee193616ca7fdfa48beb418/pyguitest-0.32.0.tar.gz", hash = "sha256:e89982dfb9e342e1989e49b6a499177921d48877d6bed570d6fd8eb303cd1275", size = 2405831, upload-time = "2026-11-29T22:00:39.446Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/87/05/2f55a071923c7c3012203dd5afb382430774154e1670e4db9ab4ce883346/pyguitest-0.32.0-py3-none-any.whl", hash = "sha256:0324ea515f4c67f760fe7d178681b1fb538234fd8f2145ce6f0883ac78172083", size = 690484, upload-time = "2026-11-29T22:00:37.922Z" },
+]
+
+[package.optional-dependencies]
+atspi = [
+    { name = "dogtail" },
+]
+macos = [
+    { name = "pyobjc-framework-applicationservices" },
+    { name = "pyobjc-framework-quartz" },
+]
+windows = [
+    { name = "comtypes" },
+]
+
+[[package]]
 name = "pyinstaller"
 version = "6.22.3"
 source = { registry = "https://pypi.org/simple" }
@@ -1162,7 +1198,6 @@ version = "0.6.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "comtypes" },
-    { name = "python-xlib", marker = "python_version < '0'" },
     { name = "pywin32" },
     { name = "six" },
 ]
@@ -1299,6 +1334,12 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+gui = [
+    { name = "pyguitest", marker = "sys_platform == 'darwin' or sys_platform == 'linux' or sys_platform == 'win32'" },
+    { name = "pyguitest", extra = ["atspi"], marker = "sys_platform == 'linux'" },
+    { name = "pyguitest", extra = ["macos"], marker = "sys_platform == 'darwin'" },
+    { name = "pyguitest", extra = ["windows"], marker = "sys_platform == 'win32'" },
+]
 gui-windows = [
     { name = "pywinauto", marker = "sys_platform == 'win32'" },
 ]
@@ -1340,6 +1381,11 @@ dev = [
     { name = "pyright", specifier = "==1.1.414" },
     { name = "pytest", specifier = "==8.4.2" },
     { name = "ruff", specifier = "==0.17.6" },
+]
+gui = [
+    { name = "pyguitest", extras = ["atspi"], marker = "sys_platform == 'linux'", specifier = "==0.32.0" },
+    { name = "pyguitest", extras = ["macos"], marker = "sys_platform == 'darwin'", specifier = "==0.32.0" },
+    { name = "pyguitest", extras = ["windows"], marker = "sys_platform == 'win32'", specifier = "==0.32.0" },
 ]
 gui-windows = [{ name = "pywinauto", marker = "sys_platform == 'win32'", specifier = "==0.6.9" }]
 plots = [{ name = "matplotlib", specifier = "==3.10.8" }]

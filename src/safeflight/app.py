@@ -510,6 +510,11 @@ class SafeFlightApp:
             bgcolor="#1b1b1b",
             color="white",
         )
+        # Named for screen readers and GUI tests: on macOS Flutter exposes neither a
+        # text field's label nor, reliably, its value (flutter#197101).
+        self.conn_semantics = ft.Semantics(
+            label="MAVLink", value=self.conn_entry.value, container=True, content=self.conn_entry
+        )
         self.btn_edit_profiles = ft.TextButton(
             t("Editar perfiles…"),
             on_click=self._open_profiles_panel,
@@ -738,7 +743,7 @@ class SafeFlightApp:
                 controls=[
                     ft.Text("SAFEFLIGHT", size=22, weight=ft.FontWeight.BOLD),
                     self.profile_dropdown,
-                    self.conn_entry,
+                    self.conn_semantics,
                     self.btn_edit_profiles,
                     self.btn_connect,
                     self.link_status_text,
@@ -972,7 +977,7 @@ class SafeFlightApp:
 
         self.btn_swap = ft.IconButton(
             tooltip=t("Intercambiar mapa y vídeo"),
-            icon=ft.Icons.REPEAT_ROUNDED,
+            icon=ft.Icon(ft.Icons.REPEAT_ROUNDED, semantics_label=t("Intercambiar mapa y vídeo")),
             width=50,
             height=50,
             style=ft.ButtonStyle(
@@ -1000,7 +1005,9 @@ class SafeFlightApp:
 
         self.btn_toggle_telemetry = ft.IconButton(
             tooltip=t("Mostrar u ocultar telemetría"),
-            icon=ft.Icons.BAR_CHART_ROUNDED,
+            icon=ft.Icon(
+                ft.Icons.BAR_CHART_ROUNDED, semantics_label=t("Mostrar u ocultar telemetría")
+            ),
             width=50,
             height=50,
             style=ft.ButtonStyle(
@@ -1396,6 +1403,7 @@ class SafeFlightApp:
         self.profile_dropdown.options = self._profile_options()
         self.profile_dropdown.value = profile.id
         self.conn_entry.value = profile.mavlink_connection_string()
+        self.conn_semantics.value = self.conn_entry.value
         self._apply_video_source(profile)
         if (
             self._mavlink_session_active()
@@ -3289,10 +3297,11 @@ def run():
         sys.exit(run_self_check())
     start_session_log()
     ft.context.disable_auto_update()
-    if "--fleet" in sys.argv:
-        from safeflight.config.native_lifetime import bind_frontend_lifetime
+    # Both views: no Flet window may outlive a crashed backend (stale control display).
+    from safeflight.config.native_lifetime import bind_frontend_lifetime
 
-        bind_frontend_lifetime()
+    bind_frontend_lifetime()
+    if "--fleet" in sys.argv:
         from safeflight.ui.fleet_app import main as fleet_main
 
         ft.run(fleet_main)

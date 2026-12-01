@@ -53,6 +53,17 @@ def _text_field(label: str, value="", width: int | None = None, hint: str = "") 
     )
 
 
+def _named(field: ft.TextField) -> ft.Semantics:
+    """The field inside a node named after its label.
+
+    Flutter on macOS does not give a text field its label as the accessible name
+    (flutter/flutter#197101), so assistive tools and GUI tests could not tell the
+    fields apart. Wrap a field where it is placed; keep the field itself for .value.
+    """
+    label = field.label if isinstance(field.label, str) else None  # every field here has text
+    return ft.Semantics(label=label, container=True, content=field)
+
+
 def _dropdown(
     label: str, labels: dict, value: str, on_select=None, width: int | None = None
 ) -> ft.Dropdown:
@@ -147,11 +158,19 @@ class ConnectionProfilesPanel:
         def section(title: str) -> ft.Text:
             return ft.Text(title, size=12, weight=ft.FontWeight.BOLD, color="gray")
 
-        self.local_row = ft.Row([self.local_host_field, self.local_port_field], wrap=True)
-        self.remote_row = ft.Row([self.remote_host_field, self.remote_port_field], wrap=True)
-        self.serial_row = ft.Row([self.serial_device_field, self.baud_field], wrap=True)
-        self.custom_row = ft.Row([self.custom_conn_field], wrap=True)
-        self.rtsp_row = ft.Row([self.rtsp_url_field, self.rtsp_transport_dropdown], wrap=True)
+        self.local_row = ft.Row(
+            [_named(self.local_host_field), _named(self.local_port_field)], wrap=True
+        )
+        self.remote_row = ft.Row(
+            [_named(self.remote_host_field), _named(self.remote_port_field)], wrap=True
+        )
+        self.serial_row = ft.Row(
+            [_named(self.serial_device_field), _named(self.baud_field)], wrap=True
+        )
+        self.custom_row = ft.Row([_named(self.custom_conn_field)], wrap=True)
+        self.rtsp_row = ft.Row(
+            [_named(self.rtsp_url_field), self.rtsp_transport_dropdown], wrap=True
+        )
 
         body = ft.Column(
             scroll=ft.ScrollMode.AUTO,
@@ -162,7 +181,7 @@ class ConnectionProfilesPanel:
                     t("Perfiles de conexión"), size=20, weight=ft.FontWeight.BOLD, color="white"
                 ),
                 ft.Row([self.profile_selector, self.btn_new, self.btn_duplicate], wrap=True),
-                ft.Row([self.name_field, self.kind_dropdown], wrap=True),
+                ft.Row([_named(self.name_field), self.kind_dropdown], wrap=True),
                 self.notes_text,
                 ft.Divider(color="#333333"),
                 section(t("TELEMETRÍA (MAVLink)")),
@@ -180,11 +199,11 @@ class ConnectionProfilesPanel:
                 section(t("SUPERVISIÓN Y DIAGNÓSTICO")),
                 ft.Row(
                     [
-                        self.connect_timeout_field,
-                        self.heartbeat_timeout_field,
-                        self.telemetry_stale_field,
-                        self.video_stale_field,
-                        self.video_reconnect_field,
+                        _named(self.connect_timeout_field),
+                        _named(self.heartbeat_timeout_field),
+                        _named(self.telemetry_stale_field),
+                        _named(self.video_stale_field),
+                        _named(self.video_reconnect_field),
                     ],
                     wrap=True,
                 ),
